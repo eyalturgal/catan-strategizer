@@ -21,7 +21,7 @@ The point is not to play for me. The point is to **teach me to think like a stro
 The tool's conclusions must come from evidence, not opinions typed in by hand. Three sources:
 
 1. **Probability math.** Dice odds, pips, expected production per settlement, resource scarcity on this specific board. This is exact.
-2. **Real games.** A public dataset of 43,947 anonymized 4-player Colonist.io games (github.com/Catan-data/dataset) with the starting board, every placement, every roll, trade, dev card and robber move, and who won. This tells us what actually wins, from which seat, on which kinds of boards. *(Status 2026-11-25: the download is offline. Finding it or other real game data is a roadmap task. If none turns up, simulation carries more of the load.)*
+2. **Real games.** A public dataset of 43,947 anonymized 4-player Colonist.io games (github.com/Catan-data/dataset) with the starting board, every placement, every roll, trade, dev card and robber move, and who won. This tells us what actually wins, from which seat, on which kinds of boards. *(Status 2026-11-25: the download is offline. Finding it or other real game data is a roadmap task. If none turns up, simulation carries more of the load.)* *(Decision 2026-11-29: simulation is now the main source of data, and real games are used to check it. A small real set of 50 games is in hand.)*
 3. **Simulation.** Monte Carlo: play out a situation thousands of times with random dice to see how good a decision is with luck removed. Catanatron (an open-source Catan simulator and bot) can run thousands of full games in seconds.
 
 Known Catan strategy writing (archetypes, principles, common mistakes) is used to **name** patterns. The data decides **how much they matter**.
@@ -88,6 +88,8 @@ The working plan, with checkboxes and current status, lives in `ROADMAP.md`. Thi
 | v1 test | Real use | I've used it in at least 3 real games and understood why it recommended what it did |
 
 *Change on 2026-11-25:* the dataset download is offline, so the board model (no data needed) comes first. Getting the data, documenting its format and the seat question move into the data phase. See `ROADMAP.md` and `docs/DECISIONS.md`.
+
+*Change on 2026-11-29:* simulation-first. Phase 2 is now the simulation engine (Catanatron), checked against real games, and the seat question is answered from simulation first.
 
 Target: v1 in about a month (late December 2026). The machine learning model and later modules come after.
 

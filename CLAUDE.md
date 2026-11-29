@@ -38,7 +38,7 @@ When analyzing data, actively watch for and flag:
 - **venv + pip** for the environment (Python's built-in tools; `.venv/` is never committed)
 - **pandas / numpy** for data; **Parquet** (via pyarrow) for processed data
 - **pytest** for tests
-- **Catanatron** for full-game simulation when needed. Install it from GitHub (github.com/bcollazo/catanatron), not pip: the pip release is from 2022, the GitHub project is still updated
+- **Catanatron** as the simulation engine, the main source of data (decided 2026-11-29). Install it from GitHub (github.com/bcollazo/catanatron), not pip: the pip release is from 2022, the GitHub project is still updated. Its license is GPL-3.0: decide with Eyal what that means for our project's license before installing
 - **Streamlit** for the v1 interface (fast, local, good for interactive analysis). A proper web version for his personal website can come later.
 - **scikit-learn or LightGBM** later, for the win probability model
 
@@ -52,9 +52,9 @@ Run these from the project folder in PowerShell. The README has the first-time s
 
 ## Data
 
-- **Main source:** a dataset of 43,947 4-player Colonist.io games (JSON, ~6.9GB uncompressed), originally at github.com/Catan-data/dataset. Research and educational use only; cite as the dataset asks (see README).
-- **Status (2026-11-25): the download is offline.** The repo, its release page and the file all return "not found". A copy of its README (github.com/OrgadYron/catan_43k_games_dataset) still points to the dead link. Finding the data, or other human game data, is a roadmap task. Never download data from an unofficial mirror without checking with Eyal first.
-- **Fallbacks:** simulated games (Catanatron), Catan Trainer's aggregate stats (github.com/dglass211/catan-placement-data, CC BY 4.0, credit "Catan Trainer"), and Eyal's own Colonist games later.
+- **Strategy (decided with Eyal, 2026-11-29): simulation-first.** Simulated games from Catanatron are the main data. Real games are for checking the simulation. Every simulated result must say it comes from bot games. Guardrails are in `docs/DECISIONS.md`.
+- **The big human dataset is unavailable:** 43,947 Colonist games, originally at github.com/Catan-data/dataset, offline since at least 2026-11-25 (only a README copy remains at github.com/OrgadYron/catan_43k_games_dataset). Keep looking in the background. If it ever turns up: research and educational use only, cite as it asks (see README). Never download data from an unofficial mirror without checking with Eyal first.
+- **Real data for checking:** the 50-game Kaggle set (below), Catan Trainer's aggregate stats (github.com/dglass211/catan-placement-data, CC BY 4.0, credit "Catan Trainer"), Eyal's Colonist screenshots, and his own games later.
 - Every known source, with status and license, is in `docs/DATA_SOURCES.md`. Keep it current.
 - **Small real dataset in hand:** 50 games from Kaggle ("My Settlers of Catan Games", CC BY-NC-SA 4.0, credit Lumin), local in `data/raw/catanstats50/`. One player's games: always flag that.
 - Raw data goes in `data/raw/`, processed data in `data/processed/`. **Never commit data to git**; `data/` is in `.gitignore`.

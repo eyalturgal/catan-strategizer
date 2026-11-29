@@ -72,6 +72,17 @@ Key decisions and why. Newest at the bottom. If a decision changes, add a new en
 **Decision:** the "provisional" setup decision above is confirmed. All 4 of Eyal's Colonist screenshots match the official spiral exactly, and their harbors sit on the 9 standard spots with shuffled types (`docs/BOARD_SETUP.md`, `docs/FINDINGS.md`). The generator will start the spiral at any of the 6 corners, in either direction, at random.
 **Why:** evidence from real boards, and Eyal's note that Colonist follows Catan's rules.
 
+### 2026-11-29: Data strategy: simulation-first with Catanatron
+**Decision:** simulated games are the main source of data, generated with Catanatron (a complete Catan engine with bots). Real games (the 50-game set, Catan Trainer's stats, any human data found later) are used to check the simulation, not as the main source. The probability math stays the foundation.
+**Options considered:** A. Simulation-first with Catanatron (chosen). B. Write our own full game engine (weeks before the first answer, many bugs). C. Wait for a big human dataset (none available; it would block the project).
+**Why:** no large human dataset can be had (`docs/DATA_SOURCES.md`). Catanatron already has the full rules, several bots, the official spiral and data export. Eyal's call, 2026-11-29, matching his own idea: "make data by simulating tons of games".
+**Guardrails, to keep it honest:**
+- Every result from simulation says it comes from bot games
+- Use the strongest bots available, and check whether a recommendation holds against different opponent styles
+- Compare the bots' basic numbers (seat win rates, game length, starting pips vs winning) with real games before trusting them
+- Find out what Catanatron's bots do and don't do (for example, trading between players) before relying on them
+**Still open:** Catanatron's license is GPL-3.0. How that affects our project's own license gets decided with Eyal before we install it.
+
 ### 2026-11-29: Research scripts go in `scripts/`
 **Decision:** one-off analysis scripts that back a finding live in `scripts/` and are committed, so every result in `docs/FINDINGS.md` can be rerun.
 **Why:** the evidence rule. A finding nobody can reproduce isn't evidence.

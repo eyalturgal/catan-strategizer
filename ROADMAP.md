@@ -20,12 +20,13 @@ This file is the source of truth for where the project stands. Update it at the 
 - [x] Phase 1 steps 1 and 2: the board's shape, and what each spot produces (46 tests)
 - [x] Board setup researched; first finding logged: the official spiral explains Eyal's red-number pattern (2026-11-29)
 - [x] Confirmed on Eyal's 4 Colonist screenshots; first real-data findings from 50 games (2026-11-29)
+- [x] Data strategy decided: simulation-first with Catanatron, real games for checking (2026-11-29)
 
 ---
 
 ## Phases
 
-Each phase ends with something working and visible. Don't start the next phase until the current one's "done when" is true. Exception: the data hunt (top of Phase 2) can run during Phase 1, because it's mostly waiting on other people.
+Each phase ends with something working and visible. Don't start the next phase until the current one's "done when" is true. Exception: the background search for human game data can run anytime, because it's mostly waiting on other people.
 
 ### Phase 0: Setup and foundations
 - [x] Project folder next to the stock project: `AI Journey\Claude Code\catan-strategizer`
@@ -62,28 +63,29 @@ Each phase ends with something working and visible. Don't start the next phase u
 
 **Done when:** tests confirm 54 corners, 72 edges and correct adjacency; Eyal can open a random board in the app and the production numbers match what he counts himself.
 
-### Phase 2: Real game data (find it, understand it)
-- [ ] Hunt for the 43,947-game dataset. Claude drafts a question for the copy repo (github.com/OrgadYron/catan_43k_games_dataset), Eyal posts it. Search other places too (2026-11-29: GitHub, Hugging Face and the web searched, no copy found)
-- [x] List other sources of real games (`docs/DATA_SOURCES.md`, 2026-11-29)
-- [x] Check the sources Eyal found: the 50-game Kaggle set (analyzed, first real-data findings), Catanatron's data generation, the GitHub "catan-board-game" topic (no human datasets). The ~50K-game site: link still pending
-- [ ] Decide the data strategy with Eyal: simulation-first with Catanatron, real data for checking (proposed 2026-11-29)
-- [ ] If no real game data: plan simulated data with Catanatron, and write down what bots can't tell us
-- [ ] Download and extract into `data/raw/` (never committed)
-- [ ] Open several real games and document the format in `docs/DATA_SCHEMA.md`
-- [ ] Map the dataset's board coordinates onto our board model, checked on several real games
-- [ ] Keep only games with classic settings (read from each game's settings)
-- [ ] First Lab question: win rate by seat, with sample size and uncertainty range. Compare with the 24.9% to 25.2% someone else reported
+### Phase 2: Simulation engine, checked against real games
+Strategy decided 2026-11-29: simulation-first with Catanatron, real games for checking (`docs/DECISIONS.md`).
+- [x] Decide the data strategy (Eyal, 2026-11-29)
+- [x] List every data source (`docs/DATA_SOURCES.md`) and analyze the 50 real games (`docs/FINDINGS.md`)
+- [ ] Decide with Eyal how our project's license works with Catanatron's GPL license (before installing)
+- [ ] Install Catanatron from GitHub, run a first batch of bot games, measure the speed
+- [ ] Find out what its bots can and can't do (for example, trading between players) and write it down
+- [ ] Translator between our board and Catanatron's map, checked hex by hex on the example board and the 4 Colonist boards
+- [ ] Generate a first set of bot games on Colonist-style boards (saved under `data/`, never committed)
+- [ ] Check the bots against reality: seat win rates, game length, dice, starting pips vs winning, compared with the 50 real games
+- [ ] First Lab question from simulation: win rate by seat, with sample size and range (compare with the 50 games and the 24.9% to 25.2% claim)
+- [ ] In the background: keep looking for human game data. Claude drafts the question about the missing 43,947 games; Eyal posts it. The ~50K-game site link is still pending
 
-**Done when:** data is on disk (or a fallback is chosen), its format is documented, coordinates are verified, and the seat question is answered in `docs/FINDINGS.md`.
+**Done when:** we can simulate thousands of games on any board, the translator is verified, what bots can't tell us is written down, and the seat question is answered from simulation.
 
 ### Phase 3: Data layer
-- [ ] Process every game once into Parquet tables: board features, seat, opening spots, what each player built, who won
-- [ ] Sanity checks: game counts, one winner per game, 4 players per game, totals that add up
+- [ ] Store every simulated game once as Parquet tables: board features, seat, opening spots, what each player built, who won. Same tables for any real data found later
+- [ ] Sanity checks: one winner per game, 4 players per game, totals that add up
 
 **Done when:** one command builds the tables, and loading them takes seconds, not minutes.
 
 ### Phase 4: Strategy Library and Lab
-- [ ] Archetypes defined from what players actually did
+- [ ] Archetypes defined from what players actually did (bot games first, checked against the 50 real games)
 - [ ] First 5 Lab questions answered, each with sample size and uncertainty
 - [ ] Compare our numbers with Catan Trainer's published stats
 
@@ -92,7 +94,8 @@ Each phase ends with something working and visible. Don't start the next phase u
 ### Phase 5: Board Analyzer and Opening Strategizer (v1)
 - [ ] Board entry in the app for study mode: click a hex, pick its resource and number
 - [ ] Board Analyzer: what's scarce, what's strong, which ports matter, similar boards in the data
-- [ ] Draft simulation (1-2-3-4-4-3-2-1) with opponents modeled on real players
+- [ ] Draft simulation (1-2-3-4-4-3-2-1) with opponents modeled on how real players draft (the 50 games, Catan Trainer's stats, simple rules of thumb), tested against different opponent styles
+- [ ] Judge each opening by playing it out thousands of times with bots (Monte Carlo)
 - [ ] Ranked settlement pairs, archetype, win condition, early/mid/end game goals, each with its evidence
 
 **Done when:** Eyal enters a board and seat and gets a ranked settlement pair and a plan, each part explained with evidence and its sample size.
@@ -107,7 +110,8 @@ Each phase ends with something working and visible. Don't start the next phase u
 
 ## Open questions
 - **Board entry during a live game:** fast manual entry or reading a screenshot? Decide after v1 study mode works.
-- **Exact Colonist settings** (points to win, robber rules): read them from the data in Phase 2.
+- **Eyal's Colonist settings:** random or balanced dice? Friendly robber? Simulations should match how he plays.
+- **Catanatron's GPL license:** what it means for our project's license (decide before installing, Phase 2).
 
 ## Later (not v1)
 Live board entry, web version for the personal site, win probability model (machine learning), re-planner, post-game review, live tracker (casual and private games only), 3-player.
