@@ -6,10 +6,10 @@ This file is the source of truth for where the project stands. Update it at the 
 
 ## Current status
 
-- **Current phase:** Phase 1 (Board model and probability), step 1 of 5 done. Plan approved by Eyal: grid, production math, harbors and distance rule, random boards, board view in the app
-- **Next action:** Claude: step 2 (what's on the board and what each spot produces). Alongside: the data hunt (Claude drafts the question about the missing dataset, Eyal posts it) and Eyal checks 5 to 10 Colonist boards for harbor positions and touching red numbers
-- **Blocked on:** nothing for Phase 1. The dataset download is still offline (see Phase 2)
-- **Last updated:** 2026-11-25
+- **Current phase:** Phase 1 (Board model and probability), steps 1 and 2 of 5 done (shape; resources, numbers and production). Board setup researched (`docs/BOARD_SETUP.md`), which changed step 4: random boards will use the official spiral for numbers
+- **Next action:** Eyal: share his Colonist board screenshots (drop them in the chat, or put them in `data/raw/screenshots/`), the links to the sources he found, and whether he plays with random or balanced dice. Claude: check the screenshots against the spiral predictions, then step 3 (harbors and the distance rule)
+- **Blocked on:** nothing for Phase 1. The dataset download is still offline (rechecked 2026-11-29, see `docs/DATA_SOURCES.md`)
+- **Last updated:** 2026-11-29
 
 ### Done so far
 - [x] Project idea written up in PROJECT_BRIEF.md and CLAUDE.md
@@ -17,6 +17,8 @@ This file is the source of truth for where the project stands. Update it at the 
 - [x] Decisions made: study mode first, classic Colonist settings, board model before data (see `docs/DECISIONS.md`)
 - [x] Project folder, docs, Python environment, first test, first commit
 - [x] Project on GitHub: https://github.com/eyalturgal/catan-strategizer (public). Eyal created the repo and signed this computer in to GitHub
+- [x] Phase 1 steps 1 and 2: the board's shape, and what each spot produces (46 tests)
+- [x] Board setup researched; first finding logged: the official spiral explains Eyal's red-number pattern (2026-11-29)
 
 ---
 
@@ -49,17 +51,20 @@ Each phase ends with something working and visible. Don't start the next phase u
 - [x] Tests: counts, each corner touches 1 to 3 hexes, adjacency works both ways (15 tests in `tests/test_grid.py`)
 - [ ] Distance rule (which corners block which)
 - [ ] Ports: the 9 harbors and the corners that use them
-- [ ] Production per corner: pips and resources, total 58 pips on a standard board
-- [ ] Board scarcity: pips per resource on a given board
-- [ ] Random board generator that follows Colonist's setup rules (check the 6 and 8 rule)
-- [ ] Research Colonist's board rules: do harbors stay put, do red numbers ever touch? (Eyal looks at 5 to 10 boards; the data confirms later)
+- [x] What's on the board: a terrain and number on each hex, with checks that it's a real classic board (`src/catan/board/board.py`)
+- [x] Production per corner: pips and resources, total 58 pips on a standard board (`src/catan/board/production.py`, checked by hand on an example board)
+- [x] Board scarcity: pips per resource on a given board
+- [x] Research the official setup rules (`docs/BOARD_SETUP.md`): terrain random, harbors on fixed spots with shuffled types, numbers by the A to R spiral
+- [ ] Check Colonist against the research: Eyal's screenshots vs the 5 predictions in `docs/BOARD_SETUP.md`
+- [ ] Random board generator, the official way: terrain shuffled, harbor types shuffled, numbers by the spiral from a random corner and direction. Fully random numbers (reds not touching) as a setting. Tests: every spiral setup has 3 reds on the coast and 1 inside, reds never touch, the center is an 11 or the desert
 - [ ] Board view in the app: draw a board, show production per spot, so Eyal can check a few by hand
 
 **Done when:** tests confirm 54 corners, 72 edges and correct adjacency; Eyal can open a random board in the app and the production numbers match what he counts himself.
 
 ### Phase 2: Real game data (find it, understand it)
-- [ ] Hunt for the 43,947-game dataset. Claude drafts a question for the copy repo (github.com/OrgadYron/catan_43k_games_dataset), Eyal posts it. Search other places too
-- [ ] List other sources of real games: Catan Trainer's stats, Eyal's own Colonist games, anything else that turns up
+- [ ] Hunt for the 43,947-game dataset. Claude drafts a question for the copy repo (github.com/OrgadYron/catan_43k_games_dataset), Eyal posts it. Search other places too (2026-11-29: GitHub, Hugging Face and the web searched, no copy found)
+- [x] List other sources of real games (`docs/DATA_SOURCES.md`, 2026-11-29)
+- [ ] Check the sources Eyal found (links pending): a ~50K-game analysis site, Catanatron data and ML work, a smaller sample
 - [ ] If no real game data: plan simulated data with Catanatron, and write down what bots can't tell us
 - [ ] Download and extract into `data/raw/` (never committed)
 - [ ] Open several real games and document the format in `docs/DATA_SCHEMA.md`

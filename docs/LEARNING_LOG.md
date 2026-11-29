@@ -2,6 +2,23 @@
 
 Concepts that came up while building, in plain words. Newest session first.
 
+## 2026-11-29: Board setup research and Phase 1, step 2 (production)
+
+**From a noticed pattern to a tested hypothesis.**
+Eyal noticed that Colonist boards seem to always have 3 red numbers on the coast and 1 in the second ring. That's an observation. "Colonist uses the official spiral" is a hypothesis: a possible explanation. A good hypothesis makes predictions that could turn out wrong. This one predicts the center hex is always an 11 or the desert, and that the 2 and 12 are always on the coast. One screenshot that breaks a prediction kills the hypothesis. That's what makes it testable.
+
+**A simulation as the referee: pattern or coincidence?**
+To know whether a pattern means something, ask how often it would happen by chance. We built 200,000 boards with fully random numbers: the "3 on the coast, 1 inside" pattern showed up 39% of the time. So one board proves nothing. But 10 boards in a row by chance is 0.39 multiplied by itself 10 times, about 1 in 11,000. Under the spiral, it happens every single time.
+
+**Production: expected cards per roll.**
+A spot's pips divided by 36 is how many cards a settlement there earns per dice roll, on average. A 9-pip spot earns 9/36 = 0.25 cards per roll, about one card every 4 rolls (counting every player's rolls, not just yours). A city doubles it. This is an expected value: what happens on average over many rolls, not a promise for one game.
+
+**Scarcity.**
+Add up the pips of each resource across the whole board and you see what's rare. On the project's example board, ore and sheep have 10 pips each while wood and wheat have 13. Rare resources are harder to get and worth more in trades. All five always add up to 58.
+
+**Balanced dice.**
+Colonist has a "Balanced Dice" setting. With it, rolls aren't fully independent: over a game, numbers come up closer to their expected counts than with real dice. Averages still follow the pips, but there are fewer hot and cold streaks.
+
 ## 2026-11-25: Working from more than one computer
 
 **GitHub is the cloud copy.**

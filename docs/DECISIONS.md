@@ -58,3 +58,16 @@ Key decisions and why. Newest at the bottom. If a decision changes, add a new en
 **Decision:** we build the board ourselves from its geometry (`src/catan/board/grid.py`) and number everything our way: hexes 0 to 18 row by row, corners 0 to 53 and edges 0 to 71 top to bottom, left to right. The dataset's numbering and Catanatron's get small translators later, checked on real games.
 **Options considered:** our own model (chosen), reusing Catanatron's board, copying the dataset's (x, y, z) corner format.
 **Why:** easiest to understand and test, and it doesn't depend on a simulator's internals or on a data format we can't see yet. Eyal's choice, 2026-11-25.
+
+### 2026-11-29: Random boards follow the official setup (provisional)
+**Decision:** the board generator (Phase 1, step 4) will build boards the official way, as documented in `docs/BOARD_SETUP.md`: terrain shuffled freely; harbors on 9 fixed spots with their types shuffled; number tokens placed by the official spiral (A to R), from a random starting corner in a random direction. Fully random tokens (red numbers not touching) stay available as a setting.
+**Changes the approved Phase 1 plan:** step 4 planned "shuffle tokens, redeal until reds don't touch" as the default. Research showed the official method is the spiral, Catanatron uses it too, and Eyal's "3 reds on the coast, 1 inside" pattern matches it exactly (see `docs/FINDINGS.md`).
+**Provisional until:** Eyal's Colonist screenshots pass the checks in `docs/BOARD_SETUP.md`. If they fail, we switch the default.
+
+### 2026-11-29: An example board lives in the code
+**Decision:** a fixed example board is in `src/catan/board/examples.py`, used by the tests (production worked out by hand) and available to the app.
+**Why:** one shared, hand-checked board instead of copies in several files.
+
+### 2026-11-29: Research scripts go in `scripts/`
+**Decision:** one-off analysis scripts that back a finding live in `scripts/` and are committed, so every result in `docs/FINDINGS.md` can be rerun.
+**Why:** the evidence rule. A finding nobody can reproduce isn't evidence.

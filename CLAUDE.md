@@ -55,6 +55,7 @@ Run these from the project folder in PowerShell. The README has the first-time s
 - **Main source:** a dataset of 43,947 4-player Colonist.io games (JSON, ~6.9GB uncompressed), originally at github.com/Catan-data/dataset. Research and educational use only; cite as the dataset asks (see README).
 - **Status (2026-11-25): the download is offline.** The repo, its release page and the file all return "not found". A copy of its README (github.com/OrgadYron/catan_43k_games_dataset) still points to the dead link. Finding the data, or other human game data, is a roadmap task. Never download data from an unofficial mirror without checking with Eyal first.
 - **Fallbacks:** simulated games (Catanatron), Catan Trainer's aggregate stats (github.com/dglass211/catan-placement-data, CC BY 4.0, credit "Catan Trainer"), and Eyal's own Colonist games later.
+- Every known source, with status and license, is in `docs/DATA_SOURCES.md`. Keep it current.
 - Raw data goes in `data/raw/`, processed data in `data/processed/`. **Never commit data to git**; `data/` is in `.gitignore`.
 - Document the game file format in `docs/DATA_SCHEMA.md` as you learn it.
 - Process once into tables; don't re-parse 44k JSON files on every run.
@@ -72,12 +73,15 @@ catan-strategizer/
     FINDINGS.md          # every Lab result: question, method, answer, sample size
     LEARNING_LOG.md      # concepts Eyal learned, in his words or yours
     DECISIONS.md         # key decisions and why
+    BOARD_SETUP.md       # how boards are built: official rules, the spiral, harbors, Colonist
+    DATA_SOURCES.md      # every data source, its status and license
   src/catan/             # the project's own code, imported as `catan`
     board/               # hex grid, corners, edges, ports, production math
     data/                # loading and processing the dataset (Phase 2)
     analysis/            # Lab queries, archetype classification (Phase 3)
     strategizer/         # draft simulation, recommendations, explanations (Phase 4)
   app/                   # Streamlit interface
+  scripts/               # one-off analysis scripts that back a finding (rerunnable)
   tests/
   data/                  # gitignored
 ```
@@ -91,6 +95,7 @@ The board model is the foundation; test it hard:
 - Each corner touches 1 to 3 hexes; adjacency is symmetric
 - Distance rule enforced
 - Pip math matches the known table (2/12 = 1 ... 6/8 = 5, total 58 pips on a standard board with desert)
+- Random boards follow `docs/BOARD_SETUP.md` (official spiral for numbers, fixed harbor spots), provisional until checked on Colonist screenshots
 - The dataset's coordinate system maps correctly onto our board model (verify with several real games before trusting any analysis)
 
 ## Workflow

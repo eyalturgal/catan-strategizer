@@ -17,7 +17,16 @@ Every Lab result goes here: the question, the method, the answer, and the sample
 
 ## Our results
 
-None yet. The first one is planned for Phase 2: win rate by seat.
+### Does the official spiral explain "3 red numbers on the coast, 1 inside"?
+- **Date:** 2026-11-29
+- **Data:** simulated board setups, no game data. (a) Every possible official-spiral setup: 6 starting corners x 2 directions x 19 desert spots = 228. (b) 200,000 boards with fully random tokens, redealt until no red numbers touch (the rulebook's alternative). Fixed random seed, so it's repeatable
+- **Method:** `scripts/spiral_vs_random.py`. For each board, count red numbers (6 and 8) on the coast, the inner ring and the center; check whether reds touch, where the 2 and 12 are, and what's in the center
+- **Answer:**
+  - Official spiral: 228 of 228 setups have 3 reds on the coast and 1 in the inner ring, none touching. The 2 and 12 are always on the coast. The center is always an 11 or the desert
+  - Fully random: the same red pattern in 39.4% of boards. 2 and 12 both on the coast: 34.5%. Center an 11 or the desert: 15.9%
+- **Sample size:** all 228 spiral setups (exact, not a sample); 200,000 random boards (luck moves these percentages by about ±0.2 points)
+- **Caveats:** this shows what each method *would* produce, not what Colonist *does*. Eyal's pattern is from memory, not a count. The comparison assumes Colonist's alternative would be the rulebook's random method
+- **What it means:** Eyal's pattern is exactly what the official spiral guarantees and only a 39% coin flip under random placement. 10 boards in a row by chance: about 1 in 11,000. So the spiral is the leading hypothesis, to be checked on his screenshots (predictions in `docs/BOARD_SETUP.md`). If it holds, Colonist number layouts are far less random than they look: the center is nearly always a weak 11, and the coast always holds both 8s, a 6, the 2 and the 12
 
 ---
 
