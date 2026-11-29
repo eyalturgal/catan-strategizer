@@ -2,6 +2,26 @@
 
 Concepts that came up while building, in plain words. Newest session first.
 
+## 2026-11-29 (later): Screenshots and the first real data
+
+**Confirming a hypothesis.**
+The spiral hypothesis predicted all 18 numbers on each board, given where the desert is. All 4 of Eyal's screenshots matched exactly. A random arrangement would match with odds of about 12 in 25 trillion, so one exact match is already near-certain proof, and 4 settle it. The more precise a prediction, the more a match means.
+
+**Small samples make big-looking differences.**
+In 50 games, seat 2 won 36% and seat 1 only 16%. That looks huge, but with 50 games each number has a range of about ±12 points, and equal seats would produce a spread this big about 1 time in 5. "Not enough evidence" is not the same as "no effect": 50 games simply can't see a small effect.
+
+**Skill hides inside the data.**
+The person who recorded the games won half of them, double the 25% an average player wins. They also picked slightly better starting spots. So "better starting spots go with winning" is tangled with "this player is good": a better player picks better spots *and* plays better afterwards. That's correlation, not proven cause.
+
+**The shuffle test (a permutation test).**
+To ask "could this gap be luck?", pretend a random player in each game was the winner, thousands of times, and see how often those fake winners look as different as the real ones. Winners' starting spots were 1 pip better; fake winners got a gap that big only 0.2% of the time. So the gap is real for these games, even if its cause is tangled.
+
+**Decision vs luck at the start.**
+Winners started with about 1 more pip (a decision), and their starting numbers rolled about 4% more often than expected (luck, worth roughly 0.8 pip). In these 50 games both mattered, by similar amounts. One game tells you nothing; 50 begin to show the pattern.
+
+**Fair dice still swing.**
+Across all 3,214 rolls the dice were fair. Inside single games, 7s ranged from 5% to 27% of the rolls, against an expected 17%. Over many games luck evens out; within one game it doesn't have to.
+
 ## 2026-11-29: Board setup research and Phase 1, step 2 (production)
 
 **From a noticed pattern to a tested hypothesis.**

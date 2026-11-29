@@ -10,6 +10,14 @@ def test_example_board_is_valid():
     assert EXAMPLE.desert == 9
 
 
+def test_colonist_screenshot_boards_are_valid():
+    # Building each Board already checks tiles and tokens; check the deserts too.
+    from catan.board.examples import COLONIST_BOARDS
+
+    deserts = {name: board.desert for name, board in COLONIST_BOARDS.items()}
+    assert deserts == {"board1": 7, "board2": 12, "board3": 17, "board4": 8}
+
+
 def test_wrong_tile_counts_are_refused():
     terrains = list(EXAMPLE.terrains)
     terrains[0] = "wood"  # now 5 wood and 2 ore

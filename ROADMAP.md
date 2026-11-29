@@ -6,9 +6,9 @@ This file is the source of truth for where the project stands. Update it at the 
 
 ## Current status
 
-- **Current phase:** Phase 1 (Board model and probability), steps 1 and 2 of 5 done (shape; resources, numbers and production). Board setup researched (`docs/BOARD_SETUP.md`), which changed step 4: random boards will use the official spiral for numbers
-- **Next action:** Eyal: share his Colonist board screenshots (drop them in the chat, or put them in `data/raw/screenshots/`), the links to the sources he found, and whether he plays with random or balanced dice. Claude: check the screenshots against the spiral predictions, then step 3 (harbors and the distance rule)
-- **Blocked on:** nothing for Phase 1. The dataset download is still offline (rechecked 2026-11-29, see `docs/DATA_SOURCES.md`)
+- **Current phase:** Phase 1 (Board model and probability), steps 1 and 2 of 5 done. Colonist's board setup is confirmed on 4 screenshots: the official spiral and the standard harbor spots
+- **Next action:** Eyal: decide the data strategy (simulation-first with Catanatron, proposed 2026-11-29), and say whether he plays with random or balanced dice. Claude: step 3 (harbors and the distance rule)
+- **Blocked on:** nothing for Phase 1. No big human dataset exists that we can get (see `docs/DATA_SOURCES.md`); a 50-game set is analyzed
 - **Last updated:** 2026-11-29
 
 ### Done so far
@@ -19,6 +19,7 @@ This file is the source of truth for where the project stands. Update it at the 
 - [x] Project on GitHub: https://github.com/eyalturgal/catan-strategizer (public). Eyal created the repo and signed this computer in to GitHub
 - [x] Phase 1 steps 1 and 2: the board's shape, and what each spot produces (46 tests)
 - [x] Board setup researched; first finding logged: the official spiral explains Eyal's red-number pattern (2026-11-29)
+- [x] Confirmed on Eyal's 4 Colonist screenshots; first real-data findings from 50 games (2026-11-29)
 
 ---
 
@@ -55,7 +56,7 @@ Each phase ends with something working and visible. Don't start the next phase u
 - [x] Production per corner: pips and resources, total 58 pips on a standard board (`src/catan/board/production.py`, checked by hand on an example board)
 - [x] Board scarcity: pips per resource on a given board
 - [x] Research the official setup rules (`docs/BOARD_SETUP.md`): terrain random, harbors on fixed spots with shuffled types, numbers by the A to R spiral
-- [ ] Check Colonist against the research: Eyal's screenshots vs the 5 predictions in `docs/BOARD_SETUP.md`
+- [x] Check Colonist against the research: 4 of 4 screenshots match the official spiral exactly; harbors on the 9 standard spots (`docs/FINDINGS.md`)
 - [ ] Random board generator, the official way: terrain shuffled, harbor types shuffled, numbers by the spiral from a random corner and direction. Fully random numbers (reds not touching) as a setting. Tests: every spiral setup has 3 reds on the coast and 1 inside, reds never touch, the center is an 11 or the desert
 - [ ] Board view in the app: draw a board, show production per spot, so Eyal can check a few by hand
 
@@ -64,7 +65,8 @@ Each phase ends with something working and visible. Don't start the next phase u
 ### Phase 2: Real game data (find it, understand it)
 - [ ] Hunt for the 43,947-game dataset. Claude drafts a question for the copy repo (github.com/OrgadYron/catan_43k_games_dataset), Eyal posts it. Search other places too (2026-11-29: GitHub, Hugging Face and the web searched, no copy found)
 - [x] List other sources of real games (`docs/DATA_SOURCES.md`, 2026-11-29)
-- [ ] Check the sources Eyal found (links pending): a ~50K-game analysis site, Catanatron data and ML work, a smaller sample
+- [x] Check the sources Eyal found: the 50-game Kaggle set (analyzed, first real-data findings), Catanatron's data generation, the GitHub "catan-board-game" topic (no human datasets). The ~50K-game site: link still pending
+- [ ] Decide the data strategy with Eyal: simulation-first with Catanatron, real data for checking (proposed 2026-11-29)
 - [ ] If no real game data: plan simulated data with Catanatron, and write down what bots can't tell us
 - [ ] Download and extract into `data/raw/` (never committed)
 - [ ] Open several real games and document the format in `docs/DATA_SCHEMA.md`

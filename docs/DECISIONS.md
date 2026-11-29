@@ -68,6 +68,10 @@ Key decisions and why. Newest at the bottom. If a decision changes, add a new en
 **Decision:** a fixed example board is in `src/catan/board/examples.py`, used by the tests (production worked out by hand) and available to the app.
 **Why:** one shared, hand-checked board instead of copies in several files.
 
+### 2026-11-29: Colonist's setup confirmed; the generator rules are final
+**Decision:** the "provisional" setup decision above is confirmed. All 4 of Eyal's Colonist screenshots match the official spiral exactly, and their harbors sit on the 9 standard spots with shuffled types (`docs/BOARD_SETUP.md`, `docs/FINDINGS.md`). The generator will start the spiral at any of the 6 corners, in either direction, at random.
+**Why:** evidence from real boards, and Eyal's note that Colonist follows Catan's rules.
+
 ### 2026-11-29: Research scripts go in `scripts/`
 **Decision:** one-off analysis scripts that back a finding live in `scripts/` and are committed, so every result in `docs/FINDINGS.md` can be rerun.
 **Why:** the evidence rule. A finding nobody can reproduce isn't evidence.

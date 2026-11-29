@@ -17,6 +17,33 @@ Every Lab result goes here: the question, the method, the answer, and the sample
 
 ## Our results
 
+### 50 real games: seat, skill, dice luck, and starting spots
+- **Date:** 2026-11-29
+- **Data:** "My Settlers of Catan Games" by Lumin (Kaggle, CC BY-NC-SA 4.0): 50 four-player games played on playcatan.com in 2014, all including the same person (the recorder). 200 player rows. Local copy in `data/raw/catanstats50/`
+- **Method:** `scripts/catanstats50.py`. 95% ranges with the Wilson method. Chi-square tests for "is this spread bigger than chance?". A shuffle test within games: pretend a random player in each game was the winner, 20,000 times, and see how often the fake winners look as different as the real ones
+- **Answers:**
+  1. **Seat order:** seats 1 to 4 won 16%, 36%, 28% and 20%. That looks uneven, but equal seats would produce a spread this big 19% of the time. **No evidence that seat matters.** With 50 games each range is about ±12 points wide, so a small seat effect would be invisible
+  2. **Skill:** the recorder won 25 of 50 (50%, range 37% to 63%), double the 25% an average player wins. **Skill matters**, or the opponents were weak
+  3. **Dice:** 3,214 rolls match fair dice (a gap this big happens 50% of the time with fair dice). **But single games swing hard:** the share of 7s ranged from 5% to 27% of a game's rolls (expected 17%)
+  4. **Starting spots, decision vs luck:**
+     - Winners started with **20.8 pips** vs **19.8** for the other players. Fake winners show a gap that big only 0.2% of the time
+     - Win rate by starting pips: **18 or less: 12%** (range 5% to 26%, 40 players); **19 to 21: 24%** (17% to 32%, 110 players); **22 or more: 38%** (26% to 52%, 50 players)
+     - Winners' starting numbers also came up **4% more often than expected**; everyone else's came up as expected (fake winners do that 3% of the time)
+     - Rough size of each: the better pick was worth about 1 pip, the dice luck about 0.8 pip (4% of ~21 pips)
+  5. **A trap:** winners collected 62 cards from production over the game vs 48 for others. That's mostly a *result* of winning (winners build more, and every building produces), not a cause
+- **Sample size:** 50 games, 200 players. Small: every range above is wide
+- **Caveats:** one person's games. Half the winners are the recorder, who also picked slightly better spots (20.8 pips vs 19.7), so skill and starting spots are tangled: correlation, not proven cause. Without the recorder (the 25 games someone else won), the pattern is weaker but the same: 20.4 vs 19.5 pips, luck +3% vs -1%. Players from 2014 playcatan.com, skill unknown; how that site built boards is unknown
+- **What it means:** at the start, both the decision (more pips) and luck (your numbers rolling) went with winning, by similar amounts. Seat order: no evidence either way at this size. Real but small evidence, to be checked against simulation and any bigger dataset
+
+### Colonist builds boards with the official spiral
+- **Date:** 2026-11-29
+- **Data:** 4 Colonist boards from Eyal's screenshots (`data/raw/screenshots/`, transcribed in `src/catan/board/examples.py`)
+- **Method:** `scripts/check_colonist_screenshots.py` tries all 12 spiral setups (6 starting corners x 2 directions) with each board's own desert. Harbors checked by eye against the 9 standard spots (`docs/BOARD_SETUP.md`)
+- **Answer:** **4 of 4 boards match the official spiral exactly, all 18 numbers.** Harbors are on the 9 standard spots in all 4, with shuffled types. The starting corner varies (left corner 3 times, upper right once), and so does the direction (3 clockwise, 1 counterclockwise)
+- **Sample size:** 4 boards. Small, but an exact match is decisive: a random arrangement of tokens matches a spiral with odds of about 12 in 25 trillion
+- **Caveats:** only 2 of the 6 possible starting corners seen so far. The harbor check was visual
+- **What it means:** on Colonist, number layouts have a fixed structure. The center is an 11 unless the desert is there. The 2 and 12 are always on the coast. Of the four 6s and 8s, three are on the coast and one is inside, and they never touch. The tool can build real Colonist boards and rely on this structure
+
 ### Does the official spiral explain "3 red numbers on the coast, 1 inside"?
 - **Date:** 2026-11-29
 - **Data:** simulated board setups, no game data. (a) Every possible official-spiral setup: 6 starting corners x 2 directions x 19 desert spots = 228. (b) 200,000 boards with fully random tokens, redealt until no red numbers touch (the rulebook's alternative). Fixed random seed, so it's repeatable
@@ -26,7 +53,7 @@ Every Lab result goes here: the question, the method, the answer, and the sample
   - Fully random: the same red pattern in 39.4% of boards. 2 and 12 both on the coast: 34.5%. Center an 11 or the desert: 15.9%
 - **Sample size:** all 228 spiral setups (exact, not a sample); 200,000 random boards (luck moves these percentages by about ±0.2 points)
 - **Caveats:** this shows what each method *would* produce, not what Colonist *does*. Eyal's pattern is from memory, not a count. The comparison assumes Colonist's alternative would be the rulebook's random method
-- **What it means:** Eyal's pattern is exactly what the official spiral guarantees and only a 39% coin flip under random placement. 10 boards in a row by chance: about 1 in 11,000. So the spiral is the leading hypothesis, to be checked on his screenshots (predictions in `docs/BOARD_SETUP.md`). If it holds, Colonist number layouts are far less random than they look: the center is nearly always a weak 11, and the coast always holds both 8s, a 6, the 2 and the 12
+- **What it means:** Eyal's pattern is exactly what the official spiral guarantees and only a 39% coin flip under random placement. 10 boards in a row by chance: about 1 in 11,000. So the spiral is the leading hypothesis, to be checked on his screenshots (predictions in `docs/BOARD_SETUP.md`). **Update, same day: confirmed on 4 of 4 screenshots (entry above).** If it holds, Colonist number layouts are far less random than they look: the center is nearly always a weak 11, and the coast always holds both 8s, a 6, the 2 and the 12
 
 ---
 

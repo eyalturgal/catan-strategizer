@@ -56,6 +56,7 @@ Run these from the project folder in PowerShell. The README has the first-time s
 - **Status (2026-11-25): the download is offline.** The repo, its release page and the file all return "not found". A copy of its README (github.com/OrgadYron/catan_43k_games_dataset) still points to the dead link. Finding the data, or other human game data, is a roadmap task. Never download data from an unofficial mirror without checking with Eyal first.
 - **Fallbacks:** simulated games (Catanatron), Catan Trainer's aggregate stats (github.com/dglass211/catan-placement-data, CC BY 4.0, credit "Catan Trainer"), and Eyal's own Colonist games later.
 - Every known source, with status and license, is in `docs/DATA_SOURCES.md`. Keep it current.
+- **Small real dataset in hand:** 50 games from Kaggle ("My Settlers of Catan Games", CC BY-NC-SA 4.0, credit Lumin), local in `data/raw/catanstats50/`. One player's games: always flag that.
 - Raw data goes in `data/raw/`, processed data in `data/processed/`. **Never commit data to git**; `data/` is in `.gitignore`.
 - Document the game file format in `docs/DATA_SCHEMA.md` as you learn it.
 - Process once into tables; don't re-parse 44k JSON files on every run.
@@ -95,7 +96,7 @@ The board model is the foundation; test it hard:
 - Each corner touches 1 to 3 hexes; adjacency is symmetric
 - Distance rule enforced
 - Pip math matches the known table (2/12 = 1 ... 6/8 = 5, total 58 pips on a standard board with desert)
-- Random boards follow `docs/BOARD_SETUP.md` (official spiral for numbers, fixed harbor spots), provisional until checked on Colonist screenshots
+- Random boards follow `docs/BOARD_SETUP.md` (official spiral for numbers, fixed harbor spots), confirmed on 4 Colonist screenshots. Real Colonist boards for tests are in `src/catan/board/examples.py`
 - The dataset's coordinate system maps correctly onto our board model (verify with several real games before trusting any analysis)
 
 ## Workflow
