@@ -6,9 +6,9 @@ This file is the source of truth for where the project stands. Update it at the 
 
 ## Current status
 
-- **Current phase:** Phase 1 (Board model and probability), steps 1 and 2 of 5 done. Colonist's board setup is confirmed on 4 screenshots: the official spiral and the standard harbor spots
-- **Next action:** Eyal: decide the data strategy (simulation-first with Catanatron, proposed 2026-11-29), and say whether he plays with random or balanced dice. Claude: step 3 (harbors and the distance rule)
-- **Blocked on:** nothing for Phase 1. No big human dataset exists that we can get (see `docs/DATA_SOURCES.md`); a 50-game set is analyzed
+- **Current phase:** Phase 1 (Board model and probability), steps 1 to 3 of 5 done: the shape, production, harbors and the distance rule (58 tests). Colonist's setup is confirmed on 4 screenshots. Data strategy decided: simulation-first with Catanatron
+- **Next action:** Claude: step 4 (random boards, the official Colonist way), then step 5 (the board view in the app). Eyal: random or balanced dice on Colonist?
+- **Blocked on:** nothing. No big human dataset exists that we can get (see `docs/DATA_SOURCES.md`); a 50-game set is analyzed
 - **Last updated:** 2026-11-29
 
 ### Done so far
@@ -21,6 +21,7 @@ This file is the source of truth for where the project stands. Update it at the 
 - [x] Board setup researched; first finding logged: the official spiral explains Eyal's red-number pattern (2026-11-29)
 - [x] Confirmed on Eyal's 4 Colonist screenshots; first real-data findings from 50 games (2026-11-29)
 - [x] Data strategy decided: simulation-first with Catanatron, real games for checking (2026-11-29)
+- [x] Phase 1 step 3: harbors and the distance rule (58 tests)
 
 ---
 
@@ -51,8 +52,8 @@ Each phase ends with something working and visible. Don't start the next phase u
 - [x] Dice odds by counting all 36 rolls (started in Phase 0 as the first test)
 - [x] Hex grid in code: 19 hexes, 54 corners, 72 edges, and which ones touch (`src/catan/board/grid.py`)
 - [x] Tests: counts, each corner touches 1 to 3 hexes, adjacency works both ways (15 tests in `tests/test_grid.py`)
-- [ ] Distance rule (which corners block which)
-- [ ] Ports: the 9 harbors and the corners that use them
+- [x] Distance rule: which corners are still open after settlements are placed (`src/catan/board/placement.py`)
+- [x] Harbors: the 9 fixed spots, the 18 corners that use them, harbor types per board (`src/catan/board/harbors.py`; spacing 3, 3, 4 checked in tests)
 - [x] What's on the board: a terrain and number on each hex, with checks that it's a real classic board (`src/catan/board/board.py`)
 - [x] Production per corner: pips and resources, total 58 pips on a standard board (`src/catan/board/production.py`, checked by hand on an example board)
 - [x] Board scarcity: pips per resource on a given board

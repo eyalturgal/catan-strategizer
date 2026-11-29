@@ -1,4 +1,5 @@
-"""What's on the board: a terrain and a number token on each of the 19 hexes.
+"""What's on the board: a terrain and a number token on each of the 19 hexes,
+and a harbor type on each of the 9 harbor spots.
 
 Hexes are numbered 0 to 18, row by row from the top (see grid.py):
 
@@ -8,13 +9,15 @@ Hexes are numbered 0 to 18, row by row from the top (see grid.py):
      12  13  14  15
        16  17  18
 
-Harbors come in the next step.
+Harbor spots are numbered 0 to 8, clockwise around the coast from the top
+left (see harbors.py).
 """
 
 from collections import Counter
 from dataclasses import dataclass
 
 from catan.board.dice import NUMBER_TOKENS
+from catan.board.harbors import CORNER_HARBOR_SPOT, HARBOR_COUNTS
 
 RESOURCES = ("wood", "brick", "sheep", "wheat", "ore")
 DESERT = "desert"
@@ -29,13 +32,16 @@ class Board:
 
     terrains[h]: what hex h is: "wood", "brick", "sheep", "wheat", "ore" or "desert".
     numbers[h]:  the number token on hex h, or None on the desert.
+    harbors[s]:  the harbor on spot s: "3:1", or a resource name for a 2:1 harbor.
 
     Creating a Board checks that it's a real classic board (right tiles, right
-    tokens, no token on the desert), so a typo can't quietly skew the math.
+    tokens, no token on the desert, right harbors), so a typo can't quietly
+    skew the math.
     """
 
     terrains: tuple[str, ...]
     numbers: tuple[int | None, ...]
+    harbors: tuple[str, ...]
 
     def __post_init__(self):
         if len(self.terrains) != 19 or len(self.numbers) != 19:
@@ -55,7 +61,15 @@ class Board:
         if tokens != sorted(NUMBER_TOKENS):
             raise ValueError(f"Wrong number tokens: {tokens}")
 
+        if len(self.harbors) != 9 or Counter(self.harbors) != Counter(HARBOR_COUNTS):
+            raise ValueError(f"Wrong harbors: expected 9 with {HARBOR_COUNTS}, got {self.harbors}")
+
     @property
     def desert(self) -> int:
         """The desert's hex number (the robber starts here)."""
         return self.terrains.index(DESERT)
+
+    def harbor_at(self, corner: int) -> str | None:
+        """The harbor a settlement on this corner can use, or None."""
+        spot = CORNER_HARBOR_SPOT.get(corner)
+        return None if spot is None else self.harbors[spot]

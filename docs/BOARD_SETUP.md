@@ -57,7 +57,7 @@ The 9 standard spots (from Catanatron's base map; **verified on Colonist**, sect
 | 8 | 12 | left |
 | 9 | 3 | left |
 
-Each harbor serves the 2 corners at the ends of its edge.
+Each harbor serves the 2 corners at the ends of its edge. In code: `src/catan/board/harbors.py` (spots 1 to 9 here are indexes 0 to 8 there).
 
 ## 4. Colonist.io (verified on 4 boards, 2026-11-29)
 

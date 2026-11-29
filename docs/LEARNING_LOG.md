@@ -2,6 +2,17 @@
 
 Concepts that came up while building, in plain words. Newest session first.
 
+## 2026-11-29 (later still): Simulation-first, and Phase 1 step 3 (harbors, distance rule)
+
+**Why simulate, and its catch.**
+With no big human dataset available, we'll make our own data: play thousands of games with bots and count what wins. The catch: bots aren't people, so a simulation tells you what wins *against those bots*. We keep it honest by using strong bots, checking that a recommendation holds against different opponent styles, and comparing the bots' basic numbers with real games.
+
+**Fixed vs variable.**
+Some parts of a board never change: the shape and the 9 harbor spots. Others change every game: terrain, numbers and harbor types. The code keeps them apart. Fixed parts live in the board's shape, and variable parts live in each board. Eyal's screenshots are what proved the harbor spots are fixed.
+
+**The distance rule is a graph rule.**
+A settlement takes its own corner and its 2 or 3 neighbors out of play: 3 corners on the coast, 4 inland. With 8 settlements in the opening, a big part of the 54 corners disappears fast. That's why draft order matters even when seat order barely changes win rates: it decides which spots are still open when you pick.
+
 ## 2026-11-29 (later): Screenshots and the first real data
 
 **Confirming a hypothesis.**

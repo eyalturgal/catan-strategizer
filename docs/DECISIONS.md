@@ -83,6 +83,10 @@ Key decisions and why. Newest at the bottom. If a decision changes, add a new en
 - Find out what Catanatron's bots do and don't do (for example, trading between players) before relying on them
 **Still open:** Catanatron's license is GPL-3.0. How that affects our project's own license gets decided with Eyal before we install it.
 
+### 2026-11-29: A board includes its harbors
+**Decision:** a `Board` holds three things: terrains, numbers, and the harbor type on each of the 9 fixed spots ("3:1", or a resource name for a 2:1 harbor). The spots themselves live with the board's shape (`src/catan/board/harbors.py`). Each spot's production summary also says which harbor it can use.
+**Why:** harbors are part of what makes a spot good, and every real board has them. Keeping fixed spots apart from shuffled types matches how the game works.
+
 ### 2026-11-29: Research scripts go in `scripts/`
 **Decision:** one-off analysis scripts that back a finding live in `scripts/` and are committed, so every result in `docs/FINDINGS.md` can be rerun.
 **Why:** the evidence rule. A finding nobody can reproduce isn't evidence.

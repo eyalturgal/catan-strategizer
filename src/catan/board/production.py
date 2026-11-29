@@ -30,6 +30,7 @@ class Spot:
     tiles: tuple[tuple[str, int | None], ...]  # (terrain, number) of each of those hexes
     pips: int  # rolls out of 36 that pay this spot
     pips_by_resource: dict[str, int]  # e.g. {"ore": 3, "brick": 5}
+    harbor: str | None  # the harbor a settlement here can use ("3:1", a resource), or None
 
     @property
     def cards_per_roll(self) -> float:
@@ -54,6 +55,7 @@ def spot(board: Board, corner: int) -> Spot:
         tiles=tuple((board.terrains[h], board.numbers[h]) for h in hexes),
         pips=sum(hex_pips(board, h) for h in hexes),
         pips_by_resource=by_resource,
+        harbor=board.harbor_at(corner),
     )
 
 
