@@ -26,6 +26,10 @@ When analyzing data, actively watch for and flag:
 - Unknown player skill in the dataset (results reflect average online players, not pros)
 - Bots are not humans: simulated games show what works against bots, not what wins online
 
+## How the tool judges a board (Eyal's direction, 2026-11-30)
+
+Never by a fixed rule ("take the highest pips", "play OWS"). For a board and seat: list the openings actually available at each pick given what adaptive opponents take, play each out many times with bots that adapt like good players (Monte Carlo), rank by wins with sample sizes, and read the early/mid/late plan from the winning games, including which resources must come from trades or harbors. Fixed-strategy bots are only for Lab experiments that test one question. Named strategies label the result; they never decide it. Details in `docs/DECISIONS.md`.
+
 ## What's in scope
 
 - **Game:** classic base Catan, 4 players, random board setup the way Colonist.io does it. Read the exact settings (points to win, robber rules) from the data and keep only matching games.

@@ -50,6 +50,8 @@ Takes a specific board and describes it: production per spot, scarcity, strong n
 ### Opening Strategizer
 Takes the board plus my seat. Simulates the snake draft (1-2-3-4-4-3-2-1) many times, with opponents modeled on how real online players draft from each seat. Recommends my best settlement **pair** (not just the best single spot), the archetype to play, the win condition, and early/mid/end game goals. Every recommendation shows its reasoning and its evidence, and says so when the evidence is thin.
 
+*(Clarified 2026-11-30: no fixed rules like "take the highest pips". The tool judges what's actually available at my picks by playing each option out many times with bots that adapt like good players, and reads the plan from the games that were won, including which resources I'll need to trade for. Named strategies describe the result; they don't decide it. Details in `docs/DECISIONS.md`.)*
+
 ### Later modules (not in v1)
 - **Win probability model (machine learning):** trained on the dataset to estimate how good a position is, like a chess engine's evaluation. Lets me compare "place here vs there" as a win percentage.
 - **Re-planner:** I enter where everyone actually placed, or a mid-game checkpoint, and it adjusts the plan.

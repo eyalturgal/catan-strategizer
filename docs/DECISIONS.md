@@ -95,6 +95,23 @@ Key decisions and why. Newest at the bottom. If a decision changes, add a new en
 **Decision:** the board is drawn by our own code (`app/board_svg.py`, no drawing library), shown with Streamlit's `st.iframe`. Each spot is a dot whose *area* grows with its pips, the best 5 spots (plus ties) get a gold ring, and hovering or tabbing to a dot shows its details. Hexes carry their terrain name, so color is never the only clue. Every number on the board is also in a table, so nothing depends on hovering.
 **Why:** dot area reads as "how much" at a glance without a number on every spot; tables keep it checkable by hand and readable without a mouse.
 
+### 2026-11-30: Project license: MIT
+**Decision:** the project's own code is under the MIT license (`LICENSE`, copyright eyalturgal).
+**Options considered:** MIT (chosen), GPL-3.0 (matching Catanatron exactly), no license (like the stock project: others may look but not reuse).
+**Why:** simplest, the most common choice for a public portfolio project, and compatible with Catanatron's GPL-3.0. Our repo holds only our own code; Catanatron is installed separately and none of its code is copied in. GPL-3.0 only applies when someone hands out a program built on it, not when it runs on a computer or a website. Eyal's choice, 2026-11-30. (General reading of the licenses, not legal advice.)
+
+### 2026-11-30: How the Strategizer judges a board: adaptive simulation, not fixed rules
+**Decision (Eyal's direction):** the tool never judges a board by a fixed rule like "take the highest pips" or "play OWS". For a specific board and seat it:
+1. Lists the openings actually available at each of your picks, given what the other players will realistically take before you.
+2. For each opening, simulates the rest of the draft and the whole game many times (Monte Carlo), with bots that adapt like good players: they pick and play what's best *for them on this board*, not a fixed script.
+3. Ranks the openings by how often they win, with sample sizes and ranges.
+4. Reads the early, mid and late game plan from the winning games: what was built first, when the first city came, Longest Road or Largest Army, which resources had to come from trades or harbors.
+
+Fixed-strategy bots (an "OWS bot", a "road bot") are still useful, but only for Lab experiments that answer one general question on purpose. Named strategies from the research are used to *name* the plans that emerge, and as features the bots consider (scarcity, harbors, diversity), never as rules.
+**Trading:** it rarely changes which opening is best, but the plan must say which resources you'll be short of, whether the plan depends on trading for them, and how scarce they are on this board (holding a scarce resource is leverage; needing one means paying more or using a harbor). Simulations check whether the best opening changes when trading is easy vs hard.
+**Why:** the right opening depends on everything at once: the board, your seat, what's left when you pick, and what everyone else does. Only simulating the whole thing captures that.
+**Consequence:** bot quality matters most. The bots must play well and adapt; Phase 2 measures how strong and how fast Catanatron's bots are, and machine learning later (the win probability model) can make them stronger.
+
 ### 2026-11-29: Research scripts go in `scripts/`
 **Decision:** one-off analysis scripts that back a finding live in `scripts/` and are committed, so every result in `docs/FINDINGS.md` can be rerun.
 **Why:** the evidence rule. A finding nobody can reproduce isn't evidence.

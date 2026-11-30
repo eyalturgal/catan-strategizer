@@ -2,6 +2,14 @@
 
 Concepts that came up while building, in plain words. Newest session first.
 
+## 2026-11-30 (evening): Licenses, and how the tool will judge a board
+
+**Licenses.** A license is a permission slip for code. No license means others may look but not reuse. MIT means anyone may use, change, share or even sell the code, as long as the copyright notice stays with it, and the author isn't liable for anything. GPL (copyleft) adds one condition: anyone who hands out a program built on GPL code must share that program's code under the GPL too. Running it on your own computer or a website doesn't count as handing it out. Data has its own licenses (Creative Commons), separate from code. This project's code is MIT; it uses Catanatron (GPL) without copying it in.
+
+**Judge the real options, not a rule.** "Take the highest pips" is a rule, and rules break: if you pick fourth and the high-pip spots are gone, or taking them leaves you with wood and brick twice, the rule gives bad advice. Instead, the tool will list what's actually available at your picks, play each option out many times with bots that adapt like good players, and count which wins most. Strategies aren't chosen up front; they emerge from what wins on this board, and then get a familiar name.
+
+**Reading a plan from the winning games.** Once the best opening is known, the winning simulated games show the plan: what got built first, when the first city came, whether Longest Road or Largest Army decided it, and which resources had to come from trades or harbors.
+
 ## 2026-11-30 (later): Phase 1 step 5 (seeing the board)
 
 **Showing "how much" without numbers everywhere.**

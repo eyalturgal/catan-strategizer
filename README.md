@@ -73,6 +73,10 @@ Other sources this project may use, credited when they are:
 - [Catanatron](https://github.com/bcollazo/catanatron), an open-source Catan simulator
 - [Catan Trainer](https://catantrainer.com) placement statistics ([data](https://github.com/dglass211/catan-placement-data), CC BY 4.0)
 
+## License
+
+The project's own code is under the MIT license (see `LICENSE`): anyone may use, change and share it, as long as the copyright notice stays with it. Data and tools it uses keep their own licenses: Catanatron is GPL-3.0 (installed separately, never copied into this repo), the 50-game Kaggle dataset is CC BY-NC-SA 4.0 (kept locally, never committed), and Catan Trainer's stats are CC BY 4.0.
+
 ## Disclaimer
 
 Personal, non-commercial learning project. Not affiliated with CATAN GmbH, Catan Studio, or Colonist.io.

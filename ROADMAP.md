@@ -7,7 +7,8 @@ This file is the source of truth for where the project stands. Update it at the 
 ## Current status
 
 - **Current phase:** Phase 2 (Simulation engine, checked against real games). Phase 1 is done (2026-11-30): 75 tests, and Eyal's hand check matched the app
-- **Next action:** Eyal: choose the project's license (Catanatron is GPL-3.0; options laid out 2026-11-30). Then Claude installs Catanatron and plans the rest of Phase 2. Eyal, whenever he plays: check his dice setting (random or balanced); keep saving board screenshots
+- **Next action:** Claude: finish the strategy and trading research and save it as knowledge docs; then install Catanatron, measure its bots (speed and strength), and show Eyal the plan for the rest of Phase 2. Eyal, whenever he plays: check his dice setting (random or balanced); keep saving board screenshots
+- **How the tool judges a board** (Eyal, 2026-11-30): adaptive simulation, not fixed rules. See `docs/DECISIONS.md`
 - **Blocked on:** nothing. No big human dataset exists that we can get (see `docs/DATA_SOURCES.md`); a 50-game set is analyzed
 - **Last updated:** 2026-11-30
 
@@ -75,8 +76,8 @@ Each phase ends with something working and visible. Don't start the next phase u
 Strategy decided 2026-11-29: simulation-first with Catanatron, real games for checking (`docs/DECISIONS.md`).
 - [x] Decide the data strategy (Eyal, 2026-11-29)
 - [x] List every data source (`docs/DATA_SOURCES.md`) and analyze the 50 real games (`docs/FINDINGS.md`)
-- [ ] Decide with Eyal how our project's license works with Catanatron's GPL license (before installing)
-- [ ] Install Catanatron from GitHub, run a first batch of bot games, measure the speed
+- [x] Decide our project's license: MIT, compatible with Catanatron's GPL-3.0 (Eyal, 2026-11-30)
+- [ ] Install Catanatron from GitHub, run a first batch of bot games, and measure each bot's speed and strength (the strongest bots may be too slow for thousands of games)
 - [ ] Find out what its bots can and can't do (for example, trading between players) and write it down
 - [ ] Translator between our board and Catanatron's map, checked hex by hex on the example board and the 4 Colonist boards
 - [ ] Generate a first set of bot games on Colonist-style boards (saved under `data/`, never committed)
@@ -93,7 +94,9 @@ Strategy decided 2026-11-29: simulation-first with Catanatron, real games for ch
 **Done when:** one command builds the tables, and loading them takes seconds, not minutes.
 
 ### Phase 4: Strategy Library and Lab
+- [ ] Strategy writing collected with sources (research started 2026-11-30): used to name patterns and pick features, never as rules
 - [ ] Archetypes defined from what players actually did (bot games first, checked against the 50 real games)
+- [ ] Lab experiments with fixed-strategy bots, one general question at a time (is a 2:1 port worth it? does OWS win more when ore is scarce?)
 - [ ] First 5 Lab questions answered, each with sample size and uncertainty
 - [ ] Compare our numbers with Catan Trainer's published stats
 
@@ -102,9 +105,11 @@ Strategy decided 2026-11-29: simulation-first with Catanatron, real games for ch
 ### Phase 5: Board Analyzer and Opening Strategizer (v1)
 - [ ] Board entry in the app for study mode: click a hex, pick its resource and number
 - [ ] Board Analyzer: what's scarce, what's strong, which ports matter, similar boards in the data
-- [ ] Draft simulation (1-2-3-4-4-3-2-1) with opponents modeled on how real players draft (the 50 games, Catan Trainer's stats, simple rules of thumb), tested against different opponent styles
-- [ ] Judge each opening by playing it out thousands of times with bots (Monte Carlo)
-- [ ] Ranked settlement pairs, archetype, win condition, early/mid/end game goals, each with its evidence
+- [ ] For your seat, list the openings actually available at each pick, given what adaptive opponents take before you in the 1-2-3-4-4-3-2-1 draft
+- [ ] Judge each opening by simulating the rest of the draft and the whole game many times with adaptive bots (Monte Carlo), with sample sizes and ranges
+- [ ] Read the plan from the winning games: early, mid and late goals, the win condition (cities, Longest Road, Largest Army), which resources must come from trades or harbors and how scarce they are on this board
+- [ ] Check the recommendation holds when trading is easy vs hard, and against different opponent styles (opponent drafting checked against the 50 real games and Catan Trainer's stats)
+- [ ] Ranked settlement pairs with their plan, each part explained with evidence, named after the closest known strategy
 
 **Done when:** Eyal enters a board and seat and gets a ranked settlement pair and a plan, each part explained with evidence and its sample size.
 
