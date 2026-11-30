@@ -91,6 +91,10 @@ Key decisions and why. Newest at the bottom. If a decision changes, add a new en
 **Decision:** each generated board starts the spiral at one of the 6 corners, in either direction, all equally likely (Colonist was seen using 2 corners and both directions; equal odds is the simplest assumption until more screenshots say otherwise). The "random" option matches Colonist's paid "Base Random" map: numbers dealt at random, redealt until red numbers don't touch. A helper, `find_spiral`, tells whether any board follows the spiral, so a typo in a typed-in board can be caught.
 **Why:** match Colonist as closely as the evidence allows, and keep the alternative available for comparisons.
 
+### 2026-11-30: How the app shows a board
+**Decision:** the board is drawn by our own code (`app/board_svg.py`, no drawing library), shown with Streamlit's `st.iframe`. Each spot is a dot whose *area* grows with its pips, the best 5 spots (plus ties) get a gold ring, and hovering or tabbing to a dot shows its details. Hexes carry their terrain name, so color is never the only clue. Every number on the board is also in a table, so nothing depends on hovering.
+**Why:** dot area reads as "how much" at a glance without a number on every spot; tables keep it checkable by hand and readable without a mouse.
+
 ### 2026-11-29: Research scripts go in `scripts/`
 **Decision:** one-off analysis scripts that back a finding live in `scripts/` and are committed, so every result in `docs/FINDINGS.md` can be rerun.
 **Why:** the evidence rule. A finding nobody can reproduce isn't evidence.

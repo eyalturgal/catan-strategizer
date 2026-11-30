@@ -2,6 +2,17 @@
 
 Concepts that came up while building, in plain words. Newest session first.
 
+## 2026-11-30 (later): Phase 1 step 5 (seeing the board)
+
+**Showing "how much" without numbers everywhere.**
+Each spot is a dot, and the dot's *area* grows with its production. Area, not width, because our eyes judge size by area: a dot twice as wide looks four times bigger. So the radius grows with the square root of the pips, and a 12-pip spot really does look about 4 times a 3-pip spot.
+
+**Details on demand, and nothing hidden behind them.**
+Hovering a spot shows what it touches and its pips; the same numbers are always in the tables too. That's a good rule for any chart: hovering is a shortcut, never the only way to read a value.
+
+**Typical vs actual (a baseline).**
+The scarcity table compares each resource's pips with what's typical for its number of hexes: hexes x 3.2, since the average number token is worth 58 / 18 = 3.2 pips. Ore has 3 hexes, so about 9.7 pips is typical. A board where ore has only 6 pips is ore-scarce, so ore is worth more there. Comparing to a baseline turns a raw number into a judgment.
+
 ## 2026-11-30: Dice, randomness, and Phase 1 step 4 (random boards)
 
 **Random dice vs balanced dice.**

@@ -48,7 +48,7 @@ Run the tests:
 .venv\Scripts\python -m pytest
 ```
 
-Open the app (it opens in your browser; press Ctrl+C in the terminal to stop it):
+Open the app (it opens in your browser; press Ctrl+C in the terminal to stop it). It shows a random Colonist-style board, the example board, or one of the real Colonist boards from screenshots, with what every spot produces: hover a spot for details.
 
 ```powershell
 .venv\Scripts\python -m streamlit run app/main.py

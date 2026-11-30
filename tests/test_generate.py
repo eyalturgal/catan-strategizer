@@ -64,14 +64,15 @@ def test_spiral_start_is_roughly_even():
 
 # --- Real Colonist boards --------------------------------------------------------
 
-def test_the_4_screenshot_boards_are_spiral_boards():
-    # (corner, clockwise): corner 3 is the left corner, 1 the upper right.
+def test_the_screenshot_boards_are_spiral_boards():
+    # (corner, clockwise): corner 3 is the left corner, 1 the upper right, 2 the upper left.
     found = {name: find_spiral(board) for name, board in COLONIST_BOARDS.items()}
     assert found == {
         "board1": (3, True),
         "board2": (3, True),
         "board3": (1, True),
         "board4": (3, False),
+        "board5": (2, False),
     }
 
 

@@ -59,7 +59,7 @@ The 9 standard spots (from Catanatron's base map; **verified on Colonist**, sect
 
 Each harbor serves the 2 corners at the ends of its edge. In code: `src/catan/board/harbors.py` (spots 1 to 9 here are indexes 0 to 8 there).
 
-## 4. Colonist.io (verified on 4 boards, 2026-11-29)
+## 4. Colonist.io (verified on 5 boards, 2026-11-29 and 30)
 
 Eyal's screenshots are saved in `data/raw/screenshots/` (local only) and transcribed in `src/catan/board/examples.py`. `scripts/check_colonist_screenshots.py` tries every spiral setup on each board.
 
@@ -69,10 +69,11 @@ Eyal's screenshots are saved in `data/raw/screenshots/` (local only) and transcr
 | 2 | hex 12 | hex 7, left corner | clockwise | yes | yes | wheat, brick, 3:1, 3:1, ore, sheep, 3:1, wood, 3:1 |
 | 3 | hex 17 | hex 2, upper right corner | clockwise | yes | yes | 3:1, wood, wheat, ore, 3:1, 3:1, sheep, 3:1, brick |
 | 4 | hex 8 | hex 7, left corner | counterclockwise | yes | yes | brick, 3:1, wheat, ore, 3:1, wood, 3:1, 3:1, sheep |
+| 5 (2026-11-30) | hex 12 | hex 0, upper left corner | counterclockwise | yes | yes | 3:1, 3:1, brick, sheep, wheat, 3:1, wood, ore, 3:1 |
 
 **What this shows:**
 - **Numbers follow the official spiral.** An exact 18-number match is not a coincidence: random tokens have trillions of possible arrangements, and only 12 of them (per desert spot) are spirals.
-- **The starting corner varies** (seen: left corner 3 times, upper right once) **and so does the direction** (both seen). Assumption for the generator: any of the 6 corners, either direction. More screenshots will show whether all 6 corners really occur.
+- **The starting corner varies** (seen: left corner 3 times, upper right once, upper left once: 3 of the 6 corners so far) **and so does the direction** (3 clockwise, 2 counterclockwise). Assumption for the generator: any of the 6 corners, either direction. More screenshots will show whether all 6 corners really occur.
 - **Harbors sit on the same 9 spots every game, and only the types change.** The board is never rotated.
 - **Terrain looks fully random** (board 4 has all three brick hexes in the top row).
 

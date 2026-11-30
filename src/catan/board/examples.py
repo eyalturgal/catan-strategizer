@@ -2,7 +2,8 @@
 
 EXAMPLE_BOARD: a made-up board whose production was worked out by hand.
 COLONIST_BOARDS: real Colonist.io boards, transcribed from Eyal's screenshots
-(data/raw/screenshots/, 2026-11-29). Evidence for how Colonist builds boards.
+(data/raw/screenshots/, 2026-11-29 and 2026-11-30). Evidence for how Colonist
+builds boards.
 
 The example board, row by row (hex numbers in brackets, see board.py):
 
@@ -107,5 +108,23 @@ COLONIST_BOARDS = {
             6, 3, 8,
         ),
         harbors=("brick", "3:1", "wheat", "ore", "3:1", "wood", "3:1", "3:1", "sheep"),
+    ),
+    # Sent in the chat on 2026-11-30 (transcribed; no local image file).
+    "board5": Board(
+        terrains=(
+            "ore", "brick", "wood",
+            "wood", "sheep", "wood", "wheat",
+            "brick", "sheep", "brick", "sheep", "wood",
+            "desert", "sheep", "ore", "wheat",
+            "ore", "wheat", "wheat",
+        ),
+        numbers=(
+            5, 8, 4,
+            2, 10, 3, 11,
+            6, 9, 11, 6, 12,
+            None, 4, 5, 9,
+            3, 8, 10,
+        ),
+        harbors=("3:1", "3:1", "brick", "sheep", "wheat", "3:1", "wood", "ore", "3:1"),
     ),
 }

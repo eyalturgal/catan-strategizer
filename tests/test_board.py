@@ -15,7 +15,7 @@ def test_example_board_is_valid():
 def test_colonist_screenshot_boards_are_valid():
     # Building each Board already checks tiles, tokens and harbors; check the deserts too.
     deserts = {name: board.desert for name, board in COLONIST_BOARDS.items()}
-    assert deserts == {"board1": 7, "board2": 12, "board3": 17, "board4": 8}
+    assert deserts == {"board1": 7, "board2": 12, "board3": 17, "board4": 8, "board5": 12}
 
 
 def test_wrong_tile_counts_are_refused():
