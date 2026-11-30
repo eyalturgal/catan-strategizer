@@ -6,8 +6,8 @@ This file is the source of truth for where the project stands. Update it at the 
 
 ## Current status
 
-- **Current phase:** Phase 1 (Board model and probability), all 5 steps built (74 tests). The app shows any board with production per spot. Phase 1 is done once Eyal's hand check matches (see "Done when" below)
-- **Next action:** Eyal: open the app, tick "Show spot numbers", add up 3 spots by hand and compare with the table; check his dice setting (random or balanced) on Colonist; keep saving board screenshots. Then Phase 2 starts with one decision: how our project's license works with Catanatron's GPL license
+- **Current phase:** Phase 2 (Simulation engine, checked against real games). Phase 1 is done (2026-11-30): 75 tests, and Eyal's hand check matched the app
+- **Next action:** Eyal: choose the project's license (Catanatron is GPL-3.0; options laid out 2026-11-30). Then Claude installs Catanatron and plans the rest of Phase 2. Eyal, whenever he plays: check his dice setting (random or balanced); keep saving board screenshots
 - **Blocked on:** nothing. No big human dataset exists that we can get (see `docs/DATA_SOURCES.md`); a 50-game set is analyzed
 - **Last updated:** 2026-11-30
 
@@ -24,6 +24,7 @@ This file is the source of truth for where the project stands. Update it at the 
 - [x] Phase 1 step 3: harbors and the distance rule (58 tests)
 - [x] Rules researched with sources (`docs/RULES.md`); Phase 1 step 4: random Colonist boards (69 tests) (2026-11-30)
 - [x] Phase 1 step 5: the board view in the app; 5th screenshot board confirmed (74 tests) (2026-11-30)
+- [x] **Phase 1 complete:** Eyal's hand check matched the app (2026-11-30)
 
 ---
 
@@ -64,7 +65,9 @@ Each phase ends with something working and visible. Don't start the next phase u
 - [x] Random board generator, the official way (`src/catan/board/generate.py`): terrain shuffled, harbor types shuffled, numbers by the spiral from a random corner and direction. Fully random numbers (reds not touching) as a setting. Repeatable by seed. Reproduces Eyal's 4 screenshot boards; can tell whether a typed-in board is a real Colonist board
 - [x] Rules reference with sources (`docs/RULES.md`): official rules for the simulation, Colonist's settings, random vs balanced dice
 - [x] Board view in the app (`app/main.py`, `app/board_svg.py`): random Colonist boards by seed, the example board and Eyal's screenshot boards; production dots sized by pips, best spots ringed, hover details; best spots, scarcity and all-54-spots tables; the dice odds
-- [ ] Eyal's hand check: 3 spots added up by hand match the app
+- [x] Eyal's hand check: 3 spots added up by hand match the app (2026-11-30)
+
+**Phase 1 done: 2026-11-30.**
 
 **Done when:** tests confirm 54 corners, 72 edges and correct adjacency; Eyal can open a random board in the app and the production numbers match what he counts himself.
 
