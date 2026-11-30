@@ -49,6 +49,7 @@ Run these from the project folder in PowerShell. The README has the first-time s
 - Run the tests: `.venv\Scripts\python -m pytest`
 - Open the app: `.venv\Scripts\python -m streamlit run app/main.py`
 - Install a new library: add it to `requirements.txt`, then `.venv\Scripts\python -m pip install -r requirements.txt`
+- Commits from Windows PowerShell 5.1: keep double quotes out of commit messages (PowerShell mangles them when passing text to git, and the commit silently fails). After committing, confirm with `git log -1` instead of hiding git's output
 
 ## Data
 
