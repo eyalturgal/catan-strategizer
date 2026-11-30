@@ -42,6 +42,7 @@ Every Lab result goes here: the question, the method, the answer, and the sample
 - **Answer:** **4 of 4 boards match the official spiral exactly, all 18 numbers.** Harbors are on the 9 standard spots in all 4, with shuffled types. The starting corner varies (left corner 3 times, upper right once), and so does the direction (3 clockwise, 1 counterclockwise)
 - **Sample size:** 4 boards. Small, but an exact match is decisive: a random arrangement of tokens matches a spiral with odds of about 12 in 25 trillion
 - **Caveats:** only 2 of the 6 possible starting corners seen so far. The harbor check was visual
+- **Supporting evidence (2026-11-30):** Colonist's store sells a separate "Base Random" map, described as the classic base map with no fixed numbers, which implies the regular base map's numbers are fixed (the spiral order)
 - **What it means:** on Colonist, number layouts have a fixed structure. The center is an 11 unless the desert is there. The 2 and 12 are always on the coast. Of the four 6s and 8s, three are on the coast and one is inside, and they never touch. The tool can build real Colonist boards and rely on this structure
 
 ### Does the official spiral explain "3 red numbers on the coast, 1 inside"?

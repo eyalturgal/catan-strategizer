@@ -75,6 +75,7 @@ catan-strategizer/
     LEARNING_LOG.md      # concepts Eyal learned, in his words or yours
     DECISIONS.md         # key decisions and why
     BOARD_SETUP.md       # how boards are built: official rules, the spiral, harbors, Colonist
+    RULES.md             # game rules for the simulation, Colonist's settings, dice (with sources)
     DATA_SOURCES.md      # every data source, its status and license
   src/catan/             # the project's own code, imported as `catan`
     board/               # hex grid, corners, edges, ports, production math
@@ -97,6 +98,7 @@ The board model is the foundation; test it hard:
 - Distance rule enforced
 - Pip math matches the known table (2/12 = 1 ... 6/8 = 5, total 58 pips on a standard board with desert)
 - Random boards follow `docs/BOARD_SETUP.md` (official spiral for numbers, fixed harbor spots), confirmed on 4 Colonist screenshots. Real Colonist boards for tests are in `src/catan/board/examples.py`
+- Game rules used anywhere in the code (costs, robber, trading, development cards, winning) must match `docs/RULES.md`, which labels each rule by source. Never rely on a rule from memory
 - The dataset's coordinate system maps correctly onto our board model (verify with several real games before trusting any analysis)
 
 ## Workflow

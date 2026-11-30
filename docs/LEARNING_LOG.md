@@ -2,6 +2,20 @@
 
 Concepts that came up while building, in plain words. Newest session first.
 
+## 2026-11-30: Dice, randomness, and Phase 1 step 4 (random boards)
+
+**Random dice vs balanced dice.**
+Random dice are like real dice: every roll is independent, and a 7 is always 6 in 36 no matter what came before. So the odds of each roll are fixed, but over one game the counts can wander a lot. Balanced dice are the opposite trade: Colonist draws from a deck of the 36 dice combinations instead of rolling, so a combination that came up can't come up again until the deck is reshuffled (at 12 cards left). That forces the counts over a game close to the expected odds. On top of that, the same number twice in a row is made 30% less likely. Think coin flips (random) vs drawing cards without putting them back (balanced). Either way, pips are the right measure of a spot; balanced dice just mean less luck inside one game.
+
+**What's random on a board and what isn't.**
+Random every game: the terrain layout (so where the desert is), the harbor types, and where the number spiral starts and which way it turns. Fixed: the shape, the harbor spots, and the order of the numbers along the spiral. That makes about 44 quadrillion possible boards, but given where the desert is, only 12 possible number layouts.
+
+**Repeatable randomness: seeds.**
+A computer's "random" numbers come from a formula started by a seed. The same seed always gives the same board. That lets us rerun any experiment and get exactly the same result, and come back to an interesting board later just by its seed.
+
+**Generate, check, retry.**
+For fully random numbers, the rule "red numbers can't touch" is enforced the simple way: deal the tokens, check, and redeal if it breaks the rule. It takes about 7 deals on average. This trick (called rejection sampling) is a common way to get random results that obey a rule.
+
 ## 2026-11-29 (later still): Simulation-first, and Phase 1 step 3 (harbors, distance rule)
 
 **Why simulate, and its catch.**

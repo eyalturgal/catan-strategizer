@@ -4,7 +4,7 @@ How terrain, harbors and number tokens get placed, in the official rules and on 
 
 **Last updated:** 2026-11-29. Each fact is marked **official** (from the rulebook), **computed** (by our own code), **from other sources**, or **verified on Colonist** (checked against real Colonist boards).
 
-**Bottom line: Colonist follows the official rules.** All 4 of Eyal's screenshots match the official spiral exactly, and their harbors sit on the standard 9 spots (section 4).
+**Bottom line: Colonist follows the official rules.** All 4 of Eyal's screenshots match the official spiral exactly, and their harbors sit on the standard 9 spots (section 4). Colonist's own store backs it up: it sells a separate "Base Random" map, described as the classic map with no fixed numbers (read 2026-11-30). The board generator, `src/catan/board/generate.py`, builds boards exactly this way. Game rules and Colonist's settings are in `RULES.md`.
 
 ---
 

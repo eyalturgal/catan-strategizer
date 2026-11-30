@@ -6,10 +6,10 @@ This file is the source of truth for where the project stands. Update it at the 
 
 ## Current status
 
-- **Current phase:** Phase 1 (Board model and probability), steps 1 to 3 of 5 done: the shape, production, harbors and the distance rule (58 tests). Colonist's setup is confirmed on 4 screenshots. Data strategy decided: simulation-first with Catanatron
-- **Next action:** Claude: step 4 (random boards, the official Colonist way), then step 5 (the board view in the app). Eyal: random or balanced dice on Colonist?
+- **Current phase:** Phase 1 (Board model and probability), steps 1 to 4 of 5 done: the shape, production, harbors, the distance rule, and random Colonist boards (69 tests). Rules researched with sources (`docs/RULES.md`). Data strategy: simulation-first with Catanatron
+- **Next action:** Claude: step 5 (the board view in the app), which completes Phase 1. Eyal: check his dice setting (random or balanced) on Colonist; keep saving board screenshots
 - **Blocked on:** nothing. No big human dataset exists that we can get (see `docs/DATA_SOURCES.md`); a 50-game set is analyzed
-- **Last updated:** 2026-11-29
+- **Last updated:** 2026-11-30
 
 ### Done so far
 - [x] Project idea written up in PROJECT_BRIEF.md and CLAUDE.md
@@ -22,6 +22,7 @@ This file is the source of truth for where the project stands. Update it at the 
 - [x] Confirmed on Eyal's 4 Colonist screenshots; first real-data findings from 50 games (2026-11-29)
 - [x] Data strategy decided: simulation-first with Catanatron, real games for checking (2026-11-29)
 - [x] Phase 1 step 3: harbors and the distance rule (58 tests)
+- [x] Rules researched with sources (`docs/RULES.md`); Phase 1 step 4: random Colonist boards (69 tests) (2026-11-30)
 
 ---
 
@@ -59,7 +60,8 @@ Each phase ends with something working and visible. Don't start the next phase u
 - [x] Board scarcity: pips per resource on a given board
 - [x] Research the official setup rules (`docs/BOARD_SETUP.md`): terrain random, harbors on fixed spots with shuffled types, numbers by the A to R spiral
 - [x] Check Colonist against the research: 4 of 4 screenshots match the official spiral exactly; harbors on the 9 standard spots (`docs/FINDINGS.md`)
-- [ ] Random board generator, the official way: terrain shuffled, harbor types shuffled, numbers by the spiral from a random corner and direction. Fully random numbers (reds not touching) as a setting. Tests: every spiral setup has 3 reds on the coast and 1 inside, reds never touch, the center is an 11 or the desert
+- [x] Random board generator, the official way (`src/catan/board/generate.py`): terrain shuffled, harbor types shuffled, numbers by the spiral from a random corner and direction. Fully random numbers (reds not touching) as a setting. Repeatable by seed. Reproduces Eyal's 4 screenshot boards; can tell whether a typed-in board is a real Colonist board
+- [x] Rules reference with sources (`docs/RULES.md`): official rules for the simulation, Colonist's settings, random vs balanced dice
 - [ ] Board view in the app: draw a board, show production per spot, so Eyal can check a few by hand
 
 **Done when:** tests confirm 54 corners, 72 edges and correct adjacency; Eyal can open a random board in the app and the production numbers match what he counts himself.

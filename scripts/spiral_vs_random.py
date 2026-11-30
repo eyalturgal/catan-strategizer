@@ -10,46 +10,17 @@ Backs the 2026-11-29 entry in docs/FINDINGS.md. Run from the project folder:
 2) The rulebook's fully random alternative: deal tokens at random, redeal until
    no red numbers touch. 200,000 random boards (fixed seed, so it's repeatable).
 
-This is research code. The board generator in Phase 1 step 4 will replace it.
+The spiral itself comes from the board generator (src/catan/board/generate.py).
 """
 
 import random
 from collections import Counter
 
+from catan.board.generate import SPIRAL_TOKENS, spiral_path
 from catan.board.grid import HEX_COORDS, HEX_NEIGHBORS
 
-SPIRAL_TOKENS = [5, 2, 6, 3, 8, 10, 9, 12, 11, 4, 8, 10, 9, 4, 5, 6, 3, 11]  # tokens A..R
 RED = {6, 8}
 HEX = {coord: h for h, coord in enumerate(HEX_COORDS)}
-# Steps between neighboring hexes, in counterclockwise order on screen.
-DIRS = [(1, 0), (1, -1), (0, -1), (-1, 0), (-1, 1), (0, 1)]  # E NE NW W SW SE
-
-
-def ring_ccw(k):
-    """The hexes k steps from the center, counterclockwise."""
-    q, r = DIRS[4][0] * k, DIRS[4][1] * k
-    out = []
-    for i in range(6):
-        for _ in range(k):
-            out.append((q, r))
-            q, r = q + DIRS[i][0], r + DIRS[i][1]
-    return out
-
-
-def rotate_to(items, first):
-    i = items.index(first)
-    return items[i:] + items[:i]
-
-
-def spiral_path(corner, clockwise):
-    """Hexes in spiral order: outer ring from a corner, inner ring, then the center."""
-    d = DIRS[corner]
-    outer = rotate_to(ring_ccw(2), (2 * d[0], 2 * d[1]))
-    inner = rotate_to(ring_ccw(1), d)
-    if clockwise:
-        outer = [outer[0]] + outer[1:][::-1]
-        inner = [inner[0]] + inner[1:][::-1]
-    return [HEX[c] for c in outer + inner + [(0, 0)]]
 
 
 def ring_of(h):
@@ -94,7 +65,7 @@ def random_boards(n, seed=2026):
         others = [h for h in range(19) if h != desert]
         while True:
             deals += 1
-            tokens = SPIRAL_TOKENS[:]
+            tokens = list(SPIRAL_TOKENS)
             rng.shuffle(tokens)
             numbers = [None] * 19
             for h, t in zip(others, tokens):
