@@ -7,7 +7,7 @@ This file is the source of truth for where the project stands. Update it at the 
 ## Current status
 
 - **Current phase:** Phase 2 (Simulation engine, checked against real games). Phase 1 is done (2026-11-30): 75 tests, and Eyal's hand check matched the app
-- **Next action:** Claude: finish the strategy and trading research and save it as knowledge docs; then install Catanatron, measure its bots (speed and strength), and show Eyal the plan for the rest of Phase 2. Eyal, whenever he plays: check his dice setting (random or balanced); keep saving board screenshots
+- **Next action:** Claude: finish the strategy and trading research (paused 2026-11-30 for Eyal's usage limit: 1 of 5 parts saved in `research_notes/Catan strategies and trading/openings_and_data.md`; the other 4 parts, core strategies, ports/dev cards/robber, human trading, AI and ML trading, finished researching but were stopped before writing their notes. In the same conversation, ask them to write their notes; in a new one, rerun those 4 parts). Then write the combined report and the two knowledge docs; then install Catanatron, measure its bots (speed and strength), and show Eyal the plan for the rest of Phase 2. Eyal, whenever he plays: check his dice setting (random or balanced); keep saving board screenshots
 - **How the tool judges a board** (Eyal, 2026-11-30): adaptive simulation, not fixed rules. See `docs/DECISIONS.md`
 - **Blocked on:** nothing. No big human dataset exists that we can get (see `docs/DATA_SOURCES.md`); a 50-game set is analyzed
 - **Last updated:** 2026-11-30
