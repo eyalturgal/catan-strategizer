@@ -61,7 +61,7 @@ Every Lab result goes here: the question, the method, the answer, and the sample
 
 ## Claims from others (not verified by us)
 
-These are leads and comparison points, not findings. Each one gets checked with our own data before the tool uses it.
+These are leads and comparison points, not findings. Each one gets checked with our own data before the tool uses it. The full collection of strategy and trading claims, with sources and evidence quality, is in `STRATEGY_LIBRARY.md` and `TRADING.md` (2026-12-01).
 
 ### Seat barely matters for win rate
 - **Source:** FINDINGS_SUMMARY.md in github.com/OrgadYron/catan_43k_games_dataset (analysis of 41,310 of the 43,947 games, January 2025)

@@ -7,7 +7,8 @@ This file is the source of truth for where the project stands. Update it at the 
 ## Current status
 
 - **Current phase:** Phase 2 (Simulation engine, checked against real games). Phase 1 is done (2026-11-30): 75 tests, and Eyal's hand check matched the app
-- **Next action:** Claude: finish the strategy and trading research (paused 2026-11-30 for Eyal's usage limit: 1 of 5 parts saved in `research_notes/Catan strategies and trading/openings_and_data.md`; the other 4 parts, core strategies, ports/dev cards/robber, human trading, AI and ML trading, finished researching but were stopped before writing their notes. In the same conversation, ask them to write their notes; in a new one, rerun those 4 parts). Then write the combined report and the two knowledge docs; then install Catanatron, measure its bots (speed and strength), and show Eyal the plan for the rest of Phase 2. Eyal, whenever he plays: check his dice setting (random or balanced); keep saving board screenshots
+- **Next action:** start a new chat for the rest of Phase 2 (this one got long). Claude: install Catanatron, measure its bots (speed and strength, in 4-player games), check the open questions about its bots (`docs/TRADING.md` section 7), and show Eyal the plan for the rest of Phase 2 in plan mode. Eyal: decide whether Claude should look at (not download) an unofficial copy of the 43,947-game dataset (`docs/DATA_SOURCES.md`); whenever he plays, check his dice setting (random or balanced) and keep saving board screenshots
+- **Research done (2026-12-01):** strategies and trading, 5 parts. Report: `reports/Catan strategies and trading.md`. Project docs: `docs/STRATEGY_LIBRARY.md`, `docs/TRADING.md`
 - **How the tool judges a board** (Eyal, 2026-11-30): adaptive simulation, not fixed rules. See `docs/DECISIONS.md`
 - **Blocked on:** nothing. No big human dataset exists that we can get (see `docs/DATA_SOURCES.md`); a 50-game set is analyzed
 - **Last updated:** 2026-11-30
@@ -78,7 +79,11 @@ Strategy decided 2026-11-29: simulation-first with Catanatron, real games for ch
 - [x] List every data source (`docs/DATA_SOURCES.md`) and analyze the 50 real games (`docs/FINDINGS.md`)
 - [x] Decide our project's license: MIT, compatible with Catanatron's GPL-3.0 (Eyal, 2026-11-30)
 - [ ] Install Catanatron from GitHub, run a first batch of bot games, and measure each bot's speed and strength (the strongest bots may be too slow for thousands of games)
-- [ ] Find out what its bots can and can't do (for example, trading between players) and write it down
+- [x] Find out what its bots can and can't do from its code and docs: the engine supports player trades but no bot ever offers one; bank and harbor trades only by default (`docs/TRADING.md`, 2026-12-01)
+- [ ] Test the open questions: does the value-function bot reject every offer, can the search bots see hidden cards, how fast is AlphaBeta in 4-player games
+- [ ] **Gate 1:** show the bots react to board quality (better starts must win more) before trusting any board verdict
+- [ ] Trading layer, levels 1 and 2 (rule-based offers and acceptance with a generosity knob, `docs/TRADING.md` section 8)
+- [ ] **Gate 2:** the trading layer passes calibration (T1: a never-trading bot among traders falls well below 25%)
 - [ ] Translator between our board and Catanatron's map, checked hex by hex on the example board and the 4 Colonist boards
 - [ ] Generate a first set of bot games on Colonist-style boards (saved under `data/`, never committed)
 - [ ] Check the bots against reality: seat win rates, game length, dice, starting pips vs winning, compared with the 50 real games
@@ -94,7 +99,9 @@ Strategy decided 2026-11-29: simulation-first with Catanatron, real games for ch
 **Done when:** one command builds the tables, and loading them takes seconds, not minutes.
 
 ### Phase 4: Strategy Library and Lab
-- [ ] Strategy writing collected with sources (research started 2026-11-30): used to name patterns and pick features, never as rules
+- [x] Strategy writing collected with sources (`docs/STRATEGY_LIBRARY.md`, `docs/TRADING.md`, 2026-12-01): used to name patterns and pick features, never as rules
+- [ ] First trading experiment (T2): does turning player trading on change which opening is best? It tests our own untested assumption
+- [ ] Lab experiments from the hypothesis lists: S1 to S15 (`docs/STRATEGY_LIBRARY.md`) and T1 to T14 (`docs/TRADING.md`), about 1,250 games per option for a 5-point difference, 7,500 for 2 points
 - [ ] Archetypes defined from what players actually did (bot games first, checked against the 50 real games)
 - [ ] Lab experiments with fixed-strategy bots, one general question at a time (is a 2:1 port worth it? does OWS win more when ore is scarce?)
 - [ ] First 5 Lab questions answered, each with sample size and uncertainty

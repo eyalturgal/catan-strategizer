@@ -81,6 +81,10 @@ catan-strategizer/
     DECISIONS.md         # key decisions and why
     BOARD_SETUP.md       # how boards are built: official rules, the spiral, harbors, Colonist
     RULES.md             # game rules for the simulation, Colonist's settings, dice (with sources)
+    STRATEGY_LIBRARY.md  # named strategies, opening checklist, evidence quality, hypotheses S1-S15
+    TRADING.md           # human trading, AI research, Catanatron's trading, our trading model, T1-T14
+  reports/               # deep-research reports with full sources (committed)
+  research_notes/        # raw research notes (local only, gitignored: they quote sources at length)
     DATA_SOURCES.md      # every data source, its status and license
   src/catan/             # the project's own code, imported as `catan`
     board/               # hex grid, corners, edges, ports, production math

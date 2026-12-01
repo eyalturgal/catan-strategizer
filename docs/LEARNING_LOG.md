@@ -2,6 +2,20 @@
 
 Concepts that came up while building, in plain words. Newest session first.
 
+## 2026-12-01: What the strategy and trading research taught
+
+**Opinion, model, or data?** Most Catan strategy advice is expert opinion, some is math models (which assume no robber and no trading), and very little is measured game outcomes. Knowing which kind a claim is tells you how much to trust it. The strategy library labels every claim this way.
+
+**Thresholds vs "more is better".** In the only outcome data, bad openings lose 10 to 20 points of win rate, but the best and second-best openings win equally often. So the lesson is "stay above the bar", not "always squeeze out one more pip". When two options are statistically tied, the honest answer is "they're tied".
+
+**Mechanical and reverse-causal statistics.** "Players with VP cards win more" is partly arithmetic: a VP card *is* a point. "Monopoly played late wins more" is backwards: the winner's last move is late by definition. Before trusting a statistic, ask whether the result could be causing the number.
+
+**How many games a test needs.** To tell a 30% win rate from 25% takes about 1,250 games per option; to tell 27% from 25% takes about 7,500. Small differences need big samples. A trick to need fewer: give both options the same boards and the same dice, so the only difference is the decision.
+
+**Harbors set the price in every negotiation.** A player with a matching 2:1 harbor never needs to pay more than 2:1 to a person, so harbors cap what anyone can charge them. Negotiation theory calls this your best alternative to a deal.
+
+**Cheap talk.** A promise that can't be enforced ("I won't rob you") is cheap talk. It still works between people who expect to play together again, and much less between strangers online.
+
 ## 2026-11-30 (evening): Licenses, and how the tool will judge a board
 
 **Licenses.** A license is a permission slip for code. No license means others may look but not reuse. MIT means anyone may use, change, share or even sell the code, as long as the copyright notice stays with it, and the author isn't liable for anything. GPL (copyleft) adds one condition: anyone who hands out a program built on GPL code must share that program's code under the GPL too. Running it on your own computer or a website doesn't count as handing it out. Data has its own licenses (Creative Commons), separate from code. This project's code is MIT; it uses Catanatron (GPL) without copying it in.

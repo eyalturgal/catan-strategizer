@@ -112,6 +112,15 @@ Fixed-strategy bots (an "OWS bot", a "road bot") are still useful, but only for 
 **Why:** the right opening depends on everything at once: the board, your seat, what's left when you pick, and what everyone else does. Only simulating the whole thing captures that.
 **Consequence:** bot quality matters most. The bots must play well and adapt; Phase 2 measures how strong and how fast Catanatron's bots are, and machine learning later (the win probability model) can make them stronger.
 
+### 2026-12-01: What the strategy and trading research changed
+**Decisions:**
+- **Our trading assumption becomes an experiment.** The 2026-11-30 note says trading "rarely changes which opening is best". No published work tests that, so it is the first trading experiment (T2 in `docs/TRADING.md`), not a fact.
+- **Two gates before any board verdict.** Gate 1: the bots must visibly react to board quality (better starts win more); a study found weak bots showed no board effect at all. Gate 2: the trading layer must pass calibration (a never-trading bot among traders falls well below 25%, as in published bot studies).
+- **Trading model:** start at levels 1 and 2 of the ladder in `docs/TRADING.md` (rule-based offers and acceptance, with a generosity knob calibrated to the one human lab study). Report every result with trading off and at two or more generosity levels.
+- **Ties are ties.** The only outcome data shows best and second-best openings win equally often, so the tool reports statistically tied openings as tied instead of ranking them.
+- **Research files:** the report (`reports/`) and the two docs are committed. The raw research notes (`research_notes/`) stay on Eyal's computer only (gitignored), because they quote many sources at length.
+**Why:** the research found that Catanatron's bots never offer player trades (so default simulations are bank-and-harbor-only), that bots trading badly cost about half a fair share of wins, and that most famous Catan statistics are mechanical or reverse-causal.
+
 ### 2026-11-29: Research scripts go in `scripts/`
 **Decision:** one-off analysis scripts that back a finding live in `scripts/` and are committed, so every result in `docs/FINDINGS.md` can be rerun.
 **Why:** the evidence rule. A finding nobody can reproduce isn't evidence.

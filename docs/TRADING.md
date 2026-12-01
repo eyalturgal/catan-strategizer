@@ -1,0 +1,135 @@
+# Trading and the Human Game
+
+How people trade and negotiate in Catan, what AI research found about trading, what our simulator can and can't do, and our plan for modeling it. **Every entry is someone else's claim, not our finding**, labeled by evidence. Our own results go in `FINDINGS.md`.
+
+**Last updated:** 2026-12-01. Built from the research report `reports/Catan strategies and trading.md`, which has the full sources.
+
+---
+
+## 1. Bottom line
+
+- **Trading matters a lot between bots.** In 10,000-game simulations, a bot that never trades wins **12.7%** instead of a fair 25%; one that only accepts offers wins 16.2%. Adding trading lifted a search bot from 41% to 58%.
+- **Catanatron's bots never offer a trade.** Its engine supports trades between players, but out of the box every simulated game is bank-and-harbor trading only. That inflates harbors' value and erases the leverage of holding a scarce resource.
+- **Our assumption is untested.** We assumed trading "rarely changes which opening is best" (`DECISIONS.md`, 2026-11-30). No published work tests this either way, so it's the first trading experiment to run (T2).
+- **Human negotiation runs on cheap talk.** Promises not to rob, boycotts of the leader, threats and grudges are all legal as talk and none are enforceable.
+- **The best human evidence is small:** in a lab study (49 players), people accepted a lopsided 2-for-1 offer **72%** of the time when it advanced the build they had planned, but only 22% when it pulled them off their plan.
+
+## 2. The rules of trading
+
+**Official** (Catan FAQ and rules):
+- Only the player whose turn it is may trade; the others can't trade among themselves.
+- Every trade swaps resource cards both ways: no gifts, no credit, no secret trades, no paying cards for a service (like being spared by the robber).
+- After a 7, nobody trades until the robber has moved. You can't use someone else's harbor.
+- Lopsided trades are legal, future trades may be discussed but bind no one, and players may lie about their hands.
+
+**Colonist** (community guidelines): trading, deals and alliances are allowed. Forbidden: agreeing in advance who wins, gifting cards to a chosen winner, throwing a game (kingmaking), and targeting one player all game out of spite.
+
+**A tension:** Colonist's strategy guide says paying a card to avoid being blocked is almost always worth it; the official FAQ forbids paying to avoid the robber. On Colonist it just takes the form of a lopsided (legal) trade.
+
+## 3. How strong players trade
+
+- **Price scarcity:** ask a lot for scarce resources, offer little for abundant ones; hold cards you'll need soon, especially scarce ones.
+- **Starve the leader:** almost never trade with the leader unless it helps you a lot, you're far behind, or the race for first is close. Judge the leader by production (cities count double), cards held, and road and army potential, not just points. Even a fair 1:1 with the leader helps the leader more.
+- **The relative-gain test:** a trade is good when you gain more than your partner. Sometimes that means refusing a deal that looks good for you because it lifts a rival more.
+- **Trade for builds:** trade for what you can use this turn.
+- **Harbors set the price ceiling.** A player with a matching 2:1 harbor never needs to pay worse than 2:1 to a person; a player without one faces 4:1. That's why a leader with a harbor can shrug off a boycott. (Negotiation theory calls this your best alternative to a deal.)
+- **Timing:** player trades beat bank trades early; once the average score passes 5, cut back on key trades and lean on harbors.
+
+**When a bad-looking trade is right:** when it completes a build now, saves half your hand from a 7 (getting under the discard line), or buys protection you value more than the card. Wrong when it feeds the leader or a direct rival.
+
+**The lab study** (49 Catan players, 40 positions each, every offer a 2-for-1 against them):
+- Accepted 71.5% of offers that advanced their planned build (348 of 487), and every offer needed to carry out the plan.
+- Accepted 21.9% of offers that pulled them off their plan; one sentence explaining what the trade would enable raised that to 33.2%.
+- Experienced players accepted plan-breaking offers half as often as novices (13.8% vs 31.2%), but were moved *more* by a good argument.
+- The most persuasive argument: the trade lets you use a harbor. The least: it lets you block someone.
+
+## 4. Promises, threats, grudges and ganging up
+
+- **Promises are cheap talk:** "I won't rob you", "I'll trade you later", "help me stop him". Real human game logs contain ore-for-wheat offers sweetened with a promise not to rob. Colonist's blog names no-block deals (cards for not being robbed) and non-steal deals (block without stealing). All non-binding.
+- **Robber deals are trust games:** the roller must move the robber before any trade, so someone has to go first and trust the other.
+- **Extortion limits itself:** don't demand too much or too often, and don't rob the same player twice in a row when nobody clearly leads; the victim turns against you. Even the 2025 world champion skipped a spot that would have hurt two rivals, to avoid early enemies.
+- **Ganging up has a free-rider problem:** each trailing player gains when *someone else* spends a robber or boycott on the leader. Table talk is how players coordinate it.
+- **Kingmaking** (a player who can't win decides who does) is reportable on Colonist.
+- **Reputation is thin online:** Colonist's karma only tracks leaving games; the embargo button (blocking trades with a player) sits in their profile. In leagues among regulars, being liked helps at the table. **No data** measures how often promises are kept, how often robberies lead to embargoes, or how long grudges last.
+
+## 5. Trading on Colonist
+
+- 4-player ranked: 10 points, 7-card discard limit, 60-second turns, hidden bank card counts, visible hand sizes.
+- Trade window (2023 redesign): every opponent's response shows live, counteroffers are allowed, several players can accept one offer and the offerer picks among them, open offers like "one sheep for anything" are possible. So each trade is a small auction: the active player can pick the partner who gains least, usually whoever is furthest behind.
+- Games are short (about 14 minutes on average in early 2023), leaving room for only one or two offers per turn.
+- Second place earns rating in 4-player ranked and leaving costs karma, which should reduce spiteful kingmaking.
+- Players report that Colonist's own bots always rob the point leader.
+- Ranked 1v1 has almost no player trading.
+- **No study** measures trade frequency, acceptance or embargo use on Colonist.
+
+## 6. What AI research found
+
+- **JSettlers** (2003): bots plan the fastest route to 10 points and trade to execute it, refusing anyone at 8+ points.
+- **Edinburgh simulations** (10,000 games per condition, one modified bot vs three standard): never trading 12.7%, accept-only 16.2%, a "super-persuader" against maximally gullible opponents just over 38% (a ceiling). **Boycotting the leader works best when triggered at about 7 points** (26.1% vs 25%); at 8 it's too late. This assumes the other players go along with the boycott.
+- **Search with trading** (Rubin et al. 2017): adding a trade module lifted a search bot from 41.3% to 58.2% against three JSettlers bots (game count not stated, about ±7 points). Against opponents who never trade, it gained nothing.
+- **Learned agents:** most deep-learning Catan agents refuse all trades. One 2018 agent handled full rules with trading (steered by preferences mined from 60 human games, capped at 3 offers per turn) and won up to 53.7% against strong hand-coded bots over 2,000 games.
+- **Humans vs negotiating bots** (62 games, 9 to 17 per bot type): improving the bots' *general game strategy* mattered more than their negotiation. Samples too small for strong claims.
+- **Language models:** none has negotiated Catan well. The best result had a model write code for a Catanatron bot (54% vs AlphaBeta in 1v1); a model picking moves directly won 16% of 20 games. A 2025 thesis bot won 5 of 40 ranked Colonist games against humans and never traded with them.
+
+## 7. Catanatron and trading (from its code, December 2026)
+
+- The engine supports player-to-player trades (offer, accept, reject, confirm, cancel) since September 2022. An offer is 10 numbers: 5 resource counts given, 5 asked.
+- **No built-in bot ever offers a trade**: offers are left out of the moves bots choose from, because the possible offers are unlimited. A custom player can offer on its own turn after rolling.
+- Responders can only accept or reject: no counteroffers. The offerer confirms one acceptor or cancels.
+- Bank and harbor trades work normally. The reinforcement-learning interface has only those.
+- Defaults match the base rules: 10 points, discard above 7, no friendly robber.
+- Bot strength: the docs call AlphaBeta (2-move search with a value function) the strongest, but the published leaderboard is 1v1 with only 15 to 25 games per top pairing (about ±15 to 20 points of uncertainty). The base value function looks at only one opponent.
+- **To check before relying on it:** (1) the value-function bot probably rejects every offer (a tie in its scoring goes to "reject"); (2) whether the search bots can see opponents' hidden cards; (3) how fast AlphaBeta runs in 4-player games.
+- JSettlers2 has ready-made trading bots but is Java, slow (about 2 minutes per 4-player game) and an older design.
+
+## 8. Our plan for modeling trading
+
+A ladder from simple to advanced (details in the report):
+
+| Level | Model | Status |
+|---|---|---|
+| 0 | Bank and harbors only | Catanatron's default |
+| 1 | Fixed rules: offer 1:1 for the cards that complete your next build; accept if it lets you build now or raises your position; refuse anyone at 7+ points; 1 to 3 offers per turn | **Start here** |
+| 2 | Level 1 plus an acceptance probability with a **generosity knob**, calibrated to the lab rates (72% plan-fitting, 22% plan-breaking, 33% with an argument) | **Start here** |
+| 3 | Relative-gain test: accept only if you gain more than the proposer, with a penalty growing with the proposer's points | Later |
+| 4 | Search that weighs accepting vs declining | Later, if fast enough |
+| 5 | Opponent modeling: track likely hands; reputation and grudges as switches | Later |
+| 6 | Acceptance learned from human trade logs | Needs data we don't have |
+| 7 | Reinforcement-learning negotiator | Much later |
+| 8 | Language-model negotiator | Not planned (negative evidence) |
+
+**Rules for using it:**
+- **Calibration check first (T1):** a never-trading bot among three traders must fall well below 25% (near 12.7 to 16.2%). If it doesn't, the trading layer isn't working.
+- **Report every result under bank-only play and at least two generosity settings,** so the trading assumption is always visible.
+- Promises, tributes and grudges come later as switchable rules, with their honesty rates as inputs, never outputs.
+- The real calibration source for how people accept trades will be Eyal's own Colonist games.
+
+## 9. Trading hypotheses to test
+
+| # | Hypothesis |
+|---|---|
+| T1 | A never-trading bot among three traders wins well below 25%; an accept-only bot lands in between (calibration) |
+| T2 | **Turning player trading on changes which opening is best on a board** (the first experiment: tests our own assumption) |
+| T3 | Trading shifts the gap between OWS and wood-brick openings |
+| T4 | Harbors are worth less when player trading is on |
+| T5 | A leader boycott at 7 points beats one at 8, needs at least two players joining, and fails against a leader with a matching harbor |
+| T6 | Even 1:1 trades with the leader lower the acceptor's win rate and raise the leader's, more so near 10 points |
+| T7 | Accepting a 2-for-1 only when it completes a build now beats never going below 1:1 and always accepting |
+| T8 | When several players accept, choosing the one furthest behind beats choosing at random |
+| T9 | Paying a 2-for-1 to dodge the robber pays only if the roller keeps the deal often enough (find the break-even) |
+| T10 | Demanding tribute on every 7 gains against forgiving players and loses against players who boycott back |
+| T11 | A player out of contention can swing the win between the top two by who they trade with |
+| T12 | Bank-and-harbor-only bots reproduce the 43k "trade efficiency" pattern, showing it reflects trade mix and wealth, not bad deals |
+| T13 | Capping offers at 1 per turn changes little once 1 is allowed; 2-for-1 offers buy acceptance at a measurable cost |
+| T14 | Human-like acceptance rates raise a persuading bot's win rate by a measurable but limited amount |
+
+## 10. What no number of bot games will capture
+
+- Persuasion that works by pointing out options the listener hadn't seen, promises whose value depends on trust, and table talk that decides who gets called the leader.
+- Spite, revenge, tilt after bad dice, distrust of manipulative players, alliances that form and break.
+- Deception and hidden information (a final was won from 4 visible points after an opponent, misreading the hidden threat, offered a 2-for-1).
+- Humans miscount cards; bots track perfectly or follow a fixed model.
+- Incentives outside winning: rating for second place, karma, friendships, resigning.
+- Bot fingerprints: a plan can beat a bot because of the bot's blind spots. People beat the original JSettlers bots 70% of the time, so bot-vs-bot rankings may not transfer to human tables.
+
+So every simulated finding carries its honest label: **what works against these bots, under this trading model, on these rules.**
