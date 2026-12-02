@@ -42,7 +42,7 @@ Never by a fixed rule ("take the highest pips", "play OWS"). For a board and sea
 - **venv + pip** for the environment (Python's built-in tools; `.venv/` is never committed)
 - **pandas / numpy** for data; **Parquet** (via pyarrow) for processed data
 - **pytest** for tests
-- **Catanatron** as the simulation engine, the main source of data (decided 2026-11-29). Install it from GitHub (github.com/bcollazo/catanatron), not pip: the pip release is from 2022, the GitHub project is still updated. Its license is GPL-3.0: decide with Eyal what that means for our project's license before installing
+- **Catanatron** as the simulation engine, the main source of data (decided 2026-11-29). Install it from GitHub (github.com/bcollazo/catanatron), not pip: the pip release is from 2022, the GitHub project is still updated. Its license is GPL-3.0; our code is MIT, which is compatible (decided with Eyal, 2026-11-30). Never copy Catanatron's code into this repo: install it and import it
 - **Streamlit** for the v1 interface (fast, local, good for interactive analysis). A proper web version for his personal website can come later.
 - **scikit-learn or LightGBM** later, for the win probability model
 
@@ -83,9 +83,9 @@ catan-strategizer/
     RULES.md             # game rules for the simulation, Colonist's settings, dice (with sources)
     STRATEGY_LIBRARY.md  # named strategies, opening checklist, evidence quality, hypotheses S1-S15
     TRADING.md           # human trading, AI research, Catanatron's trading, our trading model, T1-T14
+    DATA_SOURCES.md      # every data source, its status and license
   reports/               # deep-research reports with full sources (committed)
   research_notes/        # raw research notes (local only, gitignored: they quote sources at length)
-    DATA_SOURCES.md      # every data source, its status and license
   src/catan/             # the project's own code, imported as `catan`
     board/               # hex grid, corners, edges, ports, production math
     data/                # loading and processing the dataset (Phase 2)
