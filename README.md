@@ -17,7 +17,7 @@ python -m venv .venv
 .venv\Scripts\python -m pip install -r requirements.txt
 ```
 
-The first line makes a private Python environment for this project in `.venv/` (like `node_modules`, it's never committed). The second installs the libraries listed in `requirements.txt` (like `package.json`), plus the project's own code.
+The first line makes a private Python environment for this project in `.venv/` (like `node_modules`, it's never committed). The second installs the libraries listed in `requirements.txt` (like `package.json`), plus the project's own code. One of them, the Catanatron simulator, is installed straight from GitHub, so Git must be installed.
 
 ## Working on another computer
 
