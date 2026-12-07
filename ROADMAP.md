@@ -78,9 +78,9 @@ Strategy decided 2026-11-29: simulation-first with Catanatron, real games for ch
 - [x] Decide the data strategy (Eyal, 2026-11-29)
 - [x] List every data source (`docs/DATA_SOURCES.md`) and analyze the 50 real games (`docs/FINDINGS.md`)
 - [x] Decide our project's license: MIT, compatible with Catanatron's GPL-3.0 (Eyal, 2026-11-30)
-- [ ] Install Catanatron from GitHub, run a first batch of bot games, and measure each bot's speed and strength (the strongest bots may be too slow for thousands of games)
+- [x] Install Catanatron from GitHub, run a first batch of bot games, and measure each bot's speed and strength (2026-12-07): F about 1 second per game; AlphaBeta about 30 times slower and clearly stronger (36.9% against three F); MCTS and Greedy Playouts too slow (`docs/FINDINGS.md`)
 - [x] Find out what its bots can and can't do from its code and docs: the engine supports player trades but no bot ever offers one; bank and harbor trades only by default (`docs/TRADING.md`, 2026-12-01)
-- [ ] Test the open questions: does the value-function bot reject every offer, can the search bots see hidden cards, how fast is AlphaBeta in 4-player games
+- [x] Test the open questions (2026-12-07): F rejected all 2,148 offers; the search bots crash on offers; an engine bug asks the offerer about its own offer; AlphaBeta assumes perfect card counting (`docs/TRADING.md` 7a). Rule differences in `docs/RULES.md` section 6
 - [ ] **Gate 1:** show the bots react to board quality (better starts must win more) before trusting any board verdict
 - [ ] Trading layer, levels 1 and 2 (rule-based offers and acceptance with a generosity knob, `docs/TRADING.md` section 8)
 - [ ] **Gate 2:** the trading layer passes calibration (T1: a never-trading bot among traders falls well below 25%)

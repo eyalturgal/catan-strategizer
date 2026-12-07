@@ -2,6 +2,20 @@
 
 Concepts that came up while building, in plain words. Newest session first.
 
+## 2026-12-07: Measuring the simulator's bots
+
+**Fair share, and testing one bot against three.** In a 4-player game, a bot exactly as good as its opponents wins 25% of the time. To measure a bot, seat it against three copies of another and see how far from 25% it lands, with a range. AlphaBeta against three F bots won 36.9% of 350 games (95% range 32% to 42%): clearly better, because the whole range sits above 25%.
+
+**Looking ahead costs time.** F looks one move ahead and scores the result with a formula. AlphaBeta looks two moves ahead and averages over every possible dice roll. That extra look-ahead made it stronger, and about 30 times slower: roughly 6 seconds of thinking per player per game against 0.2 seconds. Strength vs speed is a real trade-off: a slow bot means fewer games, and fewer games means wider uncertainty.
+
+**Tiny details decide behavior: ties.** F never accepts a trade, but nobody designed it that way. Accepting doesn't change its score until the trade completes, so "accept" and "reject" tie, and a tie goes to whichever option is listed first, which is "reject". Before trusting what a bot does, check how it breaks ties.
+
+**A seed isn't enough: hidden randomness.** We gave every game a seed, yet the same seed produced a different game on a second run. A second, hidden source of randomness: Python shuffles the order of some internal lists on every run (a security feature), and the bots break ties by that order. Fixing that order too makes every game replay exactly. The lesson: "reproducible" is something you test by running twice, not something you assume.
+
+**Perfect vs hidden information.** In real Catan you can't see other players' cards. Some bots partly can: AlphaBeta plans as if it counted every card perfectly. So the bots play a slightly easier game than humans do, and results get that label.
+
+**Correlation is a preview, not the test.** In 1,000 bot games, players who started with 22 to 24 pips won 31% vs 20% for 18 pips or fewer. That shows the bots respond to their start, but they also chose those starts themselves. The real test (Gate 1) assigns good or bad starts on purpose, so the start is the only difference.
+
 ## 2026-12-01: What the strategy and trading research taught
 
 **Opinion, model, or data?** Most Catan strategy advice is expert opinion, some is math models (which assume no robber and no trading), and very little is measured game outcomes. Knowing which kind a claim is tells you how much to trust it. The strategy library labels every claim this way.

@@ -57,6 +57,18 @@ Every Lab result goes here: the question, the method, the answer, and the sample
 - **Caveats:** this shows what each method *would* produce, not what Colonist *does*. Eyal's pattern is from memory, not a count. The comparison assumes Colonist's alternative would be the rulebook's random method
 - **What it means:** Eyal's pattern is exactly what the official spiral guarantees and only a 39% coin flip under random placement. 10 boards in a row by chance: about 1 in 11,000. So the spiral is the leading hypothesis, to be checked on his screenshots (predictions in `docs/BOARD_SETUP.md`). **Update, same day: confirmed on 4 of 4 screenshots (entry above).** If it holds, Colonist number layouts are far less random than they look: the center is nearly always a weak 11, and the coast always holds both 8s, a 6, the 2 and the 12
 
+### First look at bot games: length, seats, starting pips (4 F bots)
+- **Date:** 2026-12-07
+- **Data:** 1,000 simulated games, Catanatron 3.3.0, four copies of its value-function bot (F), on Catanatron's own random boards (official spiral, but always started from the same corner, unlike Colonist). Seeds 50000 to 50999. Bank and harbor trades only: these bots never trade with each other
+- **Method:** `scripts/bot_benchmark.py` (run: `data/sim/benchmarks/ffff.jsonl 50000 1000 F F F F`), summarized by `scripts/bot_benchmark_summary.py`. Each game replays exactly from its seed. 95% ranges by the Wilson method
+- **Answers:**
+  1. **Game length:** 84 dice rolls per game on average (median 83), against 64 in the 50 real games. Bot games run about 30% longer, which fits bots that never trade with each other
+  2. **Seat order:** seats 1 to 4 won 27.2%, 27.5%, 22.2% and 23.1% (each about ±2.7 points). Equal seats would spread this far apart about 3% of the time (chi-square 9.0, 3 degrees of freedom). So the first two seats *may* have a small edge among these bots. A lead, not a finding: it gets checked in Phase 2's seat question with 4,000 games on Colonist-style boards
+  3. **Starting pips and winning:** winners started with 20.1 pips vs 19.9 for the others (real games: 20.8 vs 19.8). Win rate by starting pips: 18 or less: 20.0% (676 players, range 17% to 23%); 19 to 21: 24.7% (2,660 players, 23% to 26%); 22 to 24: 31.1% (656 players, 28% to 35%); 25 or more: 8 players, too few to say. Real games: 12%, 24%, 38% (22 or more)
+- **Sample size:** 1,000 games, 4,000 players
+- **Caveats:** bots, not humans, and no player trading. Catanatron's boards differ from Colonist's in where the number spiral starts. Point 3 is a correlation: bots chose their own starts, and a bot that picks a better start may also play better; the controlled test is Gate 1. The real-game comparison rests on 200 players, so its ranges are wide (12%: range 5% to 26%; 38%: range 26% to 52%)
+- **What it means:** the bots do respond to the quality of their start, in the right direction but more weakly than people do. A promising early sign for Gate 1, not a pass
+
 ---
 
 ## Claims from others (not verified by us)
