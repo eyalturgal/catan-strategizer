@@ -82,9 +82,7 @@ Strategy decided 2026-11-29: simulation-first with Catanatron, real games for ch
 - [x] Find out what its bots can and can't do from its code and docs: the engine supports player trades but no bot ever offers one; bank and harbor trades only by default (`docs/TRADING.md`, 2026-12-01)
 - [x] Test the open questions (2026-12-07): F rejected all 2,148 offers; the search bots crash on offers; an engine bug asks the offerer about its own offer; AlphaBeta assumes perfect card counting (`docs/TRADING.md` 7a). Rule differences in `docs/RULES.md` section 6
 - [ ] **Gate 1:** show the bots react to board quality (better starts must win more) before trusting any board verdict
-- [ ] Trading layer, levels 1 and 2 (rule-based offers and acceptance with a generosity knob, `docs/TRADING.md` section 8)
-- [ ] **Gate 2:** the trading layer passes calibration (T1: a never-trading bot among traders falls well below 25%)
-- [ ] Translator between our board and Catanatron's map, checked hex by hex on the example board and the 4 Colonist boards
+- [x] Translator between our board and Catanatron's map (`src/catan/sim/translate.py`), checked corner by corner on the example board, the 5 Colonist boards and 1,000 random boards; game runner with our own dice and one row per player (`src/catan/sim/runner.py`) (2026-12-08)
 - [ ] Generate a first set of bot games on Colonist-style boards (saved under `data/`, never committed)
 - [ ] Check the bots against reality: seat win rates, game length, dice, starting pips vs winning, compared with the 50 real games
 - [ ] First Lab question from simulation: win rate by seat, with sample size and range (compare with the 50 games and the 24.9% to 25.2% claim)
@@ -100,6 +98,8 @@ Strategy decided 2026-11-29: simulation-first with Catanatron, real games for ch
 
 ### Phase 4: Strategy Library and Lab
 - [x] Strategy writing collected with sources (`docs/STRATEGY_LIBRARY.md`, `docs/TRADING.md`, 2026-12-01): used to name patterns and pick features, never as rules
+- [ ] Trading layer, levels 1 and 2 (rule-based offers and acceptance with a generosity knob, `docs/TRADING.md` section 8). Moved here from Phase 2 (Eyal, 2026-12-08). Catanatron's bots can't trade at all, so this is all our own code (`docs/TRADING.md` 7a)
+- [ ] **Gate 2:** the trading layer passes calibration (T1: a never-trading bot among traders falls well below 25%). Must pass before any board verdict
 - [ ] First trading experiment (T2): does turning player trading on change which opening is best? It tests our own untested assumption
 - [ ] Lab experiments from the hypothesis lists: S1 to S15 (`docs/STRATEGY_LIBRARY.md`) and T1 to T14 (`docs/TRADING.md`), about 1,250 games per option for a 5-point difference, 7,500 for 2 points
 - [ ] Archetypes defined from what players actually did (bot games first, checked against the 50 real games)

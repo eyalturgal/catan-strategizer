@@ -124,3 +124,11 @@ Fixed-strategy bots (an "OWS bot", a "road bot") are still useful, but only for 
 ### 2026-11-29: Research scripts go in `scripts/`
 **Decision:** one-off analysis scripts that back a finding live in `scripts/` and are committed, so every result in `docs/FINDINGS.md` can be rerun.
 **Why:** the evidence rule. A finding nobody can reproduce isn't evidence.
+
+### 2026-12-08: Trading moves to Phase 4; main bot; code for simulation
+**Decisions:**
+- **The trading layer and Gate 2 move to the start of Phase 4** (Eyal's call), right before the first trading experiment (T2). Phase 2 builds what doesn't need trading. Gate 2 still has to pass before any board verdict.
+- **Main bot: F for volume, AlphaBeta to check** (Claude's call in the approved plan; Eyal can override). F plays all 4 seats in big batches; key results (Gate 1, the seat answer, later the top openings of each board verdict) are rechecked with AlphaBeta opponents on fewer games.
+- **Simulation code lives in `src/catan/sim/`** (translator, runner, special bots), next to `board/`.
+**Options considered for the main bot:** F for volume with AlphaBeta checks (chosen); AlphaBeta everywhere; AlphaBeta for the studied player only, F for the rest.
+**Why:** in 4-player tests (`FINDINGS.md`, 2026-12-07) AlphaBeta won 36.9% against three F bots (350 games), so it's clearly stronger, but it thinks about 30 times longer: 1,250 games take about 5 minutes with F and about 2 hours with AlphaBeta on a 4-core computer. Checking key results with AlphaBeta also covers the guardrail "check whether a recommendation holds against different opponent styles". Trading: Catanatron's bots can't trade at all (`TRADING.md` 7a), so the trading layer is all our own code, the biggest remaining piece of Phase 2, and Phase 2's done-when doesn't need it.

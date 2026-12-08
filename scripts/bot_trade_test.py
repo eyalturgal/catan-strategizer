@@ -24,19 +24,14 @@ Note: AlphaBeta, Same-Turn AlphaBeta and MCTS bots crash when offered a trade
 import contextlib
 import io
 import json
-import os
-import subprocess
 import sys
 from collections import Counter
 from pathlib import Path
 
+from catan.sim.runner import ensure_hash_seed
 
-# Catanatron's bots break ties by the order of some internal sets, and Python
-# shuffles that order between runs unless PYTHONHASHSEED is fixed. With it fixed,
-# the same seed replays exactly the same game (checked 2026-12-07). So the
-# script restarts itself once with PYTHONHASHSEED=0 if it isn't set.
-if os.environ.get("PYTHONHASHSEED") != "0":
-    sys.exit(subprocess.call([sys.executable, *sys.argv], env={**os.environ, "PYTHONHASHSEED": "0"}))
+# Restart with PYTHONHASHSEED=0 so every game repeats exactly from its seed
+ensure_hash_seed()
 
 from catanatron import Action, ActionType, Color, Game
 from catanatron.models.enums import ActionPrompt
