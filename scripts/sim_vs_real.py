@@ -15,7 +15,7 @@ import sys
 
 import pandas as pd
 
-from catan.stats import chi2_sf, wilson
+from catan.stats import chi2_sf, two_sided_p, wilson
 
 REAL = {
     "rolls_per_game": 3214 / 50,
@@ -63,6 +63,12 @@ def main(path):
     expected = n_games / 4
     chi2 = sum((wins[s] - expected) ** 2 / expected for s in range(1, 5))
     print(f"   chi-square {chi2:.2f}: equal seats would spread this much {pct(chi2_sf(chi2, 3))} of the time")
+    # Trend: do earlier seats win more? Under equal seats the winner's seat
+    # averages 2.5, with a spread (variance) of 1.25 per game.
+    mean_seat = sum(s * wins[s] for s in range(1, 5)) / n_games
+    z = (mean_seat - 2.5) / (1.25 / n_games) ** 0.5
+    print(f"   trend: the winner's seat averages {mean_seat:.3f} (equal seats: 2.500); "
+          f"a tilt this big happens {pct(two_sided_p(z))} of the time with equal seats")
 
     print("\n4. Starting pips: winners vs everyone else")
     print(f"   simulated: winners {df[df['won']]['start_pips'].mean():.2f}, others {df[~df['won']]['start_pips'].mean():.2f}")

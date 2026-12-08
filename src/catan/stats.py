@@ -5,6 +5,8 @@ wilson:  a 95% range for a win rate (or any share) from k successes in n tries.
          share is near 0% or 100%.
 chi2_sf: how often a spread at least this big would happen by luck alone
          (the "p-value" of a chi-square test), e.g. for "do seats win equally?".
+two_sided_p: the same "by luck alone" chance for a result measured in standard
+         errors (z), e.g. for "do earlier seats win more?".
 """
 
 import math
@@ -27,3 +29,8 @@ def chi2_sf(x: float, df: int) -> float:
         total += term
     lower = math.exp(-z + s * math.log(z) - math.lgamma(s)) * total
     return max(0.0, 1 - lower)
+
+
+def two_sided_p(z: float) -> float:
+    """Chance of a result at least |z| standard errors from zero, either way, by luck alone."""
+    return math.erfc(abs(z) / math.sqrt(2))

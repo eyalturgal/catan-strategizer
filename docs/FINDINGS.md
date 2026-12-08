@@ -70,6 +70,29 @@ Every Lab result goes here: the question, the method, the answer, and the sample
 - **Caveats:** bots against bots, bank trades only: says nothing yet about how either bot does against humans. Catanatron's published leaderboard is 1v1 with few games; this is the first 4-player comparison we know of. F's formula watches only one opponent (the next player); AB assumes every opponent plays against it and counts cards perfectly (`TRADING.md` 7a). Timing depends on the computer
 - **What it means:** the choice of main bot is a real trade-off: AB is clearly stronger but about 30 times slower. At these speeds, 1,250 games (enough to see a 5-point difference) take about 5 minutes with 4 F bots and about 2 hours with 4 AB bots on a 4-core computer
 
+### Does seat order matter? (first Lab question from simulation)
+- **Date:** 2026-12-08
+- **Data:** 4,000 simulated games, 4 F bots, Colonist-style boards from our generator (game n: board `generate_board(n)`, game seed 1,000,000 + n, n = 0 to 3,999). Bank and harbor trades only. How simulations work and their limits: `SIMULATION.md`
+- **Method:** `scripts/sim_batch.py data/sim/batch_F_0_4000.parquet 0 4000 F F F F`, then `scripts/sim_vs_real.py`. Two tests: (a) are the 4 seats unequal at all (chi-square), (b) do earlier seats win more (the average seat of the winner, 2.5 if seats are equal). Test (b) was chosen because of a lead from an earlier, separate run (the entry below), so this batch is a fresh check of a stated direction, not a search through many possibilities
+- **Answer:** seats 1 to 4 won **26.2%, 25.5%, 24.7%, 23.6%** (each about ±1.4 points). (a) Equal seats would spread this much 13% of the time: no clear evidence of *some* difference. (b) The winner's seat averages 2.458 instead of 2.5; a tilt this big toward early seats happens 1.8% of the time with equal seats. So among these bots, **earlier seats win slightly more: about 2.6 points from first to last seat**. The earlier run on Catanatron's own boards leaned the same way
+- **Compared with:** the 50 real games (16 / 36 / 28 / 20%: too few games to see anything this small, each seat ±12 points) and the 43k-game claim (24.9% to 25.2%, about ±0.4 points: no seat effect among online players)
+- **Sample size:** 4,000 games
+- **Caveats:** bots, not people, and no player trading. A 2.6-point gap is small: it takes a few thousand games to see it at all (about 3,000 for this tilt to stand out), and Colonist's own 41,000-game numbers show nothing. A likely mechanism, not tested: F picks its spots greedily, so the first picks get the best spots, and these bots don't make up for it later the way people might (trading, targeting the leader). **Not yet rechecked with AlphaBeta:** a tilt this small needs thousands of games, which takes hours with AlphaBeta
+- **What it means for play:** seat order barely matters. Among bots, seat 1 has a tiny edge; among online players, none was found. Don't let your seat change your plan much; the board and your picks matter far more
+
+### Bots vs real games on Colonist-style boards
+- **Date:** 2026-12-08
+- **Data:** the same 4,000 simulated games (4 F bots, Colonist-style boards) and the 50 real games (`FINDINGS.md` 2026-11-29)
+- **Method:** `scripts/sim_vs_real.py data/sim/batch_F_0_4000.parquet`
+- **Answers:**
+  1. **Game length:** 84.3 dice rolls per game (median 83) vs 64.3 in the real games: bot games run about 30% longer, as on Catanatron's own boards. Expected: these bots never trade with each other, so they wait longer for the cards they need
+  2. **Dice:** 7s came up on 16.7% of 337,193 rolls, exactly the fair-dice rate: our dice work
+  3. **Starting pips:** winners started with 20.2 pips vs 20.0 for the others (real: 20.8 vs 19.8)
+  4. **Win rate by starting pips:** 18 or less: **19.9%** (2,684 players, range 18.5% to 21.5%); 19 to 21: 25.6% (10,578 players); 22 or more: **27.6%** (2,738 players, 26.0% to 29.3%). Real games: 12%, 24%, 38%
+- **Sample size:** 4,000 games, 16,000 players; the real side has 50 games, 200 players
+- **Caveats:** a correlation: players choose their own starts. In the real games, the stronger player also picked better spots, so part of the real 12%-to-38% gap is skill, not spots (noted in the 2026-11-29 entry). The real ranges are wide (12%: 5% to 26%; 38%: 26% to 52%), so the two only clearly differ at the extremes
+- **What it means:** the bots' games look like real games in the basics (fair dice, similar starting pips) but run longer, and a good start helps these bots less than it seemed to help people: about 8 points from weak to strong starts, vs 26 in the small real sample. Gate 1 (the controlled test) tells whether the bots respond to their opening at all
+
 ### First look at bot games: length, seats, starting pips (4 F bots)
 - **Date:** 2026-12-07
 - **Data:** 1,000 simulated games, Catanatron 3.3.0, four copies of its value-function bot (F), on Catanatron's own random boards (official spiral, but always started from the same corner, unlike Colonist). Seeds 50000 to 50999. Bank and harbor trades only: these bots never trade with each other

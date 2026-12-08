@@ -33,3 +33,11 @@ def test_chi2_sf_matches_the_closed_form_for_3_degrees():
     x = 9.02
     closed = math.erfc(math.sqrt(x / 2)) + math.sqrt(2 * x / math.pi) * math.exp(-x / 2)
     assert chi2_sf(x, 3) == pytest.approx(closed, rel=1e-6)
+
+
+def test_two_sided_p_known_values():
+    from catan.stats import two_sided_p
+
+    assert two_sided_p(1.96) == pytest.approx(0.05, abs=0.0005)
+    assert two_sided_p(-1.96) == pytest.approx(0.05, abs=0.0005)
+    assert two_sided_p(0) == pytest.approx(1)
