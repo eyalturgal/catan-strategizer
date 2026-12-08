@@ -84,13 +84,16 @@ catan-strategizer/
     STRATEGY_LIBRARY.md  # named strategies, opening checklist, evidence quality, hypotheses S1-S15
     TRADING.md           # human trading, AI research, Catanatron's trading, our trading model, T1-T14
     DATA_SOURCES.md      # every data source, its status and license
+    SIMULATION.md        # how games are simulated, and what bot games can't tell us
   reports/               # deep-research reports with full sources (committed)
   research_notes/        # raw research notes (local only, gitignored: they quote sources at length)
   src/catan/             # the project's own code, imported as `catan`
     board/               # hex grid, corners, edges, ports, production math
-    data/                # loading and processing the dataset (Phase 2)
-    analysis/            # Lab queries, archetype classification (Phase 3)
-    strategizer/         # draft simulation, recommendations, explanations (Phase 4)
+    sim/                 # Catanatron: board translator, game runner, special bots (Phase 2)
+    stats.py             # small statistics helpers (95% ranges, chi-square)
+    data/                # building the game tables (Phase 3)
+    analysis/            # Lab queries, archetype classification (Phase 4)
+    strategizer/         # draft simulation, recommendations, explanations (Phase 5)
   app/                   # Streamlit interface
   scripts/               # one-off analysis scripts that back a finding (rerunnable)
   tests/
