@@ -2,6 +2,18 @@
 
 Concepts that came up while building, in plain words. Newest session first.
 
+## 2026-12-08: The simulation engine, and the first controlled test
+
+**A controlled test beats a correlation.** Across 4,000 ordinary bot games, players with better starts won a bit more, but they also chose those starts, so we can't tell the start from the player. Gate 1 removes that: each board is played twice, the only difference being one player's opening, with the same seat and the same dice. The difference in wins (15.6 points) can only come from the opening. Same idea as a medical trial: same patients, one change.
+
+**Sharing the dice (common random numbers).** Our runner rolls its own dice from a seeded stream, so both versions of a board see exactly the same rolls. Dice luck then cancels out of the comparison, and fewer games give a clear answer. On 778 of 1,000 boards both versions ended the same way; the answer comes from the 222 where they differed.
+
+**"Most pips" is a rule, and rules break.** Forcing the opening with the most pips won only 20%, below the 25% an ordinary bot gets, because it gave up resource variety (3.7 of 5 resource types vs 4.7). More production of the wrong things lost to slightly less production of everything. Against these bots, anyway; that's a lead to check, not a law.
+
+**Testing a stated direction vs searching.** "Are the 4 seats unequal at all?" spreads its attention over every possible pattern, so it's a weak test for one specific pattern. Yesterday's games suggested one direction: earlier seats win more. Testing just that direction on fresh games is sharper (1.8% chance by luck, vs 13% for the general test). This only works because the direction was stated before looking at the new games. Picking the direction after seeing the data would be fooling ourselves.
+
+**Tests that catch the right mistakes.** When new tests pass on the first try, it's worth breaking the code on purpose to see them fail. For the translator, two deliberate bugs (wrong tile order, harbors shifted one spot) were both caught. A test that can't fail proves nothing.
+
 ## 2026-12-07: Measuring the simulator's bots
 
 **Fair share, and testing one bot against three.** In a 4-player game, a bot exactly as good as its opponents wins 25% of the time. To measure a bot, seat it against three copies of another and see how far from 25% it lands, with a range. AlphaBeta against three F bots won 36.9% of 350 games (95% range 32% to 42%): clearly better, because the whole range sits above 25%.

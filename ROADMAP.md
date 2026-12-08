@@ -6,12 +6,12 @@ This file is the source of truth for where the project stands. Update it at the 
 
 ## Current status
 
-- **Current phase:** Phase 2 (Simulation engine, checked against real games). Phase 1 is done (2026-11-30): 75 tests, and Eyal's hand check matched the app
-- **Next action:** start a new chat for the rest of Phase 2 (this one got long). Claude: install Catanatron, measure its bots (speed and strength, in 4-player games), check the open questions about its bots (`docs/TRADING.md` section 7), and show Eyal the plan for the rest of Phase 2 in plan mode. In the background: retry the Internet Archive check for a saved copy of the 43,947-game dataset (it was offline on 2026-12-02; the unofficial mirror is gone). Eyal: whenever he plays, check his dice setting (random or balanced) and keep saving board screenshots
+- **Current phase:** Phase 2 (Simulation engine), nearly done (2026-12-08). Done: Catanatron installed and measured, translator and game runner (checked on 1,006 boards), 4,000 games compared with real games, seat question answered, Gate 1 passed with F. Left: Gate 1's recheck with AlphaBeta (running) and Eyal's hand check of the translator
+- **Next action:** Eyal: the hand check (command in Phase 2 below). Then decide the order after Phase 2: Claude's leaning is a first Strategizer (bank-and-harbor trading only, clearly labeled) right after Phase 2, before Phase 3 and 4, since it is the core of v1 and v1 is due late December. Claude: finish Gate 1's AlphaBeta recheck. In the background: the Internet Archive check for the 43,947-game dataset (blocked from the cloud session; Eyal can do it in a browser). Eyal: whenever he plays, check his dice setting (random or balanced) and keep saving board screenshots
 - **Research done (2026-12-01):** strategies and trading, 5 parts. Report: `reports/Catan strategies and trading.md`. Project docs: `docs/STRATEGY_LIBRARY.md`, `docs/TRADING.md`
 - **How the tool judges a board** (Eyal, 2026-11-30): adaptive simulation, not fixed rules. See `docs/DECISIONS.md`
 - **Blocked on:** nothing. No big human dataset exists that we can get (see `docs/DATA_SOURCES.md`); a 50-game set is analyzed
-- **Last updated:** 2026-11-30
+- **Last updated:** 2026-12-08
 
 ### Done so far
 - [x] Project idea written up in PROJECT_BRIEF.md and CLAUDE.md
@@ -27,6 +27,8 @@ This file is the source of truth for where the project stands. Update it at the 
 - [x] Rules researched with sources (`docs/RULES.md`); Phase 1 step 4: random Colonist boards (69 tests) (2026-11-30)
 - [x] Phase 1 step 5: the board view in the app; 5th screenshot board confirmed (74 tests) (2026-11-30)
 - [x] **Phase 1 complete:** Eyal's hand check matched the app (2026-11-30)
+- [x] Catanatron installed and its bots measured in 4-player games; trade and rule checks (2026-12-07)
+- [x] Translator and game runner; 4,000 bot games vs real games; seat question; Gate 1 passed with F (2026-12-08)
 
 ---
 
@@ -81,11 +83,13 @@ Strategy decided 2026-11-29: simulation-first with Catanatron, real games for ch
 - [x] Install Catanatron from GitHub, run a first batch of bot games, and measure each bot's speed and strength (2026-12-07): F about 1 second per game; AlphaBeta about 30 times slower and clearly stronger (36.9% against three F); MCTS and Greedy Playouts too slow (`docs/FINDINGS.md`)
 - [x] Find out what its bots can and can't do from its code and docs: the engine supports player trades but no bot ever offers one; bank and harbor trades only by default (`docs/TRADING.md`, 2026-12-01)
 - [x] Test the open questions (2026-12-07): F rejected all 2,148 offers; the search bots crash on offers; an engine bug asks the offerer about its own offer; AlphaBeta assumes perfect card counting (`docs/TRADING.md` 7a). Rule differences in `docs/RULES.md` section 6
-- [ ] **Gate 1:** show the bots react to board quality (better starts must win more) before trusting any board verdict
+- [x] **Gate 1:** show the bots react to board quality (better starts must win more) before trusting any board verdict. **Passed with F (2026-12-08):** on 1,000 boards played both ways, a strong opening won 20.3% vs 4.7% for a weak one (gap 15.6 points, range 12.8 to 18.4). Recheck with AlphaBeta on 200 boards: running
 - [x] Translator between our board and Catanatron's map (`src/catan/sim/translate.py`), checked corner by corner on the example board, the 5 Colonist boards and 1,000 random boards; game runner with our own dice and one row per player (`src/catan/sim/runner.py`) (2026-12-08)
-- [ ] Generate a first set of bot games on Colonist-style boards (saved under `data/`, never committed)
-- [ ] Check the bots against reality: seat win rates, game length, dice, starting pips vs winning, compared with the 50 real games
-- [ ] First Lab question from simulation: win rate by seat, with sample size and range (compare with the 50 games and the 24.9% to 25.2% claim)
+- [x] Generate a first set of bot games on Colonist-style boards (saved under `data/`, never committed): 4,000 games, 4 F bots (2026-12-08)
+- [x] Check the bots against reality: seat win rates, game length, dice, starting pips vs winning, compared with the 50 real games (2026-12-08): bot games run 30% longer (84 vs 64 rolls), dice fair, a good start helps bots less than it seemed to help people (`docs/FINDINGS.md`)
+- [x] First Lab question from simulation: win rate by seat (2026-12-08): 26.2 / 25.5 / 24.7 / 23.6% over 4,000 F games, a small tilt toward early seats; not yet rechecked with AlphaBeta (a tilt this small needs thousands of games)
+- [x] What bots can't tell us, written down: `docs/SIMULATION.md` (2026-12-08)
+- [ ] **Eyal's hand check of the translator:** run `scripts/show_sim_game.py board1 7`, open Colonist board 1 in the app with "Show spot numbers" ticked, and check that each listed spot touches the hexes the script names
 - [ ] In the background: keep looking for human game data. Claude drafts the question about the missing 43,947 games; Eyal posts it. The ~50K-game site link is still pending
 
 **Done when:** we can simulate thousands of games on any board, the translator is verified, what bots can't tell us is written down, and the seat question is answered from simulation.
