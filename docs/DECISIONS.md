@@ -132,3 +132,12 @@ Fixed-strategy bots (an "OWS bot", a "road bot") are still useful, but only for 
 - **Simulation code lives in `src/catan/sim/`** (translator, runner, special bots), next to `board/`.
 **Options considered for the main bot:** F for volume with AlphaBeta checks (chosen); AlphaBeta everywhere; AlphaBeta for the studied player only, F for the rest.
 **Why:** in 4-player tests (`FINDINGS.md`, 2026-12-07) AlphaBeta won 36.9% against three F bots (350 games), so it's clearly stronger, but it thinks about 30 times longer: 1,250 games take about 5 minutes with F and about 2 hours with AlphaBeta on a 4-core computer. Checking key results with AlphaBeta also covers the guardrail "check whether a recommendation holds against different opponent styles". Trading: Catanatron's bots can't trade at all (`TRADING.md` 7a), so the trading layer is all our own code, the biggest remaining piece of Phase 2, and Phase 2's done-when doesn't need it.
+
+### 2026-12-08: Keep the phase order as planned
+**Decision (Eyal):** after Phase 2 comes Phase 3 (data tables), then Phase 4 (the trading layer and Gate 2 first, then the Lab), then Phase 5 (the Strategizer). No early bank-only Strategizer.
+**Options considered:** the planned order (chosen); a first bank-only Strategizer right after Phase 2, before Phases 3 and 4 (Claude's suggestion, because v1 is due in late December).
+**Why:** Eyal's call. It keeps the 2026-12-01 rule that both gates pass before any board verdict, and the Strategizer gets built on the data tables and Lab results rather than ahead of them.
+
+### 2026-12-08: Pin Catanatron's own libraries
+**Decision:** `requirements.txt` also pins networkx 3.7, click 8.5.1 and rich 15.0.0, the versions every 2026-12-07 and 2026-12-08 result ran on.
+**Why:** the bots' tie-breaking can depend on library internals, so a different networkx version could replay a seed as a different game. Pinned, the same seed gives the same game on any computer (5 logged games rechecked after pinning).
