@@ -1,6 +1,6 @@
 # Data Sources
 
-Every source of game data we know about, what it's good for, and its status. **Last checked:** 2026-11-29; updated 2026-12-07.
+Every source of game data we know about, what it's good for, and its status. **Last checked:** 2026-11-29; updated 2026-12-09.
 
 "Real players" matters: bots and humans play differently, so only human games can tell us what wins online.
 
@@ -19,7 +19,7 @@ Every source of game data we know about, what it's good for, and its status. **L
 | **GitHub topic "catan-board-game"** (from Eyal) | 48 projects: board generators, game clones, trackers, a few simulators (e.g. Lanzenbrecher, a C# simulator with AI agents; williamaredal's Catan-Simulator) and an image-recognition project | Code, no human game datasets | Scanned 2026-11-29 | Ideas and comparisons, not data |
 | **The ~50K-game analysis site** Eyal mentioned | ? | ~50K games? | Link still pending | ? |
 | **Unofficial copy of the 43,947-game dataset** (a mirror site, gh.r-mj.com) | Was possibly the same files as the offline original | 43,947 games? | **Gone.** Eyal OK'd a look (no download) on 2026-12-02: the address no longer exists (the domain doesn't resolve). Nothing was downloaded | Dead end |
-| **Internet Archive (Wayback Machine)** copies of the original GitHub repo and its download | Possibly saved pages, and maybe the release file | ? | Checked 2026-12-02: the Archive was temporarily offline, so this is unknown. 2026-12-07: not checked, because the cloud session's network blocks archive.org. Retry from Eyal's computer (a browser is enough: web.archive.org, search for github.com/Catan-data/dataset). Looking is fine; downloading anything needs Eyal's OK first | A possible way to recover the data |
+| **Internet Archive (Wayback Machine)** copies of the original GitHub repo and its download | Possibly saved pages, and maybe the release file | ? | **Closed 2026-12-09:** Eyal: the dataset no longer exists, so the search for it ends | None |
 | **Colonist chat messages** (lead) | About 200,000 Colonist chat messages, used to fine-tune language models in a 2025 Leiden bachelor thesis | ~200,000 messages | Source not stated in the thesis; not checked | Possibly human trading behavior, if the source can be found and its terms allow use |
 
 ## Simulated or synthetic

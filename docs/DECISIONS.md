@@ -141,3 +141,9 @@ Fixed-strategy bots (an "OWS bot", a "road bot") are still useful, but only for 
 ### 2026-12-08: Pin Catanatron's own libraries
 **Decision:** `requirements.txt` also pins networkx 3.7, click 8.5.1 and rich 15.0.0, the versions every 2026-12-07 and 2026-12-08 result ran on.
 **Why:** the bots' tie-breaking can depend on library internals, so a different networkx version could replay a seed as a different game. Pinned, the same seed gives the same game on any computer (5 logged games rechecked after pinning).
+
+### 2026-12-09: Random dice only; the search for the 43,947 games ends
+**Decisions (Eyal):**
+- **Random dice only.** Eyal plays Colonist with random dice and only random, so the simulations use random dice only. Colonist's balanced dice (`RULES.md` section 2) won't be modeled.
+- **The search for the 43,947-game dataset is closed:** it no longer exists. Real games for checking the simulation: the 50 Kaggle games, Catan Trainer's stats, Eyal's screenshots, and later his own games.
+**Why:** match how Eyal plays, and stop spending effort on data that can't be found.

@@ -103,7 +103,7 @@ Bank card counts are hidden in all modes.
 **Tournaments** (Colonist blog, Colonist Championship rules): 4 players, 10 points, 7-card discard limit, Friendly Robber off.
 
 ## 5. Still to find out
-- Which dice Eyal plays with, and whether ranked 4-player uses random or balanced dice (the room's settings screen should show it)
+- ~~Which dice Eyal plays with~~ Answered 2026-12-09: Eyal plays with **random dice only**, so the simulations use random dice only
 - Whether the spiral starts at all 6 corners (more screenshots)
 
 ## 6. Catanatron vs these rules (Evidence: its code, version 3.3.0, read 2026-12-07)
@@ -118,7 +118,7 @@ Bank card counts are hidden in all modes.
 | Seating order | Set by the game | Shuffled at random every game | None, as long as we record it (our scripts do) |
 | Bank runs out of a resource | Nobody gets it, unless only one player is owed it: then they get what's left | Nobody gets it, ever | Small: the bank rarely runs short |
 | When you win | Only on your own turn | The moment anyone reaches 10, even on another player's turn | Small: points rarely change on someone else's turn (only Longest Road switching after a road is cut) |
-| Dice | Random, or balanced if Colonist's balanced dice are on (`RULES.md` section 2) | Random only | Matters only if Eyal plays with balanced dice (still open). Our own runner can supply its own dice |
+| Dice | Random, or balanced if Colonist's balanced dice are on (`RULES.md` section 2) | Random only | None: Eyal plays with random dice only (2026-12-09) |
 | Player trading | Allowed | Possible in the engine, but its bots never offer, F never accepts, the search bots crash on offers, and the engine asks the offerer about its own offer (`TRADING.md` 7a) | Large: default simulations are bank-and-harbor only |
 
 ## Sources

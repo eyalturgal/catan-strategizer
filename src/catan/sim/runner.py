@@ -7,8 +7,8 @@ card deck) and our own dice.
 Our own dice: the runner rolls from its own stream (seeded by the game seed)
 instead of letting Catanatron roll. Two versions of an experiment with the
 same seed then see exactly the same rolls, even when the players decide
-differently, so the comparison isn't muddied by dice luck. Colonist's
-"balanced dice" could be added the same way later.
+differently, so the comparison isn't muddied by dice luck. Random dice only:
+that's how Eyal plays (2026-12-09), so Colonist's balanced dice aren't modeled.
 
 Settings: Colonist's 4-player ranked rules (docs/RULES.md): 10 points,
 discard half above 7 cards, no friendly robber. Bank and harbor trades only:

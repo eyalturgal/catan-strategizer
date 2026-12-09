@@ -58,7 +58,7 @@ Run these from the project folder in PowerShell. The README has the first-time s
 ## Data
 
 - **Strategy (decided with Eyal, 2026-11-29): simulation-first.** Simulated games from Catanatron are the main data. Real games are for checking the simulation. Every simulated result must say it comes from bot games. Guardrails are in `docs/DECISIONS.md`.
-- **The big human dataset is unavailable:** 43,947 Colonist games, originally at github.com/Catan-data/dataset, offline since at least 2026-11-25 (only a README copy remains at github.com/OrgadYron/catan_43k_games_dataset). Keep looking in the background. If it ever turns up: research and educational use only, cite as it asks (see README). Never download data from an unofficial mirror without checking with Eyal first.
+- **The big human dataset is unavailable:** 43,947 Colonist games, originally at github.com/Catan-data/dataset, offline since at least 2026-11-25 (only a README copy remains at github.com/OrgadYron/catan_43k_games_dataset). Search closed (Eyal, 2026-12-09): it no longer exists. If it ever turns up anyway: research and educational use only, cite as it asks (see README). Never download data from an unofficial mirror without checking with Eyal first.
 - **Real data for checking:** the 50-game Kaggle set (below), Catan Trainer's aggregate stats (github.com/dglass211/catan-placement-data, CC BY 4.0, credit "Catan Trainer"), Eyal's Colonist screenshots, and his own games later.
 - Every known source, with status and license, is in `docs/DATA_SOURCES.md`. Keep it current.
 - **Small real dataset in hand:** 50 games from Kaggle ("My Settlers of Catan Games", CC BY-NC-SA 4.0, credit Lumin), local in `data/raw/catanstats50/`. One player's games: always flag that.

@@ -7,7 +7,7 @@ This file is the source of truth for where the project stands. Update it at the 
 ## Current status
 
 - **Current phase:** Phase 2 (Simulation engine), nearly done (2026-12-08). Done: Catanatron installed and measured, translator and game runner (checked on 1,006 boards), 4,000 games compared with real games, seat question answered, Gate 1 passed with F. Gate 1 rechecked with AlphaBeta and passed. Left: Eyal's hand check of the translator
-- **Next action:** Eyal: get this session's work onto his computer and do the hand check (steps in Phase 2 below). Then Phase 3 (data tables), as planned (Eyal, 2026-12-08: keep the order). In the background: the Internet Archive check for the 43,947-game dataset (blocked from the cloud session; Eyal can do it in a browser). Eyal: whenever he plays, check his dice setting (random or balanced) and keep saving board screenshots
+- **Next action:** Eyal: get this session's work onto his computer and do the hand check (steps in Phase 2 below). Then Phase 3 (data tables), as planned (Eyal, 2026-12-08: keep the order). Eyal: keep saving board screenshots
 - **Research done (2026-12-01):** strategies and trading, 5 parts. Report: `reports/Catan strategies and trading.md`. Project docs: `docs/STRATEGY_LIBRARY.md`, `docs/TRADING.md`
 - **How the tool judges a board** (Eyal, 2026-11-30): adaptive simulation, not fixed rules. See `docs/DECISIONS.md`
 - **Blocked on:** nothing. No big human dataset exists that we can get (see `docs/DATA_SOURCES.md`); a 50-game set is analyzed
@@ -34,7 +34,7 @@ This file is the source of truth for where the project stands. Update it at the 
 
 ## Phases
 
-Each phase ends with something working and visible. Don't start the next phase until the current one's "done when" is true. Exception: the background search for human game data can run anytime, because it's mostly waiting on other people.
+Each phase ends with something working and visible. Don't start the next phase until the current one's "done when" is true. (The background search for human game data was closed on 2026-12-09: the dataset no longer exists.)
 
 ### Phase 0: Setup and foundations
 - [x] Project folder next to the stock project: `AI Journey\Claude Code\catan-strategizer`
@@ -90,7 +90,7 @@ Strategy decided 2026-11-29: simulation-first with Catanatron, real games for ch
 - [x] First Lab question from simulation: win rate by seat (2026-12-08): 26.2 / 25.5 / 24.7 / 23.6% over 4,000 F games, a small tilt toward early seats; not yet rechecked with AlphaBeta (a tilt this small needs thousands of games)
 - [x] What bots can't tell us, written down: `docs/SIMULATION.md` (2026-12-08)
 - [ ] **Eyal's hand check of the translator:** run `scripts/show_sim_game.py board1 7`, open Colonist board 1 in the app with "Show spot numbers" ticked, and check that each listed spot touches the hexes the script names
-- [ ] In the background: keep looking for human game data. Claude drafts the question about the missing 43,947 games; Eyal posts it. The ~50K-game site link is still pending
+- [x] ~~In the background: keep looking for human game data~~ Closed (Eyal, 2026-12-09): the 43,947-game dataset no longer exists. Real-game checks use the 50 Kaggle games, Catan Trainer's stats, Eyal's screenshots, and later his own games
 
 **Done when:** we can simulate thousands of games on any board, the translator is verified, what bots can't tell us is written down, and the seat question is answered from simulation.
 
@@ -134,7 +134,7 @@ Strategy decided 2026-11-29: simulation-first with Catanatron, real games for ch
 
 ## Open questions
 - **Board entry during a live game:** fast manual entry or reading a screenshot? Decide after v1 study mode works.
-- **Eyal's Colonist settings:** random or balanced dice? Friendly robber? Simulations should match how he plays.
+- **Eyal's Colonist settings:** dice answered: **random dice only** (Eyal, 2026-12-09), which is what the simulations use. Friendly robber: still to check (assumed off, as in Colonist's 4-player ranked rules).
 - **Catanatron's GPL license:** what it means for our project's license (decide before installing, Phase 2).
 
 ## Later (not v1)
