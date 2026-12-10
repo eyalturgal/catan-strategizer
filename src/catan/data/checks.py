@@ -19,6 +19,10 @@ A failure stops the build and names the game. Each problem starts with
 - move:      each move changed the cards the way the rules say (a city costs
              3 ore and 2 wheat, a 7 gives nobody anything, a stolen card
              leaves one hand and arrives in another ...)
+- board:     one board per board name, and each starting hand is what the
+             board gives at the second settlement's corner. This catches
+             corners or hexes numbered wrongly (say after a Catanatron
+             upgrade), which would quietly corrupt every opening feature
 
 The card records are read from the game's hands, so "hand" alone can't fail
 on a correct recording; "move" is the check that the cards follow the rules.
@@ -26,7 +30,8 @@ on a correct recording; "move" is the check that the cards follow the rules.
 
 import pandas as pd
 
-from catan.board.board import RESOURCES
+from catan.board.board import DESERT, RESOURCES, board_from_text
+from catan.board.production import spot
 
 KEY = ["batch", "game_seed"]
 PKEY = KEY + ["seat"]
@@ -234,7 +239,37 @@ def _move(raw, s) -> list[str]:
     return _problems(found, lambda r: f"move: move {r['move']} ({r['type']}): {r['why']}")
 
 
-CHECKS = (_players, _winner, _hand, _negative, _bank, _pieces, _points, _buildings, _move)
+def _board(raw, s) -> list[str]:
+    games = raw["games"]
+    boards = games.drop_duplicates(["board_id", "terrains", "numbers", "harbors"])
+    clash = boards[boards["board_id"].duplicated()].drop_duplicates("board_id")
+    problems = _problems(clash, lambda r: f"board: the name {r['board_id']} is used for different boards")
+
+    moves = raw["moves"]
+    setup = moves[(moves["type"] == "build_settlement") & (moves["phase"] == "setup")].sort_values(KEY + ["move"])
+    second = setup[setup.groupby(PKEY).cumcount() == 1][KEY + ["move", "seat", "corner"]]
+    gains = raw["cards"].merge(second[KEY + ["move", "seat"]], on=KEY + ["move", "seat"])
+    gains = gains[gains["change"] > 0]
+    got = {
+        key: sorted(c for c, n in zip(g["card"], g["change"]) for _ in range(int(n)))
+        for key, g in gains.groupby(PKEY)
+    }
+    texts = games.set_index(KEY)[["terrains", "numbers", "harbors"]]
+    built = {}
+    bad = []
+    for batch, seed, seat, corner in second[KEY + ["seat", "corner"]].itertuples(index=False):
+        text = tuple(texts.loc[(batch, seed)])
+        board = built.setdefault(text, board_from_text(*text))
+        expected = sorted(t for t, _ in spot(board, int(corner)).tiles if t != DESERT)
+        if got.get((batch, seed, seat), []) != expected:
+            bad.append({"batch": batch, "game_seed": seed, "seat": seat, "corner": corner,
+                        "expected": expected, "got": got.get((batch, seed, seat), [])})
+    return problems + _problems(pd.DataFrame(bad, columns=["batch", "game_seed", "seat", "corner", "expected", "got"]),
+                                lambda r: f"board: seat {r['seat']}'s second settlement (corner {r['corner']}) "
+                                          f"should give {r['expected']} on this board, but gave {r['got']}")
+
+
+CHECKS = (_players, _winner, _hand, _negative, _bank, _pieces, _points, _buildings, _move, _board)
 
 
 def find_problems(raw: dict[str, pd.DataFrame], summaries: dict[str, pd.DataFrame]) -> list[str]:

@@ -136,6 +136,15 @@ def load(batches: str | list[str], table: str, root: Path | None = None) -> pd.D
     """One table of one or more batches (stacked in the order given).
 
     A summary table if it has been built, otherwise the raw table of that name.
+    "boards" has one row per board even when batches share boards (gen:0 is the
+    same board in every batch), so joining players to boards never counts a
+    player twice. Two different boards under one name are refused.
     """
     names = [batches] if isinstance(batches, str) else list(batches)
-    return pd.concat([_load_one(b, table, root) for b in names], ignore_index=True)
+    df = pd.concat([_load_one(b, table, root) for b in names], ignore_index=True)
+    if table == "boards":
+        df = df.drop_duplicates(ignore_index=True)
+        clashes = df["board_id"][df["board_id"].duplicated()].unique().tolist()
+        if clashes:
+            raise ValueError(f"different boards share these names: {clashes}")
+    return df

@@ -20,7 +20,7 @@ from catan.data import load
 players = load("F_0_4000", "players")           # one batch
 moves = load(["F_0_4000", "AB_F_0_100"], "moves")  # several, stacked
 ```
-A summary table is loaded if it exists, otherwise the raw table of that name.
+A summary table is loaded if it exists, otherwise the raw table of that name. `boards` has one row per board even across batches (gen:0 is the same board in every batch), so joining players to boards on `board_id` never counts a player twice.
 
 **Commands:**
 - `scripts/sim_batch.py <batch> <first> <count> <4 bots>`: play, record, build the summaries, check. Refuses an existing batch name unless `--overwrite`
@@ -112,7 +112,7 @@ Examples: cards from the dice are the gains on `roll` moves. A city is -3 ore an
 
 ### Checks
 
-Every build checks the tables before saving them (`src/catan/data/checks.py`): 4 players per game; one winner with 10+ points in a finished game; card records that add up to each final hand and never go below 0; never more than the bank's 19 of a resource in players' hands; at most 5 settlements, 4 cities, 15 roads; points that add up from buildings, Longest Road, Largest Army and victory point cards; buildings that match the build moves; and every move changing the cards the way the rules say.
+Every build checks the tables before saving them (`src/catan/data/checks.py`): 4 players per game; one winner with 10+ points in a finished game; card records that add up to each final hand and never go below 0; never more than the bank's 19 of a resource in players' hands; at most 5 settlements, 4 cities, 15 roads; points that add up from buildings, Longest Road, Largest Army and victory point cards; buildings that match the build moves; every move changing the cards the way the rules say; one board per board name; and every starting hand matching what the board gives at the second settlement's corner (this catches corners or hexes numbered wrongly).
 
 ---
 

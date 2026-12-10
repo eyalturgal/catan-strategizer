@@ -79,6 +79,28 @@ def a_city_that_pays_ore(raw, s):
                            card="ore", change=1)
 
 
+def a_settlement_on_the_wrong_corner(raw, s):
+    # As if corners were numbered wrongly: the 2nd setup settlement of seat 1 moves to a
+    # corner whose hexes would have given a different starting hand
+    from catan.board.board import board_from_text
+    from catan.board.production import spot
+
+    m, game = raw["moves"], raw["games"].iloc[0]
+    board = board_from_text(game["terrains"], game["numbers"], game["harbors"])
+    settle = m[(m["game_seed"] == game["game_seed"]) & (m["type"] == "build_settlement") & (m["seat"] == 1)]
+    i = settle.index[1]
+
+    def hand(corner):
+        return sorted(t for t, _ in spot(board, corner).tiles if t != "desert")
+
+    m.loc[i, "corner"] = next(c for c in range(54) if hand(c) != hand(int(m.loc[i, "corner"])))
+
+
+def one_name_two_boards(raw, s):
+    g = raw["games"]
+    g.loc[g.index[1], "board_id"] = g.loc[g.index[0], "board_id"]
+
+
 CORRUPTIONS = [
     ("players", drop_a_player),
     ("winner", two_winners),
@@ -89,6 +111,8 @@ CORRUPTIONS = [
     ("points", a_point_too_many),
     ("buildings", a_free_city),
     ("move", a_city_that_pays_ore),
+    ("board", a_settlement_on_the_wrong_corner),
+    ("board", one_name_two_boards),
 ]
 
 

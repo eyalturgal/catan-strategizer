@@ -93,3 +93,23 @@ def test_parts_with_an_all_empty_column_still_load_together(tmp_path):
     moves = load("a", "moves", root=tmp_path)
     assert moves["give"].dtype == "string"
     assert moves["give"].isna().sum() == 3 and moves["give_count"].dropna().tolist() == [4]
+
+
+def test_boards_shared_by_batches_load_once(tmp_path):
+    # Two batches played on the same generated boards: one row per board, so a join
+    # of players to boards can't count anyone twice
+    import pandas as pd
+
+    board = pd.DataFrame({"board_id": ["gen:0", "gen:1"], "terrains": ["x", "y"], "pips_ore": [9, 8]})
+    for batch in ("a", "b"):
+        save_summaries(batch, {"boards": board}, root=tmp_path)
+    assert load(["a", "b"], "boards", root=tmp_path)["board_id"].tolist() == ["gen:0", "gen:1"]
+
+
+def test_two_different_boards_with_one_name_are_refused(tmp_path):
+    import pandas as pd
+
+    save_summaries("a", {"boards": pd.DataFrame({"board_id": ["mine"], "terrains": ["x"]})}, root=tmp_path)
+    save_summaries("b", {"boards": pd.DataFrame({"board_id": ["mine"], "terrains": ["y"]})}, root=tmp_path)
+    with pytest.raises(ValueError, match="mine"):
+        load(["a", "b"], "boards", root=tmp_path)

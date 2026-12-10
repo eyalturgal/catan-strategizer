@@ -79,15 +79,25 @@ def test_timing_columns(records, raw, s):
             assert (row["turn_third_settlement"] == third[0]) if third else pd.isna(row["turn_third_settlement"])
             if seat == winner:
                 assert row["turn_10_points"] == final_turn
-            else:
-                assert pd.isna(row["turn_10_points"])
+            else:  # only on the last turn, through Longest Road switching (game 1001220 ends 10 to 10)
+                assert pd.isna(row["turn_10_points"]) or row["turn_10_points"] == final_turn
             times = [row[f"turn_{n}_points"] for n in (5, 7, 10) if not pd.isna(row[f"turn_{n}_points"])]
             assert times == sorted(times)
 
 
-def test_never_happened_is_empty_not_zero(s):
-    no_city = s["players"][s["players"]["cities"] == 0]
-    assert len(no_city) > 0 and no_city["turn_first_city"].isna().all()
+def test_never_happened_is_empty_not_zero(raw):
+    # Make sure one player never builds a city (the fixture games may not have one):
+    # remove seat 1's city moves, and their cards, from the first game
+    raw2 = {k: v.copy() for k, v in raw.items()}
+    seed = raw2["games"]["game_seed"].iloc[0]
+    m = raw2["moves"]
+    cities = m[(m["game_seed"] == seed) & (m["seat"] == 1) & (m["type"] == "build_city")]
+    raw2["moves"] = m.drop(index=cities.index)
+    c = raw2["cards"]
+    raw2["cards"] = c[~((c["game_seed"] == seed) & c["move"].isin(cities["move"]))]
+    row = player(build_summaries(raw2), seed, 1)
+    assert pd.isna(row["turn_first_city"])
+    assert row["turn_first_city"] is pd.NA  # empty, not 0 and not a float NaN
 
 
 def test_bank_trade_columns_add_up(raw, s):
