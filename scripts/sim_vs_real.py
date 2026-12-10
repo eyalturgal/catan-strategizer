@@ -3,9 +3,10 @@
 Backs the "bots vs real games" and "seat order" entries in docs/FINDINGS.md
 (2026-12-08 on). Run from the project folder, for example:
 
-    .venv\\Scripts\\python scripts/sim_vs_real.py data/sim/batch_F.parquet
+    .venv\\Scripts\\python scripts/sim_vs_real.py F_0_4000
 
-Reads a batch made by scripts/sim_batch.py. The real-game numbers are the
+Reads the players table of a batch made by scripts/sim_batch.py (or, for
+Phase 2's files, a .parquet file of player rows). The real-game numbers are the
 ones already in docs/FINDINGS.md (2026-11-29, from scripts/catanstats50.py;
 the 50 games themselves stay on Eyal's computer): 50 games, 200 players,
 playcatan.com 2014, all including the same player.
@@ -15,6 +16,7 @@ import sys
 
 import pandas as pd
 
+from catan.data import load
 from catan.stats import chi2_sf, two_sided_p, wilson
 
 REAL = {
@@ -38,7 +40,7 @@ def share(k, n):
 
 
 def main(path):
-    df = pd.read_parquet(path)
+    df = pd.read_parquet(path) if path.endswith(".parquet") else load(path, "players")
     games = df.drop_duplicates("game_seed")
     n_games = len(games)
     print(f"{path}: {n_games} games, {len(df)} players, bots {sorted(df['bot'].unique())}")
