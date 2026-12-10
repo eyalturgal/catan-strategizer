@@ -147,3 +147,14 @@ Fixed-strategy bots (an "OWS bot", a "road bot") are still useful, but only for 
 - **Random dice only.** Eyal plays Colonist with random dice and only random, so the simulations use random dice only. Colonist's balanced dice (`RULES.md` section 2) won't be modeled.
 - **The search for the 43,947-game dataset is closed:** it no longer exists. Real games for checking the simulation: the 50 Kaggle games, Catan Trainer's stats, Eyal's screenshots, and later his own games.
 **Why:** match how Eyal plays, and stop spending effort on data that can't be found.
+
+### 2026-12-10: Phase 2 closed; Phase 3 records every move
+**Decisions:**
+- **Phase 2 is closed** (Eyal). Its last item, Eyal's hand check of the translator, is optional: the code already checks the translator corner by corner on 1,006 boards (`tests/test_translate.py`).
+- **Approach B for the game tables** (Eyal's choice): every simulated game is recorded move by move, with every change to every hand and a snapshot of each player at the end of every turn, and the summary tables are built from that record.
+- **Players are named by seat** (1 to 4, the placement order) in every table, not by color (Claude's call).
+- **Cards are tracked by reading every hand before and after each move** (Claude's call): exact, and the same for every source (dice, robber, harbors, Monopoly, discards).
+- **Files:** the record under `data/raw/sim/<batch>/`, the summaries under `data/processed/<batch>/`, as `CLAUDE.md` says for raw and processed data (Claude's call).
+- **The 50 Kaggle games stay in their own table:** they have no board, corners or moves to fill the new tables with. Every table has a `source` column, so real games with full move histories can join later.
+**Options considered:** A. a bigger summary per player (small, but every new question means replaying every game: minutes with F, hours with AlphaBeta); B. every move plus summaries (chosen); C. a snapshot per turn only (loses who traded what and the order within a turn).
+**Why:** we don't know all of Phase 4's and Phase 5's questions yet, and AlphaBeta games are too slow to replay for each new one. With the record saved, a new question is a lookup. Design: `docs/superpowers/specs/2026-12-10-phase3-game-tables-design.md`.

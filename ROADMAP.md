@@ -6,12 +6,12 @@ This file is the source of truth for where the project stands. Update it at the 
 
 ## Current status
 
-- **Current phase:** Phase 2 (Simulation engine), nearly done (2026-12-08). Done: Catanatron installed and measured, translator and game runner (checked on 1,006 boards), 4,000 games compared with real games, seat question answered, Gate 1 passed with F. Gate 1 rechecked with AlphaBeta and passed. Left: Eyal's hand check of the translator
-- **Next action:** Eyal: get this session's work onto his computer and do the hand check (steps in Phase 2 below). Then Phase 3 (data tables), as planned (Eyal, 2026-12-08: keep the order). Eyal: keep saving board screenshots
+- **Current phase:** Phase 3 (Data layer) done (2026-12-10): every simulated game is recorded move by move into Parquet tables, with player, board and game summaries and checks. Phase 2's 4,000 games replayed into them with identical results. Phase 2 closed by Eyal the same day
+- **Next action:** Phase 4: the trading layer and Gate 2 first, then the Lab. Eyal: keep saving board screenshots
 - **Research done (2026-12-01):** strategies and trading, 5 parts. Report: `reports/Catan strategies and trading.md`. Project docs: `docs/STRATEGY_LIBRARY.md`, `docs/TRADING.md`
 - **How the tool judges a board** (Eyal, 2026-11-30): adaptive simulation, not fixed rules. See `docs/DECISIONS.md`
 - **Blocked on:** nothing. No big human dataset exists that we can get (see `docs/DATA_SOURCES.md`); a 50-game set is analyzed
-- **Last updated:** 2026-12-08
+- **Last updated:** 2026-12-10
 
 ### Done so far
 - [x] Project idea written up in PROJECT_BRIEF.md and CLAUDE.md
@@ -29,6 +29,8 @@ This file is the source of truth for where the project stands. Update it at the 
 - [x] **Phase 1 complete:** Eyal's hand check matched the app (2026-11-30)
 - [x] Catanatron installed and its bots measured in 4-player games; trade and rule checks (2026-12-07)
 - [x] Translator and game runner; 4,000 bot games vs real games; seat question; Gate 1 passed with F (2026-12-08)
+- [x] **Phase 2 complete** (Eyal, 2026-12-10)
+- [x] Phase 3: game tables, every move recorded; Phase 2's games replayed with identical results (2026-12-10)
 
 ---
 
@@ -89,14 +91,21 @@ Strategy decided 2026-11-29: simulation-first with Catanatron, real games for ch
 - [x] Check the bots against reality: seat win rates, game length, dice, starting pips vs winning, compared with the 50 real games (2026-12-08): bot games run 30% longer (84 vs 64 rolls), dice fair, a good start helps bots less than it seemed to help people (`docs/FINDINGS.md`)
 - [x] First Lab question from simulation: win rate by seat (2026-12-08): 26.2 / 25.5 / 24.7 / 23.6% over 4,000 F games, a small tilt toward early seats; not yet rechecked with AlphaBeta (a tilt this small needs thousands of games)
 - [x] What bots can't tell us, written down: `docs/SIMULATION.md` (2026-12-08)
-- [ ] **Eyal's hand check of the translator:** run `scripts/show_sim_game.py board1 7`, open Colonist board 1 in the app with "Show spot numbers" ticked, and check that each listed spot touches the hexes the script names
+- [x] ~~Eyal's hand check of the translator~~ Optional (Eyal closed Phase 2 on 2026-12-10): the code already checks the translator corner by corner on 1,006 boards. To do it anyway: run `scripts/show_sim_game.py board1 7`, open Colonist board 1 in the app with "Show spot numbers" ticked, and check that each listed spot touches the hexes the script names
+
+**Phase 2 done: 2026-12-10.**
 - [x] ~~In the background: keep looking for human game data~~ Closed (Eyal, 2026-12-09): the 43,947-game dataset no longer exists. Real-game checks use the 50 Kaggle games, Catan Trainer's stats, Eyal's screenshots, and later his own games
 
 **Done when:** we can simulate thousands of games on any board, the translator is verified, what bots can't tell us is written down, and the seat question is answered from simulation.
 
 ### Phase 3: Data layer
-- [ ] Store every simulated game once as Parquet tables: board features, seat, opening spots, what each player built, who won. Same tables for any real data found later
-- [ ] Sanity checks: one winner per game, 4 players per game, totals that add up
+Approach chosen by Eyal (2026-12-10): keep every move, build the summaries from it. Design: `docs/superpowers/specs/2026-12-10-phase3-game-tables-design.md`. Tables: `docs/DATA_SCHEMA.md`.
+- [x] Store every simulated game once as Parquet tables (2026-12-10): every move, card change and turn (`src/catan/sim/recorder.py`, `src/catan/data/`), plus summaries per player (opening, what they built and when, where their cards came from), per board and per game. A `source` column lets real games with full move histories join later
+- [x] Sanity checks (2026-12-10): one winner per game, 4 players per game, card records that add up and follow the rules, the bank's 19 cards, pieces, points, buildings (`src/catan/data/checks.py`)
+- [x] One command plays and builds (`scripts/sim_batch.py`), one rebuilds the summaries (`scripts/build_tables.py`, about 11 seconds for 4,000 games); loading takes under a second
+- [x] Phase 2's 4,000 games replayed into the tables: identical results (`FINDINGS.md`, 2026-12-10). 100 games with one AlphaBeta bot recorded too
+
+**Phase 3 done: 2026-12-10.**
 
 **Done when:** one command builds the tables, and loading them takes seconds, not minutes.
 

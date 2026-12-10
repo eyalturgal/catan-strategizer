@@ -54,14 +54,26 @@ Open the app (it opens in your browser; press Ctrl+C in the terminal to stop it)
 .venv\Scripts\python -m streamlit run app/main.py
 ```
 
+Play a batch of simulated games and build their tables (here: 4,000 games, 4 F bots, about 17 minutes on a 12-core computer). The tables are described in `docs/DATA_SCHEMA.md`:
+
+```powershell
+.venv\Scripts\python scripts/sim_batch.py F_0_4000 0 4000 F F F F
+```
+
+Rebuild a batch's summary tables without replaying its games (seconds):
+
+```powershell
+.venv\Scripts\python scripts/build_tables.py F_0_4000
+```
+
 ## Data
 
 Game data is never committed to git. It lives only on your computer:
 
-- `data/raw/`: downloaded files, exactly as they came
+- `data/raw/`: downloaded files, exactly as they came, and the record of every simulated game (`data/raw/sim/`)
 - `data/processed/`: tables built from the raw files by this project's scripts
 
-The main planned source is a dataset of 43,947 anonymized 4-player Colonist.io games, for research and educational use only. As of 2026-11-25 its download is offline (see `ROADMAP.md`, Phase 2). If used, cite it as the dataset asks:
+The main data is simulated games (Catanatron bots on Colonist-style boards). A dataset of 43,947 anonymized 4-player Colonist.io games was the original plan, for research and educational use only, but it no longer exists (search closed 2026-12-09). If it ever turns up, cite it as it asks:
 
 ```
 MR. MUCHO BUCHO Game Data (2025)

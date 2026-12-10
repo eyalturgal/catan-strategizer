@@ -116,6 +116,24 @@ Every Lab result goes here: the question, the method, the answer, and the sample
 - **Caveats:** bots, not humans, and no player trading. Catanatron's boards differ from Colonist's in where the number spiral starts. Point 3 is a correlation: bots chose their own starts, and a bot that picks a better start may also play better; the controlled test is Gate 1. The real-game comparison rests on 200 players, so its ranges are wide (12%: range 5% to 26%; 38%: range 26% to 52%)
 - **What it means:** the bots do respond to the quality of their start, in the right direction but more weakly than people do. A promising early sign for Gate 1, not a pass
 
+### Does recording every move change the games? (Phase 3 check)
+- **Date:** 2026-12-10
+- **Data:** Phase 2's 4,000 games (4 F bots, games 0 to 3,999, Colonist-style boards), played again with the Phase 3 recorder on, as batch `F_0_4000`
+- **Method:** `scripts/sim_batch.py F_0_4000 0 4000 F F F F`, then `scripts/sim_vs_real.py F_0_4000`, compared number by number with the 2026-12-08 entries above
+- **Answer:** **identical.** 337,193 dice rolls (84.3 per game, median 83), 7s on 16.7% of them; seats won 26.2%, 25.5%, 24.7%, 23.6% (chi-square 5.63, winner's seat averaging 2.458); winners started with 20.19 pips vs 19.95; the pip groups hold the same 2,684, 10,578 and 2,738 players with the same win rates. A single changed bot decision would almost surely have changed the roll total
+- **Sample size:** 4,000 games, 16,000 players
+- **Caveats:** this proves the recorder doesn't change the games and that the games replay exactly on this computer (12 cores; Phase 2 ran on 4). It says nothing new about Catan
+- **What it means:** every Phase 2 finding still stands, and from now on every game's full record (1.3 million moves, 1.8 million card changes for these 4,000 games) is kept. The tables load in under a second, and the summaries rebuild from the record in about 11 seconds
+
+### How often does Catanatron's win rule pick a different moment than the official rule?
+- **Date:** 2026-12-10
+- **Data:** the same 4,000 games (batch `F_0_4000`)
+- **Method:** found by the Phase 3 checks. Counted the games whose winner is not the player whose turn it was, and the games where two players end with 10 points
+- **Answer:** **15 of 4,000 games, 0.38% (range 0.23% to 0.62%).** In all 15, the player whose turn it was built a settlement that cut another player's road; Longest Road passed to a third player, who reached 10 points on someone else's turn, and Catanatron ended the game there. In one of them (game 1001220) the player whose turn it was reached 10 with the same settlement, so the game ended 10 to 10, and Catanatron named the later seat, which happened to be the player whose turn it was
+- **Sample size:** 4,000 games
+- **Caveats:** under the official rules (`RULES.md` section 6) the off-turn player would win at the start of their own next turn, unless the player whose turn it is reached 10 first. So the official winner differs only in some of these 15 games, and the true effect on any result is smaller than 0.4%
+- **What it means:** a known rule difference, now measured: too rare to matter for any result so far. Worth knowing as a Catan rule: cutting a road can hand Longest Road, and the win, to a third player
+
 ---
 
 ## Claims from others (not verified by us)
