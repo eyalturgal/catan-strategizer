@@ -7,5 +7,14 @@ pyarrow==26.0.1
 pytest==9.2.0
 streamlit==1.67.0
 
+# Simulation engine (GPL-3.0), installed from GitHub, not pip: the pip release
+# is from 2022. Pinned to the commit tested on 2026-12-07 (version 3.3.0).
+# Needs Git installed.
+catanatron @ git+https://github.com/bcollazo/catanatron.git@ecf931181b9a65bb4116a2153fb78c16f1438e00
+# Catanatron's own libraries, pinned so simulated games replay the same on every computer
+networkx==3.7
+click==8.5.1
+rich==15.0.0
+
 # The project's own code (src/catan), installed in editable mode
 -e .

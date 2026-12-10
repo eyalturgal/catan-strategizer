@@ -2,14 +2,14 @@
 
 How people trade and negotiate in Catan, what AI research found about trading, what our simulator can and can't do, and our plan for modeling it. **Every entry is someone else's claim, not our finding**, labeled by evidence. Our own results go in `FINDINGS.md`.
 
-**Last updated:** 2026-12-01. Built from the research report `reports/Catan strategies and trading.md`, which has the full sources.
+**Last updated:** 2026-12-07 (section 7a: Catanatron's bots tested). Built from the research report `reports/Catan strategies and trading.md`, which has the full sources.
 
 ---
 
 ## 1. Bottom line
 
 - **Trading matters a lot between bots.** In 10,000-game simulations, a bot that never trades wins **12.7%** instead of a fair 25%; one that only accepts offers wins 16.2%. Adding trading lifted a search bot from 41% to 58%.
-- **Catanatron's bots never offer a trade.** Its engine supports trades between players, but out of the box every simulated game is bank-and-harbor trading only. That inflates harbors' value and erases the leverage of holding a scarce resource.
+- **Catanatron's bots never offer a trade.** Its engine supports trades between players, but out of the box every simulated game is bank-and-harbor trading only. That inflates harbors' value and erases the leverage of holding a scarce resource. They don't accept trades either: the value-function bot rejected all 2,148 offers we made, and the search bots crash when offered one (checked 2026-12-07, section 7a).
 - **Our assumption is untested.** We assumed trading "rarely changes which opening is best" (`DECISIONS.md`, 2026-11-30). No published work tests this either way, so it's the first trading experiment to run (T2).
 - **Human negotiation runs on cheap talk.** Promises not to rob, boycotts of the leader, threats and grudges are all legal as talk and none are enforceable.
 - **The best human evidence is small:** in a lab study (49 players), people accepted a lopsided 2-for-1 offer **72%** of the time when it advanced the build they had planned, but only 22% when it pulled them off their plan.
@@ -82,6 +82,19 @@ How people trade and negotiate in Catan, what AI research found about trading, w
 - **To check before relying on it:** (1) the value-function bot probably rejects every offer (a tie in its scoring goes to "reject"); (2) whether the search bots can see opponents' hidden cards; (3) how fast AlphaBeta runs in 4-player games.
 - JSettlers2 has ready-made trading bots but is Java, slow (about 2 minutes per 4-player game) and an older design.
 
+### 7a. Checked on 2026-12-07 (Catanatron 3.3.0, our own tests)
+
+Method and full numbers: `docs/FINDINGS.md` (2026-12-07), scripts `scripts/bot_trade_test.py` and `scripts/bot_benchmark.py`.
+
+1. **The value-function bot (F) rejects every offer: confirmed.** A test bot offered a trade once per turn. F answered 2,148 offers and rejected all 2,148: 1,107 fair 1-for-1 offers and 1,041 generous 2-for-1 offers in F's favor (20 games each). The random-style bots (R, W, VP) did accept some, at random, which shows the offers themselves worked. Reason, from the code: accepting doesn't change F's score until the trade goes through, so "accept" and "reject" tie, and the tie goes to "reject", which is listed first.
+2. **New: the search bots crash on any offer.** AlphaBeta (any depth), Same-Turn AlphaBeta and MCTS stop with an error ("Unknown ActionType REJECT_TRADE") the first time someone offers them a trade: their search has no case for answering a trade. So in Catanatron, games with player trading can only include our own bots, F, or the weak random-style bots, unless we answer offers for the search bots ourselves.
+3. **New: an engine bug in trade order.** After an offer, the engine asks every other player in seating order, but it forgets to skip the offerer: the offerer is asked to answer its own offer whenever it isn't seated first (1,408 of 1,581 test offers: the offerer sat first in only 2 of the 20 test games). A built-in bot then rejects its own offer, which does no harm; our own trading bots must reject their own offers too.
+4. **Hidden cards (from the code):**
+   - F looks only at its own hand and public information when scoring a move. One small leak: to score a robber move it tries the steal on a copy of the game, so the card it "imagines" stealing is drawn from the victim's real hand.
+   - AlphaBeta assumes perfect card counting: it scores Monopoly using opponents' real hands, and inside its search the opponents' possible moves come from their real hands. At the default depth (2 moves ahead) the search rarely reaches an opponent's move, so this rarely matters. It does not peek at the development card deck, and it treats a robber steal as equally likely to be any of the 5 resources.
+   - The Victory Point bot (VP, a weak bot we won't use) does peek: it sees whether the next development card is a victory point.
+5. **AlphaBeta's speed in 4-player games:** about 60 to 110 milliseconds per decision, so a game with 4 AlphaBeta bots takes about 20 to 50 seconds, against under 1 second with 4 F bots. Details and strength in `docs/FINDINGS.md`.
+
 ## 8. Our plan for modeling trading
 
 A ladder from simple to advanced (details in the report):
@@ -103,6 +116,7 @@ A ladder from simple to advanced (details in the report):
 - **Report every result under bank-only play and at least two generosity settings,** so the trading assumption is always visible.
 - Promises, tributes and grudges come later as switchable rules, with their honesty rates as inputs, never outputs.
 - The real calibration source for how people accept trades will be Eyal's own Colonist games.
+- **Engine limits (section 7a):** our trading bots must reject their own offers (engine bug), and any search bot in a trading game needs our code to answer offers for it, or it crashes.
 
 ## 9. Trading hypotheses to test
 

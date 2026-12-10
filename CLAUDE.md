@@ -58,7 +58,7 @@ Run these from the project folder in PowerShell. The README has the first-time s
 ## Data
 
 - **Strategy (decided with Eyal, 2026-11-29): simulation-first.** Simulated games from Catanatron are the main data. Real games are for checking the simulation. Every simulated result must say it comes from bot games. Guardrails are in `docs/DECISIONS.md`.
-- **The big human dataset is unavailable:** 43,947 Colonist games, originally at github.com/Catan-data/dataset, offline since at least 2026-11-25 (only a README copy remains at github.com/OrgadYron/catan_43k_games_dataset). Keep looking in the background. If it ever turns up: research and educational use only, cite as it asks (see README). Never download data from an unofficial mirror without checking with Eyal first.
+- **The big human dataset is unavailable:** 43,947 Colonist games, originally at github.com/Catan-data/dataset, offline since at least 2026-11-25 (only a README copy remains at github.com/OrgadYron/catan_43k_games_dataset). Search closed (Eyal, 2026-12-09): it no longer exists. If it ever turns up anyway: research and educational use only, cite as it asks (see README). Never download data from an unofficial mirror without checking with Eyal first.
 - **Real data for checking:** the 50-game Kaggle set (below), Catan Trainer's aggregate stats (github.com/dglass211/catan-placement-data, CC BY 4.0, credit "Catan Trainer"), Eyal's Colonist screenshots, and his own games later.
 - Every known source, with status and license, is in `docs/DATA_SOURCES.md`. Keep it current.
 - **Small real dataset in hand:** 50 games from Kaggle ("My Settlers of Catan Games", CC BY-NC-SA 4.0, credit Lumin), local in `data/raw/catanstats50/`. One player's games: always flag that.
@@ -84,13 +84,16 @@ catan-strategizer/
     STRATEGY_LIBRARY.md  # named strategies, opening checklist, evidence quality, hypotheses S1-S15
     TRADING.md           # human trading, AI research, Catanatron's trading, our trading model, T1-T14
     DATA_SOURCES.md      # every data source, its status and license
+    SIMULATION.md        # how games are simulated, and what bot games can't tell us
   reports/               # deep-research reports with full sources (committed)
   research_notes/        # raw research notes (local only, gitignored: they quote sources at length)
   src/catan/             # the project's own code, imported as `catan`
     board/               # hex grid, corners, edges, ports, production math
-    data/                # loading and processing the dataset (Phase 2)
-    analysis/            # Lab queries, archetype classification (Phase 3)
-    strategizer/         # draft simulation, recommendations, explanations (Phase 4)
+    sim/                 # Catanatron: board translator, game runner, special bots (Phase 2)
+    stats.py             # small statistics helpers (95% ranges, chi-square)
+    data/                # building the game tables (Phase 3)
+    analysis/            # Lab queries, archetype classification (Phase 4)
+    strategizer/         # draft simulation, recommendations, explanations (Phase 5)
   app/                   # Streamlit interface
   scripts/               # one-off analysis scripts that back a finding (rerunnable)
   tests/

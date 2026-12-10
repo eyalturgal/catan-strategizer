@@ -2,6 +2,32 @@
 
 Concepts that came up while building, in plain words. Newest session first.
 
+## 2026-12-08: The simulation engine, and the first controlled test
+
+**A controlled test beats a correlation.** Across 4,000 ordinary bot games, players with better starts won a bit more, but they also chose those starts, so we can't tell the start from the player. Gate 1 removes that: each board is played twice, the only difference being one player's opening, with the same seat and the same dice. The difference in wins (15.6 points) can only come from the opening. Same idea as a medical trial: same patients, one change.
+
+**Sharing the dice (common random numbers).** Our runner rolls its own dice from a seeded stream, so both versions of a board see exactly the same rolls. Dice luck then cancels out of the comparison, and fewer games give a clear answer. On 778 of 1,000 boards both versions ended the same way; the answer comes from the 222 where they differed.
+
+**"Most pips" is a rule, and rules break.** Forcing the opening with the most pips won only 20%, below the 25% an ordinary bot gets, because it gave up resource variety (3.7 of 5 resource types vs 4.7). More production of the wrong things lost to slightly less production of everything. Against these bots, anyway; that's a lead to check, not a law.
+
+**Testing a stated direction vs searching.** "Are the 4 seats unequal at all?" spreads its attention over every possible pattern, so it's a weak test for one specific pattern. Yesterday's games suggested one direction: earlier seats win more. Testing just that direction on fresh games is sharper (1.8% chance by luck, vs 13% for the general test). This only works because the direction was stated before looking at the new games. Picking the direction after seeing the data would be fooling ourselves.
+
+**Tests that catch the right mistakes.** When new tests pass on the first try, it's worth breaking the code on purpose to see them fail. For the translator, two deliberate bugs (wrong tile order, harbors shifted one spot) were both caught. A test that can't fail proves nothing.
+
+## 2026-12-07: Measuring the simulator's bots
+
+**Fair share, and testing one bot against three.** In a 4-player game, a bot exactly as good as its opponents wins 25% of the time. To measure a bot, seat it against three copies of another and see how far from 25% it lands, with a range. AlphaBeta against three F bots won 36.9% of 350 games (95% range 32% to 42%): clearly better, because the whole range sits above 25%.
+
+**Looking ahead costs time.** F looks one move ahead and scores the result with a formula. AlphaBeta looks two moves ahead and averages over every possible dice roll. That extra look-ahead made it stronger, and about 30 times slower: roughly 6 seconds of thinking per player per game against 0.2 seconds. Strength vs speed is a real trade-off: a slow bot means fewer games, and fewer games means wider uncertainty.
+
+**Tiny details decide behavior: ties.** F never accepts a trade, but nobody designed it that way. Accepting doesn't change its score until the trade completes, so "accept" and "reject" tie, and a tie goes to whichever option is listed first, which is "reject". Before trusting what a bot does, check how it breaks ties.
+
+**A seed isn't enough: hidden randomness.** We gave every game a seed, yet the same seed produced a different game on a second run. A second, hidden source of randomness: Python shuffles the order of some internal lists on every run (a security feature), and the bots break ties by that order. Fixing that order too makes every game replay exactly. The lesson: "reproducible" is something you test by running twice, not something you assume.
+
+**Perfect vs hidden information.** In real Catan you can't see other players' cards. Some bots partly can: AlphaBeta plans as if it counted every card perfectly. So the bots play a slightly easier game than humans do, and results get that label.
+
+**Correlation is a preview, not the test.** In 1,000 bot games, players who started with 22 to 24 pips won 31% vs 20% for 18 pips or fewer. That shows the bots respond to their start, but they also chose those starts themselves. The real test (Gate 1) assigns good or bad starts on purpose, so the start is the only difference.
+
 ## 2026-12-01: What the strategy and trading research taught
 
 **Opinion, model, or data?** Most Catan strategy advice is expert opinion, some is math models (which assume no robber and no trading), and very little is measured game outcomes. Knowing which kind a claim is tells you how much to trust it. The strategy library labels every claim this way.

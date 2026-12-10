@@ -2,7 +2,7 @@
 
 The rules the project relies on, each labeled by how much to trust it. Board setup details are in `BOARD_SETUP.md`; this file covers everything else, plus a summary of the board.
 
-**Last updated:** 2026-11-30.
+**Last updated:** 2026-12-07 (section 6: Catanatron checked against these rules).
 
 ## How much to trust each source
 
@@ -103,8 +103,23 @@ Bank card counts are hidden in all modes.
 **Tournaments** (Colonist blog, Colonist Championship rules): 4 players, 10 points, 7-card discard limit, Friendly Robber off.
 
 ## 5. Still to find out
-- Which dice Eyal plays with, and whether ranked 4-player uses random or balanced dice (the room's settings screen should show it)
+- ~~Which dice Eyal plays with~~ Answered 2026-12-09: Eyal plays with **random dice only**, so the simulations use random dice only
 - Whether the spiral starts at all 6 corners (more screenshots)
+
+## 6. Catanatron vs these rules (Evidence: its code, version 3.3.0, read 2026-12-07)
+
+**Matches:** 10 points to win, discard half (rounded down) when holding more than 7 on a 7, no friendly robber (it's a setting, off by default), robber starts on the desert, bank of 19 of each resource, 25 development cards (14 knights, 2 road building, 2 year of plenty, 2 monopoly, 5 victory points), one development card per turn and not one bought that turn, Longest Road from 5 roads, Largest Army from 3 knights, snake setup with starting resources from the second settlement, the official spiral's number order.
+
+**Differences:**
+
+| Rule | Official / Colonist | Catanatron | How much it matters |
+|---|---|---|---|
+| Where the number spiral starts | Random corner, random direction (Colonist, seen on 5 screenshots) | Always the same corner and direction | Number layouts relative to the fixed harbor spots differ from Colonist's. Fix: build boards with our own generator and pass them in (Phase 2 translator) |
+| Seating order | Set by the game | Shuffled at random every game | None, as long as we record it (our scripts do) |
+| Bank runs out of a resource | Nobody gets it, unless only one player is owed it: then they get what's left | Nobody gets it, ever | Small: the bank rarely runs short |
+| When you win | Only on your own turn | The moment anyone reaches 10, even on another player's turn | Small: points rarely change on someone else's turn (only Longest Road switching after a road is cut) |
+| Dice | Random, or balanced if Colonist's balanced dice are on (`RULES.md` section 2) | Random only | None: Eyal plays with random dice only (2026-12-09) |
+| Player trading | Allowed | Possible in the engine, but its bots never offer, F never accepts, the search bots crash on offers, and the engine asks the offerer about its own offer (`TRADING.md` 7a) | Large: default simulations are bank-and-harbor only |
 
 ## Sources
 - Official rules: https://www.catan.com/sites/default/files/2021-06/catan_base_rules_2020_200707.pdf
