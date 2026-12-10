@@ -13,7 +13,7 @@ Every simulated finding in `FINDINGS.md` comes from games played by bots, not pe
 - **Bots:** Catanatron's. The main bot is F (value function: scores each possible move with a formula, looking one move ahead); key results are rechecked with AlphaBeta (looks two moves ahead, averaging over dice rolls), which is clearly stronger but about 30 times slower (`FINDINGS.md`, 2026-12-07; `DECISIONS.md`, 2026-12-08).
 - **Dice:** our own fair dice, from a seeded stream (`src/catan/sim/runner.py`). Two versions of an experiment with the same seed see the same rolls. Random dice only, matching how Eyal plays (2026-12-09; Colonist's balanced dice are described in `RULES.md` section 2 but not used).
 - **Seats:** Catanatron shuffles the seating every game (from the seed); every row records the seat.
-- **Repeatable:** every game is fixed by its seed and replays exactly, move for move, as long as Python's hash seed is fixed too. Every simulation script fixes it itself (`ensure_hash_seed`).
+- **Repeatable:** every game is fixed by its seed and replays exactly, move for move, as long as Python's hash seed is fixed too. Every simulation script fixes it itself (`ensure_hash_seed`). Checked across computers on 2026-12-10: the same game (Colonist board 1, seed 7) came out identical on Eyal's Windows computer and in the Linux cloud session, so results from either can be combined.
 - **Saved games:** one row per player per game, Parquet files under `data/sim/` (never committed; rebuild them by rerunning the script with the same numbers).
 
 ## 2. What bot games can't tell us
