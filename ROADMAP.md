@@ -90,7 +90,7 @@ Strategy decided 2026-11-29: simulation-first with Catanatron, real games for ch
 - [x] Check the bots against reality: seat win rates, game length, dice, starting pips vs winning, compared with the 50 real games (2026-12-08): bot games run 30% longer (84 vs 64 rolls), dice fair, a good start helps bots less than it seemed to help people (`docs/FINDINGS.md`)
 - [x] First Lab question from simulation: win rate by seat (2026-12-08): 26.2 / 25.5 / 24.7 / 23.6% over 4,000 F games, a small tilt toward early seats; not yet rechecked with AlphaBeta (a tilt this small needs thousands of games)
 - [x] What bots can't tell us, written down: `docs/SIMULATION.md` (2026-12-08)
-- [x] **Eyal's hand check of the translator** (2026-12-10): `scripts/show_sim_game.py board1 7` against Colonist board 1 in the app: all 8 starting spots touch the same hexes in both
+- [x] **Eyal's hand check of the translator** (2026-12-10): `scripts/show_sim_game.py board1 7` against Colonist board 1 in the app: all 8 starting spots touch the same hexes in both. His table was also identical to the cloud run's, so games replay exactly on his Windows computer too
 - [x] ~~In the background: keep looking for human game data~~ Closed (Eyal, 2026-12-09): the 43,947-game dataset no longer exists. Real-game checks use the 50 Kaggle games, Catan Trainer's stats, Eyal's screenshots, and later his own games
 
 **Phase 2 done: 2026-12-10.**
