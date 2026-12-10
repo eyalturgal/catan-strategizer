@@ -1,5 +1,5 @@
 # Game data: never committed (too big, and not ours to republish)
-data/
+/data/
 
 # Raw research notes: kept locally (they quote many sources at length).
 # The finished reports in reports/ and the docs are committed instead.
