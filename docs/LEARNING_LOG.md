@@ -2,6 +2,10 @@
 
 Concepts that came up while building, in plain words. Newest session first.
 
+## 2026-12-10: Phase 2 done; a check by a different route
+
+**Checking by a different route.** The tests compared our board with Catanatron's using code. The hand check compared them a different way: the simulator's own description of each settlement against the app's tooltip, by eye. Two independent routes agreeing is stronger than the same route twice, because a mistake would have to fool both. It's the same reason Phase 1 ended with adding up pips by hand.
+
 ## 2026-12-08: The simulation engine, and the first controlled test
 
 **A controlled test beats a correlation.** Across 4,000 ordinary bot games, players with better starts won a bit more, but they also chose those starts, so we can't tell the start from the player. Gate 1 removes that: each board is played twice, the only difference being one player's opening, with the same seat and the same dice. The difference in wins (15.6 points) can only come from the opening. Same idea as a medical trial: same patients, one change.
