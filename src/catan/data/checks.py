@@ -5,8 +5,10 @@ A failure stops the build and names the game. Each problem starts with
 "<batch> game <seed>: " and the name of the check that found it:
 
 - players:   4 players per game, in seats 1 to 4
-- winner:    a finished game has exactly one winner, with 10+ points, and
-             nobody else has 10; an unfinished game has no winner
+- winner:    a finished game has exactly one winner, with 10+ points; an
+             unfinished game has no winner. Another player may also have 10:
+             Longest Road can switch on someone else's turn when a settlement
+             cuts a road (game 1001220 in F_0_4000 ends 10 to 10)
 - hand:      each player's card records add up to the hand they end with
 - negative:  nobody ever holds fewer than 0 of a card
 - bank:      the players never hold more than the bank's 19 of a resource
@@ -25,7 +27,6 @@ on a correct recording; "move" is the check that the cards follow the rules.
 import pandas as pd
 
 from catan.board.board import RESOURCES
-from catan.sim.recorder import DEV_CARDS
 
 KEY = ["batch", "game_seed"]
 PKEY = KEY + ["seat"]
@@ -77,15 +78,12 @@ def _winner(raw, s) -> list[str]:
         "finished": g["finished"].first().astype(bool),
         "winners": g["won"].sum(),
         "winner_points": p[p["won"]].groupby(KEY)["points"].min(),
-        "best_loser": p[~p["won"]].groupby(KEY)["points"].max(),
     }).reset_index()
     fin = per[per["finished"]]
     return (
         _problems(fin[fin["winners"] != 1], lambda r: f"winner: {r['winners']} winners in a finished game")
         + _problems(fin[(fin["winners"] == 1) & (fin["winner_points"] < 10)],
                     lambda r: f"winner: the winner has only {r['winner_points']} points")
-        + _problems(fin[fin["best_loser"].fillna(0) >= 10],
-                    lambda r: f"winner: a player who didn't win has {r['best_loser']} points")
         + _problems(per[~per["finished"] & (per["winners"] > 0)], lambda r: "winner: an unfinished game has a winner")
     )
 

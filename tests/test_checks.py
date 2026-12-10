@@ -116,3 +116,13 @@ def test_an_unfinished_game_is_not_a_problem(raw):
     raw2["turns"].loc[final, "points"] = raw2["turns"].loc[final, "points"].clip(upper=9)
     s2 = build_summaries(raw2)
     assert not any("winner:" in p for p in find_problems(raw2, s2))
+
+
+def test_a_loser_with_10_points_is_not_a_problem(raw, s):
+    # Longest Road can switch on someone else's turn (a settlement cuts a road), so a
+    # player can reach 10 without winning: game 1001220 in batch F_0_4000 ends 10 to 10
+    raw2, s2 = copies(raw, s)
+    p = s2["players"]
+    loser = p[(p["game_seed"] == first_game(raw)) & ~p["won"]].index[0]
+    p.loc[loser, "points"] = 10
+    assert not any("winner:" in problem for problem in find_problems(raw2, s2))
