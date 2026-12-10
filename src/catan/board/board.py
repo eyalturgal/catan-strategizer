@@ -73,3 +73,25 @@ class Board:
         """The harbor a settlement on this corner can use, or None."""
         spot = CORNER_HARBOR_SPOT.get(corner)
         return None if spot is None else self.harbors[spot]
+
+
+def board_to_text(board: Board) -> dict[str, str]:
+    """The board as three comma-separated texts, for saving in a table.
+
+    terrains and numbers are in hex order (an empty number on the desert),
+    harbors in spot order. board_from_text turns them back into the board.
+    """
+    return {
+        "terrains": ",".join(board.terrains),
+        "numbers": ",".join("" if n is None else str(n) for n in board.numbers),
+        "harbors": ",".join(board.harbors),
+    }
+
+
+def board_from_text(terrains: str, numbers: str, harbors: str) -> Board:
+    """The board saved by board_to_text (checked like any new Board)."""
+    return Board(
+        terrains=tuple(terrains.split(",")),
+        numbers=tuple(int(n) if n else None for n in numbers.split(",")),
+        harbors=tuple(harbors.split(",")),
+    )
