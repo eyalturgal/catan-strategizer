@@ -37,3 +37,24 @@ def s(raw):
     from catan.data.summaries import build_summaries
 
     return build_summaries(raw)
+
+
+@pytest.fixture(scope="session")
+def trade_records():
+    """(GameRecord, board, seed, board_id) for two games of 4 Traders on the example board."""
+    from catan.sim.trader import parse_bot
+
+    return [(record_game(EXAMPLE_BOARD, [parse_bot("T")] * 4, seed, "example", batch="test"),
+             EXAMPLE_BOARD, seed, "example") for seed in (1, 2)]
+
+
+@pytest.fixture(scope="session")
+def trade_raw(trade_records):
+    return to_frames([rec.tables for rec, *_ in trade_records])
+
+
+@pytest.fixture(scope="session")
+def trade_s(trade_raw):
+    from catan.data.summaries import build_summaries
+
+    return build_summaries(trade_raw)

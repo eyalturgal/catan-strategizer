@@ -165,6 +165,7 @@ def _move(raw, s) -> list[str]:
     moves = raw["moves"]
     movers = moves[KEY + ["move", "type", "phase", "seat", "victim_seat", "card", "give", "give_count", "get",
                           "die_1", "die_2"]].rename(columns={"seat": "mover", "card": "move_card"})
+    quiet = ["end_turn", "offer_trade", "accept_trade", "reject_trade", "cancel_trade"]
     cards = raw["cards"].merge(movers, on=KEY + ["move"], how="left")
     problems: list[pd.DataFrame] = []
 
@@ -175,8 +176,8 @@ def _move(raw, s) -> list[str]:
     resource = cards["card"].isin(RESOURCES)
     seven = cards["die_1"] + cards["die_2"] == 7
     flag(cards[cards["type"].isna()], "a card change with no move")
-    flag(cards[(cards["type"] == "end_turn") | ((cards["type"] == "roll") & seven)], "cards changed on a move that "
-                                                                                     "gives nothing")
+    flag(cards[cards["type"].isin(quiet) | ((cards["type"] == "roll") & seven)],
+         "cards changed on a move that gives nothing")
     flag(cards[(cards["type"] == "roll") & ~seven & ((cards["change"] <= 0) | ~resource)],
          "a roll took cards away or gave a non-resource")
     setup_settle = (cards["type"] == "build_settlement") & (cards["phase"] == "setup")
@@ -185,7 +186,7 @@ def _move(raw, s) -> list[str]:
 
     # Moves whose card changes are fully known: build the expected changes and compare
     exact = moves[moves["type"].isin(COSTS) | moves["type"].isin(["maritime_trade", "discard_resource",
-                                                                   "move_robber"])]
+                                                                   "move_robber", "confirm_trade"])]
     exact = exact[~((exact["type"] == "build_settlement") & (exact["phase"] == "setup"))]
     has_cards = exact.merge(raw["cards"][KEY + ["move"]].drop_duplicates(), on=KEY + ["move"], how="left",
                             indicator=True)["_merge"].eq("both").to_numpy()
@@ -215,6 +216,12 @@ def _move(raw, s) -> list[str]:
     expect(robbed, "seat", "card", 1)
     plenty = exact[exact["type"] == "play_year_of_plenty"].assign(card=lambda d: d["card"].str.split(","))
     expect(plenty.explode("card"), "seat", "card", 1)
+    # A player trade: the offerer gives trade_give and gets trade_get; the partner the other way round
+    deals = exact[exact["type"] == "confirm_trade"]
+    for column, offerer_sign in (("trade_give", -1), ("trade_get", 1)):
+        each = deals.assign(card=deals[column].str.split(",")).explode("card")
+        expect(each, "seat", "card", offerer_sign)
+        expect(each, "partner_seat", "card", -offerer_sign)
 
     exp = pd.concat(expected, ignore_index=True) if expected else pd.DataFrame(columns=KEY + ["move", "seat", "card",
                                                                                             "change"])

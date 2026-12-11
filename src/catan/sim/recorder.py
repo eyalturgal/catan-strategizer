@@ -7,7 +7,7 @@ that would have been played without it.
 
 Four tables, one row per:
 - games: game (the board as text, the bots, who won, versions, rules)
-- moves: move, in order ("roll", "build_city", "maritime_trade" ...)
+- moves: move, in order ("roll", "build_city", "maritime_trade", "confirm_trade" ...)
 - cards: change to one player's hand, with the move that caused it
 - turns: player at the end of each turn, plus a final row per player
 
@@ -70,6 +70,14 @@ def _name(card) -> str | None:
     return None if card is None else str(card).lower()
 
 
+TRADE_MOVES = ("offer_trade", "accept_trade", "reject_trade", "confirm_trade")
+
+
+def _trade_cards(counts) -> str:
+    """Catanatron's 5 counts (wood, brick, sheep, wheat, ore) as card names, e.g. "brick,brick"."""
+    return ",".join(r for r, n in zip(RESOURCES, counts) for _ in range(n))
+
+
 def _hand(state, seat: int) -> dict[str, int]:
     return {c: state.player_state[f"P{seat - 1}_{c.upper()}_IN_HAND"] for c in CARDS}
 
@@ -110,6 +118,7 @@ class Recorder:
             "seat": _seat(state, action.color), "type": kind,
             "corner": None, "road": None, "hex": None, "victim_seat": None, "card": None,
             "die_1": None, "die_2": None, "give": None, "give_count": None, "get": None,
+            "trade_give": None, "trade_get": None, "partner_seat": None,
         }
         if kind in ("build_settlement", "build_city"):
             row["corner"] = NODE_TO_CORNER[value]
@@ -132,6 +141,11 @@ class Recorder:
             # 5 slots: the cards given (unused slots empty: 4:1 fills 4, 3:1 fills 3, 2:1 fills 2), then the card got
             given = [r for r in value[:4] if r is not None]
             row["give"], row["give_count"], row["get"] = _name(given[0]), len(given), _name(value[4])
+        elif kind in TRADE_MOVES:
+            # Player trades: the first 10 numbers are the offerer's 5 counts given, then 5 asked
+            row["trade_give"], row["trade_get"] = _trade_cards(value[:5]), _trade_cards(value[5:10])
+            if kind == "confirm_trade":
+                row["partner_seat"] = _seat(state, value[10])
         return row
 
     def _turn_rows(self, state, final: bool) -> list[dict]:

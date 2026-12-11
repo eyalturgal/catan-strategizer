@@ -40,6 +40,7 @@ DTYPES: dict[str, dict[str, str]] = {
         **_ID, "move": "Int64", "turn": "Int64", "phase": "string", "seat": "Int64", "type": "string",
         "corner": "Int64", "road": "Int64", "hex": "Int64", "victim_seat": "Int64", "card": "string",
         "die_1": "Int64", "die_2": "Int64", "give": "string", "give_count": "Int64", "get": "string",
+        "trade_give": "string", "trade_get": "string", "partner_seat": "Int64",
     },
     "cards": {**_ID, "move": "Int64", "seat": "Int64", "card": "string", "change": "Int64"},
     "turns": {

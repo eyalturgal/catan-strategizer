@@ -179,6 +179,8 @@ def _card_sources(raw: dict[str, pd.DataFrame]) -> pd.DataFrame:
         by_resource(res[(res["type"] == "roll") & gain], "dice_"),
         by_resource(res[(res["type"] == "maritime_trade") & gain], "bank_got_"),
         by_resource(res[(res["type"] == "maritime_trade") & loss], "bank_gave_", sign=-1),
+        by_resource(res[(res["type"] == "confirm_trade") & gain], "player_got_"),
+        by_resource(res[(res["type"] == "confirm_trade") & loss], "player_gave_", sign=-1),
         total(res[robber & mine & gain], "stolen"),
         total(res[robber & ~mine & loss], "robbed", sign=-1),
         total(res[(res["type"] == "discard_resource") & loss], "discarded", sign=-1),
@@ -189,11 +191,17 @@ def _card_sources(raw: dict[str, pd.DataFrame]) -> pd.DataFrame:
 def _counts(raw: dict[str, pd.DataFrame]) -> pd.DataFrame:
     moves, cards = raw["moves"], raw["cards"]
     trades = moves[moves["type"] == "maritime_trade"]
+    deals = moves[moves["type"] == "confirm_trade"]
     # One DataFrame from all the counts at once, so a player who appears in only
     # some of them still keeps every count (missing ones become 0 when joined)
     return pd.DataFrame({
         **{col: moves[moves["type"] == kind].groupby(PKEY).size() for col, kind in COUNTED_MOVES.items()},
         **{f"trades_{n}to1": trades[trades["give_count"] == n].groupby(PKEY).size() for n in (4, 3, 2)},
+        "trades_offered": moves[moves["type"] == "offer_trade"].groupby(PKEY).size(),
+        "trades_made": pd.concat([
+            deals[KEY + ["seat"]],
+            deals[KEY + ["partner_seat"]].rename(columns={"partner_seat": "seat"}),
+        ]).groupby(PKEY).size(),
         "vp_cards": cards[cards["card"] == "victory_point"].groupby(PKEY)["change"].sum(),
     })
 
