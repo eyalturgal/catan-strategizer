@@ -74,11 +74,15 @@ def _make(bot: Bot, color: Color) -> Player:
     return REGISTRY.build(bot, color) if isinstance(bot, str) else bot(color)
 
 
-def run_game(board: Board, bots: Sequence[Bot], seed: int) -> Game:
+def run_game(board: Board, bots: Sequence[Bot], seed: int, recorder=None) -> Game:
     """Play one game to the end and return Catanatron's finished game.
 
     bots[i] plays color COLORS[i]; Catanatron decides the seating order (from
     the seed), and the rows record it.
+
+    recorder (optional, see recorder.py): told about every move right after
+    it happens. It only reads the game, so the game is the same with or
+    without it.
     """
     if len(bots) != 4:
         raise ValueError("a game needs exactly 4 bots")
@@ -102,10 +106,13 @@ def run_game(board: Board, bots: Sequence[Bot], seed: int) -> Game:
             action = player.decide(game, game.playable_actions)
             for watcher in watchers:
                 watcher.step(game, action)
+            setup = game.state.is_initial_build_phase
             if action.action_type == ActionType.ROLL:
                 game.execute(action, action_record=ActionRecord(action=action, result=next(dice)))
             else:
                 game.execute(action)
+            if recorder is not None:
+                recorder.after_move(game, setup)
         for observer in game.observers:
             observer.after(game)
     return game

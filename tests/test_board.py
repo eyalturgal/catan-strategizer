@@ -57,3 +57,11 @@ def test_wrong_harbors_are_refused():
         replace(EXAMPLE, harbors=two_wood)
     with pytest.raises(ValueError, match="Wrong harbors"):
         replace(EXAMPLE, harbors=EXAMPLE.harbors[:8])
+
+
+def test_board_text_round_trip():
+    # A board saved as text (in the game tables) comes back exactly the same.
+    from catan.board.board import board_from_text, board_to_text
+
+    for board in [EXAMPLE, *COLONIST_BOARDS.values()]:
+        assert board_from_text(**board_to_text(board)) == board

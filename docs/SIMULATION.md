@@ -2,7 +2,7 @@
 
 Every simulated finding in `FINDINGS.md` comes from games played by bots, not people. This page says how those games are played and where they stop being evidence about real play. Each simulated finding links here.
 
-**Last updated:** 2026-12-08.
+**Last updated:** 2026-12-10.
 
 ---
 
@@ -14,7 +14,7 @@ Every simulated finding in `FINDINGS.md` comes from games played by bots, not pe
 - **Dice:** our own fair dice, from a seeded stream (`src/catan/sim/runner.py`). Two versions of an experiment with the same seed see the same rolls. Random dice only, matching how Eyal plays (2026-12-09; Colonist's balanced dice are described in `RULES.md` section 2 but not used).
 - **Seats:** Catanatron shuffles the seating every game (from the seed); every row records the seat.
 - **Repeatable:** every game is fixed by its seed and replays exactly, move for move, as long as Python's hash seed is fixed too. Every simulation script fixes it itself (`ensure_hash_seed`). Checked across computers on 2026-12-10: the same game (Colonist board 1, seed 7) came out identical on Eyal's Windows computer and in the Linux cloud session, so results from either can be combined.
-- **Saved games:** one row per player per game, Parquet files under `data/sim/` (never committed; rebuild them by rerunning the script with the same numbers).
+- **Saved games** (from 2026-12-10): every move, card change and turn of every game, under `data/raw/sim/<batch>/`, with summary tables (players, boards, games) under `data/processed/<batch>/`. Never committed; rebuild them by rerunning the script with the same numbers. Tables and columns: `DATA_SCHEMA.md`. (Phase 2 saved one row per player per game under `data/sim/`; those files are gone, and the same games were replayed into the new tables.)
 
 ## 2. What bot games can't tell us
 
@@ -36,6 +36,7 @@ Every simulated finding in `FINDINGS.md` comes from games played by bots, not pe
 |---|---|
 | `scripts/bot_benchmark.py`, `scripts/bot_benchmark_summary.py` | Bot speed and strength (Catanatron's own boards) |
 | `scripts/bot_trade_test.py` | How Catanatron's bots answer trade offers |
-| `scripts/sim_batch.py` | A batch of games on Colonist-style boards |
+| `scripts/sim_batch.py` | Play a batch of games on Colonist-style boards, record every move, build and check the tables |
+| `scripts/build_tables.py` | Rebuild a batch's summary tables from its saved record, without replaying |
 | `scripts/sim_vs_real.py` | A batch compared with the 50 real games |
 | `scripts/gate1.py` | Gate 1: the same board played with a strong and a weak forced opening |
