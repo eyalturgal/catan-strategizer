@@ -150,7 +150,7 @@ Fixed-strategy bots (an "OWS bot", a "road bot") are still useful, but only for 
 
 ### 2026-12-10: Phase 2 closed; Phase 3 records every move
 **Decisions:**
-- **Phase 2 is closed** (Eyal). Its last item, Eyal's hand check of the translator, is optional: the code already checks the translator corner by corner on 1,006 boards (`tests/test_translate.py`).
+- **Phase 2 is closed** (Eyal): his hand check of the translator matched on all 8 starting spots, on top of the code's corner-by-corner check on 1,006 boards (`tests/test_translate.py`).
 - **Approach B for the game tables** (Eyal's choice): every simulated game is recorded move by move, with every change to every hand and a snapshot of each player at the end of every turn, and the summary tables are built from that record.
 - **Players are named by seat** (1 to 4, the placement order) in every table, not by color (Claude's call).
 - **Cards are tracked by reading every hand before and after each move** (Claude's call): exact, and the same for every source (dice, robber, harbors, Monopoly, discards).

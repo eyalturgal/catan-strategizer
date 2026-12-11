@@ -6,7 +6,7 @@ This file is the source of truth for where the project stands. Update it at the 
 
 ## Current status
 
-- **Current phase:** Phase 3 (Data layer) done (2026-12-10): every simulated game is recorded move by move into Parquet tables, with player, board and game summaries and checks. Phase 2's 4,000 games replayed into them with identical results. Phase 2 closed by Eyal the same day
+- **Current phase:** Phase 3 (Data layer) done (2026-12-10): every simulated game is recorded move by move into Parquet tables, with player, board and game summaries and checks. Phase 2's 4,000 games replayed into them with identical results. Phase 2 done the same day: Eyal's hand check of the translator matched
 - **Next action:** Phase 4: the trading layer and Gate 2 first, then the Lab. Eyal: keep saving board screenshots
 - **Research done (2026-12-01):** strategies and trading, 5 parts. Report: `reports/Catan strategies and trading.md`. Project docs: `docs/STRATEGY_LIBRARY.md`, `docs/TRADING.md`
 - **How the tool judges a board** (Eyal, 2026-11-30): adaptive simulation, not fixed rules. See `docs/DECISIONS.md`
@@ -29,7 +29,7 @@ This file is the source of truth for where the project stands. Update it at the 
 - [x] **Phase 1 complete:** Eyal's hand check matched the app (2026-11-30)
 - [x] Catanatron installed and its bots measured in 4-player games; trade and rule checks (2026-12-07)
 - [x] Translator and game runner; 4,000 bot games vs real games; seat question; Gate 1 passed with F (2026-12-08)
-- [x] **Phase 2 complete** (Eyal, 2026-12-10)
+- [x] **Phase 2 complete:** Eyal's hand check of the translator matched, all 8 spots (2026-12-10)
 - [x] Phase 3: game tables, every move recorded; Phase 2's games replayed with identical results (2026-12-10)
 
 ---
@@ -91,10 +91,10 @@ Strategy decided 2026-11-29: simulation-first with Catanatron, real games for ch
 - [x] Check the bots against reality: seat win rates, game length, dice, starting pips vs winning, compared with the 50 real games (2026-12-08): bot games run 30% longer (84 vs 64 rolls), dice fair, a good start helps bots less than it seemed to help people (`docs/FINDINGS.md`)
 - [x] First Lab question from simulation: win rate by seat (2026-12-08): 26.2 / 25.5 / 24.7 / 23.6% over 4,000 F games, a small tilt toward early seats; not yet rechecked with AlphaBeta (a tilt this small needs thousands of games)
 - [x] What bots can't tell us, written down: `docs/SIMULATION.md` (2026-12-08)
-- [x] ~~Eyal's hand check of the translator~~ Optional (Eyal closed Phase 2 on 2026-12-10): the code already checks the translator corner by corner on 1,006 boards. To do it anyway: run `scripts/show_sim_game.py board1 7`, open Colonist board 1 in the app with "Show spot numbers" ticked, and check that each listed spot touches the hexes the script names
+- [x] **Eyal's hand check of the translator** (2026-12-10): `scripts/show_sim_game.py board1 7` against Colonist board 1 in the app: all 8 starting spots touch the same hexes in both. His table was also identical to the cloud run's, so games replay exactly on his Windows computer too
+- [x] ~~In the background: keep looking for human game data~~ Closed (Eyal, 2026-12-09): the 43,947-game dataset no longer exists. Real-game checks use the 50 Kaggle games, Catan Trainer's stats, Eyal's screenshots, and later his own games
 
 **Phase 2 done: 2026-12-10.**
-- [x] ~~In the background: keep looking for human game data~~ Closed (Eyal, 2026-12-09): the 43,947-game dataset no longer exists. Real-game checks use the 50 Kaggle games, Catan Trainer's stats, Eyal's screenshots, and later his own games
 
 **Done when:** we can simulate thousands of games on any board, the translator is verified, what bots can't tell us is written down, and the seat question is answered from simulation.
 
