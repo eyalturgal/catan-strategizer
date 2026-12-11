@@ -15,12 +15,17 @@ A trade is judged on the current position, without looking ahead:
 Hands here use Catanatron's resource names ("WOOD" ...).
 """
 
+import random
+import re
+from collections.abc import Callable
 from dataclasses import dataclass, fields
 
-from catanatron.players.value import DEFAULT_WEIGHTS, base_fn
-from catanatron.state_functions import get_visible_victory_points
+from catanatron import Action, ActionType, Color
+from catanatron.models.enums import ActionPrompt
+from catanatron.players.value import DEFAULT_WEIGHTS, ValueFunctionPlayer, base_fn
+from catanatron.state_functions import get_visible_victory_points, player_has_rolled
 
-from catan.sim.tracker import CT_RESOURCES
+from catan.sim.tracker import CT_RESOURCES, CardTracker
 
 SWING_UNITS = 25.0  # F-score units; a good 1-for-1 trade scores about 10 to 12.5
 
@@ -154,8 +159,11 @@ def leader_of(game, me, partner):
 
 
 def trade_value(game, me, partner, my_gives: dict[str, int], my_gets: dict[str, int],
-                partner_hand: dict[str, int], dials: Dials) -> float:
-    """How good a trade is for me: my gain, minus the weighted partner's gain, plus any swing bonus."""
+                partner_hand: dict[str, int], dials: Dials, my_hand: dict[str, int] | None = None) -> float:
+    """How good a trade is for me: my gain, minus the weighted partner's gain, plus any swing bonus.
+
+    `my_hand` is for judging from someone else's side: their hand as I estimate it.
+    """
     vp = lambda c: get_visible_victory_points(game.state, c)  # noqa: E731
     leader = leader_of(game, me, partner)
     w = weight(vp(me), vp(partner), vp(leader), dials)
@@ -167,7 +175,7 @@ def trade_value(game, me, partner, my_gives: dict[str, int], my_gets: dict[str, 
         after = after_trade(partner_hand, my_gets, my_gives)
         if swing(game, partner, leader, partner_hand, after):
             bonus = dials.team_up * SWING_UNITS
-    return gain(game, me, my_gives, my_gets) - w * theirs + bonus
+    return gain(game, me, my_gives, my_gets, hand=my_hand) - w * theirs + bonus
 
 
 def acceptance_chance(dials: Dials, hand_before: dict[str, int], hand_after: dict[str, int]) -> float:
@@ -176,3 +184,198 @@ def acceptance_chance(dials: Dials, hand_before: dict[str, int], hand_after: dic
     if dials.table == "open":
         return 1.0
     return HUMAN_PLAN_FITTING if cards_short(hand_after) < cards_short(hand_before) else HUMAN_PLAN_BREAKING
+
+
+# --- The bot -------------------------------------------------------------------------
+
+def _counts(gives: dict[str, int], gets: dict[str, int]) -> tuple[int, ...]:
+    """An offer as Catanatron's 10 counts: 5 given, then 5 asked."""
+    return tuple(gives.get(r, 0) for r in CT_RESOURCES) + tuple(gets.get(r, 0) for r in CT_RESOURCES)
+
+
+def _split(counts) -> tuple[dict[str, int], dict[str, int]]:
+    """Catanatron's 10 counts back into (given, asked) by the offerer."""
+    gives = {r: n for r, n in zip(CT_RESOURCES, counts[:5]) if n}
+    gets = {r: n for r, n in zip(CT_RESOURCES, counts[5:10]) if n}
+    return gives, gets
+
+
+class Trader(ValueFunctionPlayer):
+    """F, plus trading with judgment. Every non-trade move is F's own choice."""
+
+    def __init__(self, color: Color, dials: Dials = Dials()):
+        super().__init__(color)
+        self.dials = dials
+        self.tracker = CardTracker(color)
+        self._rng: random.Random | None = None
+        self._turn = None
+        self._offers_made = 0
+        self._tried: set[tuple[int, ...]] = set()
+        self._nothing_at = None  # (turn, my hand) when no good offer was found
+
+    def after_move(self, game, setup) -> None:
+        self.tracker.update(game)
+
+    def _random(self, game) -> random.Random:
+        if self._rng is None:
+            self._rng = random.Random(f"trader:{game.seed}:{self.color.value}")
+        return self._rng
+
+    def _chance(self, game, p: float) -> bool:
+        """True with chance p, from the Trader's own stream (no draw when p is 0 or 1)."""
+        return p >= 1 or (p > 0 and self._random(game).random() < p)
+
+    def decide(self, game, playable_actions):
+        state = game.state
+        if state.current_prompt == ActionPrompt.DECIDE_TRADE:
+            return self._answer(game, playable_actions)
+        if state.current_prompt == ActionPrompt.DECIDE_ACCEPTEES:
+            return self._choose(game, playable_actions)
+        if (state.current_prompt == ActionPrompt.PLAY_TURN and state.current_color() == self.color
+                and player_has_rolled(state, self.color)):
+            offer = self._offer(game)
+            if offer is not None:
+                return offer
+        return super().decide(game, playable_actions)
+
+    # Answering an offer
+    def _answer(self, game, playable_actions):
+        state = game.state
+        reject = next(a for a in playable_actions if a.action_type == ActionType.REJECT_TRADE)
+        accept = next((a for a in playable_actions if a.action_type == ActionType.ACCEPT_TRADE), None)
+        offerer = state.colors[state.current_trade[10]]
+        if offerer == self.color or accept is None:
+            return reject  # my own offer (engine bug, TRADING.md 7a), or I can't pay
+        their_gives, their_gets = _split(state.current_trade)
+        mine = hand_of(game, self.color)
+        value = trade_value(game, self.color, offerer, their_gets, their_gives, self.tracker.estimate(offerer),
+                            self.dials)
+        chance = acceptance_chance(self.dials, mine, after_trade(mine, their_gets, their_gives))
+        if value > self.dials.min_value and self._chance(game, chance):
+            return accept
+        return reject
+
+    # Choosing among those who accepted my offer
+    def _choose(self, game, playable_actions):
+        confirms = [a for a in playable_actions if a.action_type == ActionType.CONFIRM_TRADE]
+        cancel = next(a for a in playable_actions if a.action_type == ActionType.CANCEL_TRADE)
+        best, best_key = None, None
+        for action in confirms:
+            partner = action.value[10]
+            gives, gets = _split(action.value)
+            value = trade_value(game, self.color, partner, gives, gets, self.tracker.estimate(partner), self.dials)
+            key = (value, -get_visible_victory_points(game.state, partner))
+            if best_key is None or key > best_key:
+                best, best_key = action, key
+        if best is not None and best_key[0] > self.dials.min_value:
+            return best
+        return cancel
+
+    # Making an offer
+    def _acceptors(self, game, gives: dict[str, int], gets: dict[str, int]) -> list:
+        """Opponents who, by my estimate, hold what I ask and would judge the trade worth taking."""
+        mine = hand_of(game, self.color)
+        found = []
+        for other in game.state.colors:
+            if other == self.color:
+                continue
+            theirs = self.tracker.estimate(other)
+            if any(theirs.get(r, 0) < n for r, n in gets.items()):
+                continue
+            if trade_value(game, other, self.color, gets, gives, mine, self.dials, my_hand=theirs) > self.dials.min_value:
+                found.append(other)
+        return found
+
+    def _best_value(self, game, gives, gets, acceptors) -> float:
+        return max(trade_value(game, self.color, o, gives, gets, self.tracker.estimate(o), self.dials)
+                   for o in acceptors)
+
+    def _offer(self, game):
+        state, d = game.state, self.dials
+        if state.num_turns != self._turn:
+            self._turn, self._offers_made, self._tried = state.num_turns, 0, set()
+        if self._offers_made >= d.max_offers:
+            return None
+        mine = hand_of(game, self.color)
+        look = (state.num_turns, tuple(mine.values()))
+        if look == self._nothing_at:
+            return None
+
+        options = []  # (value, gives, gets)
+        unmet = []    # 1-for-1 swaps worth making that nobody would take
+        others = [c for c in state.colors if c != self.color]
+        for give in CT_RESOURCES:
+            if mine[give] < 1:
+                continue
+            for get in CT_RESOURCES:
+                if get == give or _counts({give: 1}, {get: 1}) in self._tried:
+                    continue
+                gives, gets = {give: 1}, {get: 1}
+                if gain(game, self.color, gives, gets) <= d.min_value:
+                    continue
+                acceptors = self._acceptors(game, gives, gets)
+                if not acceptors:
+                    unmet.append((give, get))
+                    continue
+                # Push: what I give is scarce at the table, so ask 2
+                lacking = sum(self.tracker.estimate(o).get(give, 0) == 0 for o in others)
+                if lacking >= 2 and self._chance(game, d.push):
+                    two = {get: 2}
+                    if _counts(gives, two) not in self._tried:
+                        pushed = self._acceptors(game, gives, two)
+                        if pushed:
+                            gets, acceptors = two, pushed
+                options.append((self._best_value(game, gives, gets, acceptors), gives, gets))
+
+        if not options:
+            # Desperation: give 2 for 1 when that completes a build right now
+            for give, get in unmet:
+                after = after_trade(mine, {give: 1}, {get: 1})
+                if mine[give] < 2 or not (cards_short(after) == 0 < cards_short(mine)):
+                    continue
+                gives, gets = {give: 2}, {get: 1}
+                if _counts(gives, gets) in self._tried or not self._chance(game, d.desperation):
+                    continue
+                acceptors = self._acceptors(game, gives, gets)
+                if acceptors:
+                    options.append((self._best_value(game, gives, gets, acceptors), gives, gets))
+
+        options = [o for o in options if o[0] > d.min_value]
+        if not options:
+            self._nothing_at = look
+            return None
+        _, gives, gets = max(options, key=lambda o: o[0])
+        counts = _counts(gives, gets)
+        self._tried.add(counts)
+        self._offers_made += 1
+        return Action(self.color, ActionType.OFFER_TRADE, counts)
+
+
+def trader_bot(dials: Dials) -> Callable[[Color], Trader]:
+    """A bot factory for the runner: a Trader with these dials, named after them."""
+
+    def make(color: Color) -> Trader:
+        return Trader(color, dials)
+
+    make.name = dials.name()
+    return make
+
+
+_SPEC = re.compile(r"T\((.*)\)")
+
+
+def parse_bot(spec: str):
+    """A bot from its spec: "T" or "T(caution=0.5,...)" make a Trader; anything else ("F", "AB") is a Catanatron code."""
+    if spec == "T":
+        return trader_bot(Dials())
+    match = _SPEC.fullmatch(spec)
+    if not match:
+        return spec
+    names = {f.name for f in fields(Dials)}
+    settings = {}
+    for part in filter(None, match.group(1).split(",")):
+        key, _, value = part.partition("=")
+        if key not in names:
+            raise ValueError(f"unknown trading dial {key!r}; dials: {sorted(names)}")
+        settings[key] = value if key == "table" else float(value)
+    return trader_bot(Dials(**settings))
