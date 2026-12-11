@@ -10,7 +10,11 @@ the guess: if a player spends a brick they were only 40% likely to have, the
 other 60% is taken from their other cards.
 
 Counts are kept as expected numbers of cards (floats) that always add up to
-the player's real hand size, which is public. Resource names are Catanatron's
+the player's real hand size, which is public. "Certain" is tracked on its own:
+a player becomes unsure when a steal they took part in (and this tracker
+didn't see) could have been more than one kind of card, and certain again
+only when their hand is empty. Whole numbers alone don't mean certain: two
+half-wood, half-brick steals add up to "1 wood, 1 brick" even when both were wood. Resource names are Catanatron's
 ("WOOD" ...), because the tracker works on Catanatron's game state.
 """
 
@@ -32,12 +36,14 @@ class CardTracker:
         self.me = me
         self._seen: dict | None = None  # the last real hands (only used through the public filter)
         self._expected: dict = {}
+        self._unsure: dict = {}
 
     def update(self, game) -> None:
         state = game.state
         if self._seen is None:
             self._seen = {c: dict.fromkeys(CT_RESOURCES, 0) for c in state.colors}
             self._expected = {c: dict.fromkeys(CT_RESOURCES, 0.0) for c in state.colors}
+            self._unsure = dict.fromkeys(state.colors, False)
         now = {c: _hand(state, c) for c in state.colors}
 
         record = state.action_records[-1]
@@ -55,6 +61,9 @@ class CardTracker:
         if hidden:
             thief, victim = hidden
             spread = self._shares(victim)
+            several = sum(v > _EPS for v in spread.values()) > 1
+            self._unsure[thief] = self._unsure[thief] or self._unsure[victim] or several
+            self._unsure[victim] = self._unsure[victim] or several
             for r in CT_RESOURCES:
                 self._expected[victim][r] -= spread[r]
                 self._expected[thief][r] += spread[r]
@@ -63,6 +72,8 @@ class CardTracker:
         self._expected[self.me] = {r: float(n) for r, n in now[self.me].items()}
         for color in state.colors:
             self._settle(color)
+            if sum(now[color].values()) == 0:
+                self._unsure[color] = False  # an empty hand is known
 
     def _shares(self, color) -> dict[str, float]:
         """One card spread over what this player is expected to hold."""
@@ -91,7 +102,8 @@ class CardTracker:
         return dict(self._expected.get(color, dict.fromkeys(CT_RESOURCES, 0.0)))
 
     def is_exact(self, color) -> bool:
-        return all(abs(v - round(v)) < _EPS for v in self.expected(color).values())
+        """True when this player's hand is known for certain."""
+        return not self._unsure.get(color, False)
 
     def estimate(self, color) -> dict[str, int]:
         """Whole cards: the expected counts rounded so they still add up to the hand size."""

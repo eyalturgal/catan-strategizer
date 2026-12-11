@@ -84,3 +84,50 @@ def test_a_hidden_steal_stays_hidden(games):
         assert sum(gained.values()) == pytest.approx(1)  # the thief gained exactly one card
         assert gained[stolen] < 0.999  # ... but the watcher doesn't know which
         assert not thief_exact
+
+
+class _State:
+    """Just enough of Catanatron's game state for the tracker."""
+
+    def __init__(self, colors):
+        self.colors = colors
+        self.color_to_index = {c: i for i, c in enumerate(colors)}
+        self.player_state = {f"P{i}_{r}_IN_HAND": 0 for i in range(4) for r in CT_RESOURCES}
+        self.action_records = []
+
+
+class _Game:
+    def __init__(self, colors):
+        self.state = _State(colors)
+
+    def move(self, record, **hands):
+        """Apply one move: the record, then the new hands {color name: {resource: count}}."""
+        self.state.action_records.append(record)
+        for name, hand in hands.items():
+            i = next(i for i, c in enumerate(self.state.colors) if c.name == name)
+            for r in CT_RESOURCES:
+                self.state.player_state[f"P{i}_{r}_IN_HAND"] = hand.get(r, 0)
+
+
+def test_two_half_cards_do_not_make_a_known_card():
+    # C steals a card from B, then one from D, each holding 1 wood and 1 brick. Both steals were wood,
+    # so C holds 2 wood; watching from A, each steal is half wood, half brick: C looks like 1 wood and
+    # 1 brick, whole numbers that are wrong. The tracker must not call that certain.
+    from catanatron import Action, Color
+    from catanatron.models.enums import ActionRecord
+
+    A, B, C, D = Color.RED, Color.BLUE, Color.ORANGE, Color.WHITE
+    game = _Game((A, B, C, D))
+    tracker = CardTracker(A)
+    roll = lambda c: ActionRecord(action=Action(c, ActionType.ROLL, None), result=(2, 3))  # noqa: E731
+    steal = lambda thief, victim: ActionRecord(  # noqa: E731
+        action=Action(thief, ActionType.MOVE_ROBBER, ((0, 0, 0), victim)), result="WOOD")
+    game.move(roll(A), BLUE={"WOOD": 1, "BRICK": 1}, WHITE={"WOOD": 1, "BRICK": 1})
+    tracker.update(game)
+    game.move(steal(C, B), BLUE={"BRICK": 1}, ORANGE={"WOOD": 1})
+    tracker.update(game)
+    game.move(steal(C, D), WHITE={"BRICK": 1}, ORANGE={"WOOD": 2})
+    tracker.update(game)
+    assert tracker.expected(C) == pytest.approx({"WOOD": 1, "BRICK": 1, "SHEEP": 0, "WHEAT": 0, "ORE": 0})
+    assert not tracker.is_exact(C)
+    assert not tracker.is_exact(B) and not tracker.is_exact(D)
