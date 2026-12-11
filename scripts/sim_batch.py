@@ -6,7 +6,9 @@ project folder, for example:
     .venv\\Scripts\\python scripts/sim_batch.py F_0_4000 0 4000 F F F F
 
 Arguments: the batch name (letters, digits, _ and -), the first game number,
-the number of games, then 4 bot codes (see scripts/bot_benchmark.py).
+the number of games, then 4 bots: Catanatron codes (F, AB ...; see
+scripts/bot_benchmark.py) or Traders: T, or T(caution=0.5,table=human,...)
+with any of the dials in src/catan/sim/trader.py (quote it in PowerShell).
 Options: --workers N (default: all CPU cores), --part-size N (games per saved
 part, default 250), --overwrite (replace an existing batch of that name),
 --root PATH (another data folder; used by the tests).
@@ -35,12 +37,14 @@ from catan.data.build import build_batch
 from catan.data.store import save_part, start_batch, to_frames
 from catan.sim.recorder import record_game
 from catan.sim.runner import ensure_hash_seed
+from catan.sim.trader import parse_bot
 
 GAME_SEED_OFFSET = 1_000_000
 
 
 def one_game(task):
-    n, bots, batch = task
+    n, specs, batch = task
+    bots = [parse_bot(spec) for spec in specs]  # specs travel as text; bots are built here
     return record_game(generate_board(n), bots, GAME_SEED_OFFSET + n, f"gen:{n}", batch).tables
 
 

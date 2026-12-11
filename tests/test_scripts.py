@@ -31,3 +31,16 @@ def test_sim_batch_then_build_tables(tmp_path):
     rebuilt = run("scripts/build_tables.py", "t", "--root", str(tmp_path))
     assert rebuilt.returncode == 0, rebuilt.stderr
     assert load("t", "players", root=tmp_path).equals(players)
+
+
+def test_sim_batch_with_traders(tmp_path):
+    from catan.sim.trader import Dials
+
+    r = run("scripts/sim_batch.py", "tt", "0", "4", "F", "T", "T(max_offers=1)", "T",
+            "--workers", "2", "--root", str(tmp_path))
+    assert r.returncode == 0, r.stderr
+    bots = set(load("tt", "players", root=tmp_path)["bot"])
+    assert bots == {"F", Dials().name(), Dials(max_offers=1).name()}
+    summary = run("scripts/gate2.py", "tt", "--root", str(tmp_path))
+    assert summary.returncode == 0, summary.stderr
+    assert "trades per game" in summary.stdout
