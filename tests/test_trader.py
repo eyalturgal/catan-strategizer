@@ -12,7 +12,9 @@ from catan.sim.trader import (
     Dials,
     acceptance_chance,
     cards_short,
+    closeness,
     gain,
+    position_score,
     swing,
     trade_value,
     weight,
@@ -127,7 +129,30 @@ def test_trade_value_is_the_sum_of_its_parts(mid_game):
 
 
 def test_acceptance_chance():
+    """Human-like table (design 5.3): 72% if F's "closer to a settlement or city" measure goes up, else 22%."""
     assert acceptance_chance(Dials(), {}, {}) == 1.0
     human = Dials(table="human")
+    # Closer to a city (second wheat)
     assert acceptance_chance(human, {"ORE": 3, "WHEAT": 1}, {"ORE": 3, "WHEAT": 2}) == 0.72
-    assert acceptance_chance(human, {"ORE": 3, "WHEAT": 2}, {"ORE": 2, "WHEAT": 2, "WOOD": 1}) == 0.22
+    # Already able to build a road, and the trade completes a settlement: still closer, so 72%
+    assert acceptance_chance(human, {"WOOD": 1, "BRICK": 1, "SHEEP": 1, "ORE": 1},
+                             {"WOOD": 1, "BRICK": 1, "SHEEP": 1, "WHEAT": 1}) == 0.72
+    # Further from both (a city's wheat for a fourth ore)
+    assert acceptance_chance(human, {"ORE": 3, "WHEAT": 2}, {"ORE": 4, "WHEAT": 1}) == 0.22
+    # No change (a spare wood for a second brick)
+    assert acceptance_chance(human, {"WOOD": 2, "BRICK": 1}, {"WOOD": 1, "BRICK": 2}) == 0.22
+
+
+def test_closeness_is_fs_own_measure(mid_game):
+    """Between two hands of the same size, F's score moves by exactly 100 x the change in closeness."""
+    game, me = mid_game
+    pairs = [({"ORE": 4, "WHEAT": 1}, {"ORE": 3, "WHEAT": 2}),
+             ({"WOOD": 1, "BRICK": 1, "SHEEP": 1, "ORE": 1}, {"WOOD": 1, "BRICK": 1, "SHEEP": 1, "WHEAT": 1}),
+             ({"WOOD": 2, "BRICK": 1}, {"WOOD": 1, "BRICK": 2}),
+             ({"SHEEP": 3}, {"WHEAT": 1, "ORE": 2})]
+    for a, b in pairs:
+        set_hand(game, me, a)
+        before = position_score(game, me)
+        set_hand(game, me, b)
+        after = position_score(game, me)
+        assert after - before == pytest.approx(100 * (closeness(b) - closeness(a)))

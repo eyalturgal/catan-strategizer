@@ -113,3 +113,17 @@ def test_two_different_boards_with_one_name_are_refused(tmp_path):
     save_summaries("b", {"boards": pd.DataFrame({"board_id": ["mine"], "terrains": ["y"]})}, root=tmp_path)
     with pytest.raises(ValueError, match="mine"):
         load(["a", "b"], "boards", root=tmp_path)
+
+
+def test_a_batch_recorded_before_player_trades_still_builds(raw, tmp_path):
+    """Batches saved before Phase 4 have no trade columns in their moves; rebuilding them must still work."""
+    from catan.data.build import build_batch
+
+    old = {table: df.copy() for table, df in raw.items()}
+    old["moves"] = old["moves"].drop(columns=["trade_give", "trade_get", "partner_seat"])
+    start_batch("old", root=tmp_path)
+    save_part("old", 0, old, root=tmp_path)
+    summaries = build_batch("old", root=tmp_path)
+    assert (summaries["players"]["trades_made"].fillna(0) == 0).all()
+    moves = load_raw("old", root=tmp_path)["moves"]
+    assert moves["partner_seat"].isna().all() and str(moves["partner_seat"].dtype) == "Int64"

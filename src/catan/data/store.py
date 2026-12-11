@@ -114,7 +114,10 @@ def _read_parts(batch: str, table: str, root: Path | None) -> pd.DataFrame:
     parts = sorted((raw_dir(batch, root) / table).glob("part-*.parquet"))
     if not parts:
         raise _not_found(batch, table, root)
-    return pd.concat([pd.read_parquet(p) for p in parts], ignore_index=True)
+    df = pd.concat([pd.read_parquet(p) for p in parts], ignore_index=True)
+    # Batches saved before a column existed (e.g. the trade columns, Phase 4) get it as empty
+    missing = {c: t for c, t in DTYPES[table].items() if c not in df.columns}
+    return df.assign(**{c: pd.Series(pd.NA, index=df.index, dtype=t) for c, t in missing.items()})
 
 
 def _load_one(batch: str, table: str, root: Path | None) -> pd.DataFrame:

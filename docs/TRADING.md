@@ -128,12 +128,12 @@ Design: `docs/superpowers/specs/2026-12-11-phase4-trading-design.md` (approved b
 - **Judging a trade:** value = my gain − w × their gain + swing bonus.
   - **Gains** are F's score of the position after the trade minus before, tried on a copy of the game. The partner's gain is judged from my *estimate* of their hand, never their real one.
   - **The weight w** = caution × max(0, partner's points − my points + 3) / 5, minus team_up × max(0, leader's points − partner's points − 1) / 5. The leader is the third player with the most visible points. A partner 3 or more points behind me doesn't count against me; against a runaway leader, w can go below zero, so helping a trailing partner becomes a plus.
-  - **Swing bonus:** if the trade could let a trailing partner take Longest Road or Largest Army from the leader, it counts like the leader losing 2 points, times team_up.
-- **Answering an offer:** accept if the value is above min_value (on the human-like table, then only 72% of the time if it moves me toward a build, 22% otherwise). Always reject its own offers and offers it can't pay.
+  - **Swing bonus:** if the leader is at least 2 visible points ahead of the partner, and the trade could newly let the partner take Longest Road or Largest Army from the leader, the trade gets team_up x 25 extra in F's score units (about the value of one or two good trades). The design described it as "like the leader losing 2 points"; in F's units a point is worth vastly more, so the bonus as built is a nudge, not a 2-point swing.
+- **Answering an offer:** accept if the value is above min_value (on the human-like table, then only 72% of the time if it brings me closer to a settlement or a city by F's own measure, 22% otherwise). Always reject its own offers and offers it can't pay.
 - **Making offers** (own turn, after rolling, up to max_offers per turn, never repeating one within a turn): give 1 card of a resource I hold for 1 I'm short of. An offer is only made if some opponent probably holds the card (by the tracker) and would probably say yes by their own judgment. **Push:** when two or more opponents lack what I give, ask for 2 instead of 1, with chance `push`, if someone would still accept. **Desperation:** when no 1-for-1 would be accepted, give 2 for 1, with chance `desperation`, if that completes a build right now. Of the offers left, the one with the highest value for me is made.
 - **Choosing a partner:** the acceptor for whom the trade's value is highest; on a tie, the one with fewer visible points.
-- **Card tracker:** sees everything Colonist shows. A steal between two others is spread by the victim's known cards, and both players are marked unsure. Right 100% of the time when it says it's certain (`FINDINGS.md`).
-- **Randomness:** the Trader's coin flips come from its own stream, seeded by the game and seat, so games still replay exactly.
+- **Card tracker:** sees everything Colonist shows. A steal between two others is spread by the victim's known cards; when the stolen card could have been more than one type, both players are marked unsure. Right 100% of the time when it says it's certain (`FINDINGS.md`).
+- **Randomness:** the Trader's coin flips come from its own stream, seeded by the game and the player's color, so games still replay exactly.
 
 **The dials and their values:**
 
@@ -142,10 +142,10 @@ Design: `docs/superpowers/specs/2026-12-11-phase4-trading-design.md` (approved b
 | caution | how much a leader's gain counts against mine | 1.0 | 2 is much worse (-9 points of win rate) |
 | push | how readily I ask 2 for 1 | 0.5 | 0 and 1 no clear difference |
 | desperation | how readily I give 2 for 1 to complete a build | 0.5 | 0 and 1 no clear difference |
-| min_value | how good a trade must be (in F's score units; a typical 1-for-1 gain is 2.5 to 12.5) | 2.0 | 5 is much worse (-8 points); 1 slightly better but not proven (+1.4, range -0.0 to +2.8) |
+| min_value | how good a trade must be (in F's score units; most 1-for-1 gains are 2.5 to 12.5, the largest seen 22.5) | 2.0 | 5 is much worse (-8 points); 1 slightly better but not proven (+1.4, range -0.0 to +2.8) |
 | max_offers | offers per turn | 2 | 1 and 3 no clear difference |
 | team_up | how much helping a trailer against the leader counts | 0.5 | 0 and 1 no clear difference |
-| table | open (accept whenever judgment says yes) or human (72% / 22%) | reported at both | a setting, not tuned |
+| table | open (accept whenever judgment says yes) or human (72% if the trade brings me closer to a settlement or city, else 22%) | reported at both | a setting, not tuned |
 
 **Known quirk of F's formula (from the tests):** F weighs progress toward a settlement heavily, so trading away a sheep to complete a city can score *lower* than keeping it. The Trader inherits F's sense of value, quirks included.
 

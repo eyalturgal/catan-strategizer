@@ -145,7 +145,7 @@ Every Lab result goes here: the question, the method, the answer, and the sample
 - **Found and fixed on the way:** at first "certain" was right only 99.6% of the time. Two half-card guesses (for example "1/2 brick" from each of two steals) can add up to a whole card that isn't really there. The tracker now remembers that a guess was made, instead of judging certainty from whole numbers (test `test_two_half_cards_do_not_make_a_known_card`)
 - **Sample size:** 50 games, 253,980 checks
 - **Caveats:** the games are between Traders, which trade a lot, so cards move often and in the open. Unseen steals spread doubt to the thief too (the thief's hand is now unsure as well). A human who counts cards can do this too, but most don't
-- **What it means for play:** from public information alone you can know another player's exact hand a quarter of the time, and be within about half a card the rest of the time. Only steals between other players hide anything. Counting cards is worth it: it tells you who holds what you need
+- **What it means for play:** from public information alone you can know another player's exact hand a quarter of the time, and be within about half a card the rest of the time. Only steals between other players hide anything. This measures how *accurate* counting can be, not how much it helps you win (not tested yet). The plausible use: knowing who holds what you need, so your offers go to the right player
 
 ### Quick Gate 2 with the starting dials (a first check that trading works)
 - **Date:** 2026-12-11
@@ -174,7 +174,7 @@ Every Lab result goes here: the question, the method, the answer, and the sample
   | caution 0, caution 0.5, push 1, desperation 0, max_offers 3, team_up 0 | 27.3% to 28.1% | -0.4 to +0.4 | all include zero |
 
   The starting dials in the same seat won 27.7% of those 1,000 games
-- **Held-out check:** final dials against starting dials on 2,000 fresh games: **exactly 0.0** (both won 23.7%). Expected: the final dials *are* the starting dials, and games replay exactly. It confirms that the comparison itself is fair: with no real difference it measures none
+- **Held-out check:** final dials against starting dials on 2,000 fresh games: **exactly 0.0** (both won 23.7%). Expected: the final dials *are* the starting dials, and games replay exactly. It only confirms that games replay exactly, so the same setting in the same seat gets the same result; it says nothing about whether the tuning overfitted, because nothing was kept
 - **Two things that look like findings but aren't:**
   - In round 1, push 0 and max_offers 1 had ranges entirely below zero. With 1,000 games both moved toward zero, and their ranges now include it. With 13 candidates per round, one or two short ranges missing zero by luck is expected. This is why the rule asks for the second, larger round
   - min_value 1 was slightly ahead in both rounds (+1.6, then +1.4), with its range just touching zero. Not kept: the rule was fixed in advance, and round 2 reused round 1's 500 games, so the two rounds aren't independent. A candidate for a separate test on fresh games
@@ -199,7 +199,7 @@ Every Lab result goes here: the question, the method, the answer, and the sample
 
   (Two numbers in a cell: the batch with F, then the batch with the accept-only bot.) Without player trading, games take 84.3 rolls; real games 64.3
 - **By seat** (never-trader, open table): 16.7%, 14.1%, 11.7%, 15.0% in seats 1 to 4, each about ±3.2 points: no clear seat pattern. The other batches look the same
-- **Compared with the research:** `TRADING.md` expected a never-trader to fall to about 12.7% to 16.2%. The open table lands inside that; the human-like table, where fewer trades happen, a bit above
+- **Compared with the research:** in the Edinburgh study behind `TRADING.md`, a never-trader won 12.7% and an accept-only bot 16.2%. Ours are each about 2 to 3 points higher at the open table (14.4% and 18.9%), and higher still at the human-like table, where fewer trades happen. Same pattern, somewhat smaller effect
 - **Sample size:** 2,000 games per batch, 8,000 in all
 - **Caveats:**
   - **The human-like table only just passes:** the never-trader's range ends at 19.9%, a hair under the 20% line. Trading matters less when people accept less often, which is expected, but the margin is thin

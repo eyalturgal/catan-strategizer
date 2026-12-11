@@ -113,3 +113,29 @@ def test_without_the_cards_a_trader_rejects():
     reject = Action(me, ActionType.REJECT_TRADE, trade)
     me_player = next(p for p in traders if p.color == me)
     assert me_player.decide(game, [reject]) == reject
+
+
+def desperate_offer(monkeypatch, hand):
+    """The offer a Trader makes when only a 2-for-1 would be accepted (gains and acceptors stubbed)."""
+    import catan.sim.trader as trader
+    from catan.sim.runner import _make
+
+    game = Game([_make("F", c) for c in COLORS], seed=1, catan_map=to_catanatron_map(EXAMPLE_BOARD),
+                vps_to_win=10, discard_limit=7, friendly_robber=False)
+    me = COLORS[0]
+    for r in ("WOOD", "BRICK", "SHEEP", "WHEAT", "ORE"):
+        game.state.player_state[f"P{game.state.color_to_index[me]}_{r}_IN_HAND"] = hand.get(r, 0)
+    bot = Trader(me, Dials(push=0.0, desperation=1.0))
+    monkeypatch.setattr(trader, "gain", lambda *a, **k: 10.0)
+    bot._acceptors = lambda game, gives, gets: [COLORS[1]] if sum(gives.values()) == 2 else []
+    bot._best_value = lambda *a: 10.0
+    return bot._offer(game)
+
+
+def test_a_desperate_2_for_1_must_complete_a_build(monkeypatch):
+    # SHEEP 1, ORE 2: 1 ore for a wheat would make a development card, but giving 2 ore leaves none
+    assert desperate_offer(monkeypatch, {"SHEEP": 1, "ORE": 2}) is None
+    # SHEEP 1, ORE 3: 2 ore for a wheat still leaves sheep, wheat and ore
+    offer = desperate_offer(monkeypatch, {"SHEEP": 1, "ORE": 3})
+    assert offer.action_type == ActionType.OFFER_TRADE
+    assert offer.value == (0, 0, 0, 0, 2, 0, 0, 0, 1, 0)

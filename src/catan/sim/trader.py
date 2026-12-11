@@ -44,7 +44,7 @@ TABLES = ("open", "human")
 
 @dataclass(frozen=True)
 class Dials:
-    """How a Trader trades. Five dials are tuned from game outcomes; `table` is a setting."""
+    """How a Trader trades. Six dials are tuned from game outcomes; `table` is a setting."""
 
     caution: float = 1.0       # how much a leader's gain counts against mine
     push: float = 0.5          # how readily I ask 2-for-1 when I hold what others lack
@@ -178,12 +178,22 @@ def trade_value(game, me, partner, my_gives: dict[str, int], my_gets: dict[str, 
     return gain(game, me, my_gives, my_gets, hand=my_hand) - w * theirs + bonus
 
 
+def closeness(hand: dict[str, int]) -> float:
+    """How close a hand is to a settlement and a city, the way F measures it (its "hand synergy",
+    in catanatron/players/value.py): 1 means both are complete, 0 means none of their cards held.
+    A city's distance is the missing wheat (of 2) and ore (of 3) over 5; a settlement's, the
+    missing wood, brick, sheep and wheat (1 each) over 4."""
+    city = (max(2 - hand.get("WHEAT", 0), 0) + max(3 - hand.get("ORE", 0), 0)) / 5
+    settlement = sum(max(1 - hand.get(r, 0), 0) for r in ("WOOD", "BRICK", "SHEEP", "WHEAT")) / 4
+    return (2 - city - settlement) / 2
+
+
 def acceptance_chance(dials: Dials, hand_before: dict[str, int], hand_after: dict[str, int]) -> float:
-    """The chance of accepting an offer my judgment approves: always on an open table;
-    on a human-like table, 72% if it moves me toward a build, else 22%."""
+    """The chance of accepting an offer my judgment approves: always on an open table; on a
+    human-like table, 72% if it brings me closer to a settlement or city (F's measure), else 22%."""
     if dials.table == "open":
         return 1.0
-    return HUMAN_PLAN_FITTING if cards_short(hand_after) < cards_short(hand_before) else HUMAN_PLAN_BREAKING
+    return HUMAN_PLAN_FITTING if closeness(hand_after) > closeness(hand_before) else HUMAN_PLAN_BREAKING
 
 
 # --- The bot -------------------------------------------------------------------------
@@ -330,7 +340,7 @@ class Trader(ValueFunctionPlayer):
         if not options:
             # Desperation: give 2 for 1 when that completes a build right now
             for give, get in unmet:
-                after = after_trade(mine, {give: 1}, {get: 1})
+                after = after_trade(mine, {give: 2}, {get: 1})
                 if mine[give] < 2 or not (cards_short(after) == 0 < cards_short(mine)):
                     continue
                 gives, gets = {give: 2}, {get: 1}

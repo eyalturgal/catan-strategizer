@@ -12,7 +12,7 @@ Concepts that came up while building, in plain words. Newest session first.
 
 **Tuning versus overfitting.** Trying many settings and keeping the best one is a trap: with 13 candidates, one of them will look good by luck. Round 1 showed this: two changes had ranges entirely below zero with 500 games, and both moved back toward zero with 1,000. Three defenses were set before running: a strict rule (keep a change only if its whole range is above zero), a second, bigger round, and a held-out check on games never used in tuning. The tuning kept nothing, and that's a real answer: the starting dials were already about as good as anything in the grid, except for two clearly bad settings.
 
-**A test that can only say zero.** The held-out check compared the final dials with the starting dials, but nothing changed, so it compared a setting with itself. Games replay exactly, so it came out at exactly 0.0. That's not a finding about Catan, but it shows the comparison is fair: with no real difference, it measures none.
+**A test that can only say zero.** The held-out check compared the final dials with the starting dials, but nothing changed, so it compared a setting with itself. Games replay exactly, so it came out at exactly 0.0. That's not a finding about Catan. It only shows that games replay exactly; it can't tell whether tuning overfitted, because nothing was kept. A check that can only give one answer tells you little.
 
 **Fixing the rules before seeing the data.** Gate 2's pass rule (the never-trader's whole range below 20%) and the tuning's keep rule were written into the design before any game ran. If you pick the rule after seeing the numbers, you can make almost anything pass.
 
