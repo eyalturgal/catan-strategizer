@@ -134,6 +134,80 @@ Every Lab result goes here: the question, the method, the answer, and the sample
 - **Caveats:** under the official rules (`RULES.md` section 6) the off-turn player would win at the start of their own next turn, unless the player whose turn it is reached 10 first. So the official winner differs only in some of these 15 games, and the true effect on any result is smaller than 0.4%
 - **What it means:** a known rule difference, now measured: too rare to matter for any result so far. Worth knowing as a Catan rule: cutting a road can hand Longest Road, and the win, to a third player
 
+### How well can a player track the other hands from public information? (Phase 4)
+- **Date:** 2026-12-11
+- **Data:** 50 games of 4 Traders (games 0 to 49, Colonist-style boards, starting dials). Each Trader tracks all three opponents after every move: 253,980 checks in all
+- **Method:** `scripts/tracker_accuracy.py 0 50`. The tracker (`src/catan/sim/tracker.py`) sees only what Colonist shows: dice payouts, builds, purchases, bank and player trades, discards, Monopoly, Year of Plenty, and hand sizes. The one hidden thing is a robber steal between two other players: the tracker sees a card move but not its type, and spreads it by the victim's known cards (a victim holding 2 brick and 1 ore gives "2/3 brick, 1/3 ore"). The script compares each estimate with the real hand, which only it can see. The tracker also says when it is **certain** (no unseen steal has left more than one possible card type)
+- **Answer:**
+  - The estimate was **exactly right 65.3%** of the time
+  - The tracker was certain on **24.1%** of checks, and **right on 100.0%** of those
+  - When not certain, it had on average **0.48 cards** in the wrong place
+- **Found and fixed on the way:** at first "certain" was right only 99.6% of the time. Two half-card guesses (for example "1/2 brick" from each of two steals) can add up to a whole card that isn't really there. The tracker now remembers that a guess was made, instead of judging certainty from whole numbers (test `test_two_half_cards_do_not_make_a_known_card`)
+- **Sample size:** 50 games, 253,980 checks
+- **Caveats:** the games are between Traders, which trade a lot, so cards move often and in the open. Unseen steals spread doubt to the thief too (the thief's hand is now unsure as well). A human who counts cards can do this too, but most don't
+- **What it means for play:** from public information alone you can know another player's exact hand a quarter of the time, and be within about half a card the rest of the time. Only steals between other players hide anything. Counting cards is worth it: it tells you who holds what you need
+
+### Quick Gate 2 with the starting dials (a first check that trading works)
+- **Date:** 2026-12-11
+- **Data:** games 310,000 to 310,999 (1,000 games each, fresh game numbers), open table, starting dials `T(caution=1.0,push=0.5,desperation=0.5,min_value=2.0,max_offers=2,team_up=0.5,table=open)`
+- **Method:** `scripts/sim_batch.py` for batches `G2pre_F` (F, T, T, T) and `G2pre_A` (`T(max_offers=0)`, T, T, T), then `scripts/gate2.py G2pre_F G2pre_A`. F never offers and rejects every offer but still uses the bank and harbors. `T(max_offers=0)` answers offers with the Trader's judgment but never makes one. Catanatron shuffles the seats every game. All table checks passed
+- **Answer:** **passed.** The never-trader F won **16.2%** (162 of 1,000, range 14.0% to 18.6%), entirely below 20%. The accept-only bot won **22.5%** (225 of 1,000, range 20.0% to 25.2%), between F and 25%. Games had **11.0 and 16.0 player trades** each; 16.7% and 31.8% of answers to offers were "accept". Games took **77.6 and 74.2 rolls**, down from 84.3 without player trading (real games: 64.3)
+- **Sample size:** 1,000 games per batch
+- **Caveats:** bots, not people. A first check only: the official Gate 2 used 2,000 other games (below) and found the never-trader at 14.4% and the accept-only bot at 18.9%
+- **What it means:** the trading layer works the way trading works at a real table: refusing to trade costs a lot, about 9 points of win rate (from a fair 25% to 16%), and trading only when asked costs a little
+
+### Tuning the Trader's dials from game outcomes
+- **Date:** 2026-12-11
+- **Data:** 21,000 tuning games (2 rounds of 13 candidates plus a baseline each) and 4,000 held-out games, all with 4 Traders on Colonist-style boards, open table. Tuning games 100,000 to 100,999; held-out games 200,000 to 201,999, never used in tuning. 6.8 hours on 12 cores
+- **Method:** `scripts/tune_trader.py`, results saved in `data/tuning/2026-12-11_132735.json`. A **paired comparison**: each candidate setting plays one seat against three Traders with the current best dials; then the current best plays that same seat on the same boards with the same dice. The difference in wins, game by game, comes from the dials, not from luck. One dial at a time, 2 to 3 values each (caution 0, 0.5, 2; push 0, 1; desperation 0, 1; min_value 1, 5; max_offers 1, 3; team_up 0, 1), two rounds: 500 games per candidate, then 1,000. **Rule fixed before running:** keep a change only if its whole 95% range is above zero
+- **Answer: no change was kept; the starting dials stay.** Round 2, change in the candidate's win rate against the starting dials, in percentage points:
+
+  | Change | Win rate | Difference | 95% range |
+  |---|---|---|---|
+  | caution 2 (wary of anyone near my score) | 18.5% | **-9.2** | -11.8 to -6.6 |
+  | min_value 5 (only big gains) | 19.4% | **-8.3** | -10.8 to -5.8 |
+  | min_value 1 (small gains too) | 29.1% | +1.4 | -0.0 to +2.8 |
+  | max_offers 1 | 26.4% | -1.3 | -2.9 to +0.3 |
+  | team_up 1 | 28.5% | +0.8 | -0.6 to +2.2 |
+  | push 0 | 27.0% | -0.7 | -2.0 to +0.6 |
+  | desperation 1 | 27.0% | -0.7 | -1.9 to +0.5 |
+  | caution 0, caution 0.5, push 1, desperation 0, max_offers 3, team_up 0 | 27.3% to 28.1% | -0.4 to +0.4 | all include zero |
+
+  The starting dials in the same seat won 27.7% of those 1,000 games
+- **Held-out check:** final dials against starting dials on 2,000 fresh games: **exactly 0.0** (both won 23.7%). Expected: the final dials *are* the starting dials, and games replay exactly. It confirms that the comparison itself is fair: with no real difference it measures none
+- **Two things that look like findings but aren't:**
+  - In round 1, push 0 and max_offers 1 had ranges entirely below zero. With 1,000 games both moved toward zero, and their ranges now include it. With 13 candidates per round, one or two short ranges missing zero by luck is expected. This is why the rule asks for the second, larger round
+  - min_value 1 was slightly ahead in both rounds (+1.6, then +1.4), with its range just touching zero. Not kept: the rule was fixed in advance, and round 2 reused round 1's 500 games, so the two rounds aren't independent. A candidate for a separate test on fresh games
+- **Why the starting seat won 27.7%, not 25%:** luck in these 1,000 games (range about 25.0% to 30.6%); on the 2,000 held-out games it won 23.7%. The paired comparison cancels this out, because the candidate and the baseline played the same games
+- **Sample size:** 500 or 1,000 games per candidate, 13 candidates per round; 2,000 held-out games
+- **Caveats:** bots, not people, on an open table (a Trader accepts every offer its judgment approves). One dial at a time, so pairs of dials that only help together would be missed. The grid is coarse. The scores come from F's formula, so "good trade" means good by F's sense of value
+- **What it means for play:** two lessons are solid. Refusing to trade with anyone near your own score is costly (about 9 points of win rate), and so is holding out for big gains: a trade that helps a little is worth making. Everything else in the grid made little difference among these bots
+
+### Gate 2: does the trading layer pass calibration? (official run, T1)
+- **Date:** 2026-12-11
+- **Data:** games 300,000 to 301,999 (2,000 games per batch, never used in tuning), Colonist-style boards, the tuned dials (the starting ones, entry above). Four batches, all table checks passed, no game hit the turn limit:
+  - `G2_F`: F among three Traders, open table
+  - `G2_A`: an accept-only Trader (`max_offers=0`) among three Traders, open table
+  - `G2_F_human`, `G2_A_human`: the same at the human-like table (an approved offer is accepted 72% of the time if it moves the player toward a build, 22% otherwise)
+- **Method:** `scripts/sim_batch.py` for each batch, then `scripts/gate2.py G2_F G2_A` and `scripts/gate2.py G2_F_human G2_A_human`. F never offers and rejects every offer, but still uses the bank and harbors. Catanatron shuffles the seats every game, so the odd bot sat in each seat about 500 times. Baseline: 4 F bots without player trading win 25% each (`F_0_4000`). **Pass rule, fixed in the design before any run:** the never-trader's whole 95% range below 20%, and the accept-only bot between the never-trader and 25%
+- **Answer: PASSED at both tables.**
+
+  | Table | Never-trader (F) | Accept-only | Each full Trader | Player trades per game | Offers accepted | Rolls per game |
+  |---|---|---|---|---|---|---|
+  | Open | **14.4%** (12.9% to 16.0%) | **18.9%** (17.2% to 20.7%) | 28.5% / 27.0% | 10.9 / 15.6 | 17.2% / 32.0% | 76.9 / 73.9 |
+  | Human-like | **18.1%** (16.5% to 19.9%) | **22.1%** (20.3% to 23.9%) | 27.3% / 26.0% | 6.0 / 8.8 | 7.0% / 11.5% | 79.4 / 77.8 |
+
+  (Two numbers in a cell: the batch with F, then the batch with the accept-only bot.) Without player trading, games take 84.3 rolls; real games 64.3
+- **By seat** (never-trader, open table): 16.7%, 14.1%, 11.7%, 15.0% in seats 1 to 4, each about ±3.2 points: no clear seat pattern. The other batches look the same
+- **Compared with the research:** `TRADING.md` expected a never-trader to fall to about 12.7% to 16.2%. The open table lands inside that; the human-like table, where fewer trades happen, a bit above
+- **Sample size:** 2,000 games per batch, 8,000 in all
+- **Caveats:**
+  - **The human-like table only just passes:** the never-trader's range ends at 19.9%, a hair under the 20% line. Trading matters less when people accept less often, which is expected, but the margin is thin
+  - The accept-only bot won 18.9% here and 22.5% in the quick check on 1,000 other games (range 20.0% to 25.2%). The two ranges barely overlap: some of that is luck, and it means a single 1,000-game number can be off by 2 to 3 points
+  - Bots, not people. The human-like table borrows its acceptance rates from a 49-player lab study, not from Colonist. No table talk, promises or grudges
+  - Games got shorter with trading (74 to 79 rolls instead of 84), but are still longer than real games (64): our bots trade less, or less well, than people
+- **What it means:** the gate is open: the trading layer behaves the way trading does at a real table, so board verdicts can now be run with trading on. For play: **not trading is expensive.** A player who never trades wins about half as often as one who trades actively (14% vs 28% at the open table). Only answering others' offers recovers part of it. Making your own offers is where most of the value is. At a stingier table the cost shrinks but doesn't go away
+
 ---
 
 ## Claims from others (not verified by us)

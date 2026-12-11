@@ -158,3 +158,14 @@ Fixed-strategy bots (an "OWS bot", a "road bot") are still useful, but only for 
 - **The 50 Kaggle games stay in their own table:** they have no board, corners or moves to fill the new tables with. Every table has a `source` column, so real games with full move histories can join later.
 **Options considered:** A. a bigger summary per player (small, but every new question means replaying every game: minutes with F, hours with AlphaBeta); B. every move plus summaries (chosen); C. a snapshot per turn only (loses who traded what and the order within a turn).
 **Why:** we don't know all of Phase 4's and Phase 5's questions yet, and AlphaBeta games are too slow to replay for each new one. With the record saved, a new question is a lookup. Design: `docs/superpowers/specs/2026-12-10-phase3-game-tables-design.md`.
+
+### 2026-12-11: The trading layer: judgment, a card tracker, tuned dials
+**Decisions:**
+- **Trades are judged, not priced by formula** (Eyal's direction): by their effect on the current position, with no look-ahead. Rules of thumb (don't trade with the leader, team up against a clear leader) are weights that can be outweighed, not laws. Details: `TRADING.md` 8a; design: `docs/superpowers/specs/2026-12-11-phase4-trading-design.md` (approved by Eyal).
+- **The Trader is F plus trading** (Claude's call in the approved design): every other move is F's, so any difference from F comes from trading alone.
+- **Card tracking from public information only** (Eyal confirmed the only hidden cards are those moved by steals between other players). The other player's side of a trade is judged from the tracker's estimate, never their real hand.
+- **Six dials are tuned; how easy the table is to trade with is not.** It's a setting (open or human-like), always reported, because it describes the other players, not our skill.
+- **Tuned dials: the starting ones** (`caution=1.0, push=0.5, desperation=0.5, min_value=2.0, max_offers=2, team_up=0.5`). The tuning (21,000 paired games, `FINDINGS.md` 2026-12-11) found no change that cleared the keep rule set in advance. Every Trader result from now on uses these unless it says otherwise.
+- **Robber deals ("no block for a brick", "no steal for no steal"), Eyal's idea, are part 2**, built after Gate 2 as a switch, so Gate 2 isn't tangled with promise-keeping. Honesty rates will be inputs we vary, never outputs.
+**Options considered:** fixed trading rules (TRADING.md level 1); judgment by score with weighted rules of thumb (chosen); a search over accepting and declining (too slow for thousands of games).
+**Why:** it matches how strong players trade (by what the trade does for them and for the other player) and keeps every rule of thumb open to being broken when the position says so. Tuning by paired games with a held-out check learns from outcomes without fooling itself with luck.

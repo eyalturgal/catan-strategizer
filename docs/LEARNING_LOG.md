@@ -2,6 +2,20 @@
 
 Concepts that came up while building, in plain words. Newest session first.
 
+## 2026-12-11: Phase 4, a bot that trades with judgment
+
+**Judging a trade by its effect on the position.** The Trader doesn't follow a fixed price list. It tries the trade on a copy of the game and asks "how much better is my position now?", using the same scoring formula F uses for every move. Then it asks the same about the other player, and subtracts that, weighted by how dangerous the other player is: their gain counts more the further ahead of me they are. Against a runaway leader the weight can turn negative, so helping a trailing player becomes a plus. That's "don't trade with the leader" and "team up against the leader" as weights, not laws.
+
+**Estimating what you can't see.** Almost everything in Catan is public, so a careful player can count every hand. The one gap is a steal between two other players: you see a card move, not which one. The tracker handles it with expected values: if the victim held 2 brick and 1 ore, the thief now holds "2/3 of a brick and 1/3 of an ore". Expected values are the right average but can fool you: two half-card guesses add up to one whole card that may not exist. So the tracker also remembers *that* it guessed, and only calls a hand certain when no guess is involved.
+
+**Paired comparisons: let luck cancel out.** To compare two dial settings, both play the same boards with the same dice in the same seat. Each game gives a difference: did the change turn a loss into a win, or a win into a loss? Most games end the same way both times, so luck mostly cancels and a small difference shows up with far fewer games. The same idea as Gate 1's strong and weak openings on the same board.
+
+**Tuning versus overfitting.** Trying many settings and keeping the best one is a trap: with 13 candidates, one of them will look good by luck. Round 1 showed this: two changes had ranges entirely below zero with 500 games, and both moved back toward zero with 1,000. Three defenses were set before running: a strict rule (keep a change only if its whole range is above zero), a second, bigger round, and a held-out check on games never used in tuning. The tuning kept nothing, and that's a real answer: the starting dials were already about as good as anything in the grid, except for two clearly bad settings.
+
+**A test that can only say zero.** The held-out check compared the final dials with the starting dials, but nothing changed, so it compared a setting with itself. Games replay exactly, so it came out at exactly 0.0. That's not a finding about Catan, but it shows the comparison is fair: with no real difference, it measures none.
+
+**Fixing the rules before seeing the data.** Gate 2's pass rule (the never-trader's whole range below 20%) and the tuning's keep rule were written into the design before any game ran. If you pick the rule after seeing the numbers, you can make almost anything pass.
+
 ## 2026-12-10: Phase 3, keeping the whole game
 
 **A record of events beats a summary.** A bank statement lists every payment; a balance only says what's left. Phase 2 kept only the balance of each game (seat, start, final points, who won), so any new question meant replaying the games. Now every move is kept, like the statement, and any summary (when the first city came, which cards came from harbors) is worked out from it in seconds. Database people call this an "event log".

@@ -42,7 +42,7 @@ A summary table is loaded if it exists, otherwise the raw table of that name. `b
 |---|---|
 | board_id | `gen:n` for generated boards, or a name such as `colonist:board1` |
 | terrains, numbers, harbors | the board as text: 19 terrains and 19 numbers in hex order (empty on the desert), 9 harbor types in spot order. `board_from_text` in `src/catan/board/board.py` rebuilds it |
-| bot_1 to bot_4, color_1 to color_4 | the bot and color in each seat |
+| bot_1 to bot_4, color_1 to color_4 | the bot and color in each seat. A Trader's name lists all its dials, e.g. `T(caution=1.0,push=0.5,desperation=0.5,min_value=2.0,max_offers=2,team_up=0.5,table=open)`, so every game says exactly which trading was on |
 | winner_seat | seat of the winner; empty if nobody won |
 | finished | false if Catanatron's 1,000-turn limit came first |
 | turns | the turn the game ended in |
@@ -57,13 +57,17 @@ A summary table is loaded if it exists, otherwise the raw table of that name. `b
 | move | 0, 1, 2 ... within the game |
 | turn, phase | turn number (above); "setup" or "play" |
 | seat | who made the move. On a 7, players discarding are not the player whose turn it is |
-| type | Catanatron's move name in lowercase: `roll`, `build_settlement`, `build_city`, `build_road`, `buy_development_card`, `play_knight_card`, `play_monopoly`, `play_year_of_plenty`, `play_road_building`, `move_robber`, `discard_resource`, `maritime_trade` (bank and harbor trades), `end_turn` |
+| type | Catanatron's move name in lowercase: `roll`, `build_settlement`, `build_city`, `build_road`, `buy_development_card`, `play_knight_card`, `play_monopoly`, `play_year_of_plenty`, `play_road_building`, `move_robber`, `discard_resource`, `maritime_trade` (bank and harbor trades), `end_turn`, and from Phase 4 the player trades: `offer_trade`, `accept_trade`, `reject_trade`, `confirm_trade` (the trade happens), `cancel_trade` (nobody suitable accepted) |
 | corner | where a settlement or city was built |
 | road | where a road was built |
 | hex, victim_seat | where the robber went, and who was robbed (empty if nobody) |
 | card | the card stolen (`move_robber`), discarded, bought, named for Monopoly, or taken with Year of Plenty (two names, comma-joined) |
 | die_1, die_2 | the dice, on `roll` moves |
 | give, give_count, get | bank and harbor trades: give_count of give (4, 3 or 2) for 1 of get |
+| trade_give, trade_get | player trades (Phase 4), always from the **offerer's** side: the cards the offerer gives and asks for, comma-joined, e.g. `ore` and `brick,brick`. Filled on `offer_trade`, `accept_trade`, `reject_trade` and `confirm_trade` (on an accept or reject, `seat` is the player answering) |
+| partner_seat | on `confirm_trade`: the player who traded with the offerer |
+
+A player trade in the record: one `offer_trade`, then one answer from each other player (`accept_trade` or `reject_trade`), then `confirm_trade` or `cancel_trade` by the offerer. Because of an engine bug, the offerer is often also asked about its own offer and rejects it (`TRADING.md` 7a): count those rejections out when measuring how often offers are accepted.
 
 **`cards`**: one row per change to one player's hand. Read from the game's hands before and after each move, so it covers every source the same way.
 
@@ -104,6 +108,8 @@ Examples: cards from the dice are the gains on `roll` moves. A city is -3 ore an
 | dice_wood ... dice_ore | cards from the dice, by resource |
 | bank_got_wood ..., bank_gave_wood ... | cards got from and given to the bank and harbors, by resource |
 | trades_4to1, trades_3to1, trades_2to1 | bank and harbor trades, by rate |
+| trades_offered, trades_made | player trades (Phase 4): offers this player made, and trades that went through with this player on either side |
+| player_got_wood ..., player_gave_wood ... | cards got from and given to other players in trades, by resource |
 | stolen, robbed, discarded, monopoly_got | cards stolen with the robber, stolen from this player, discarded on 7s, and taken with Monopoly |
 
 **`boards`**: one row per board: the board as text, `pips_<resource>` (they add up to 58), `scarcest` (the resource or resources with the fewest pips), `desert` (its hex).
@@ -112,7 +118,7 @@ Examples: cards from the dice are the gains on `roll` moves. A city is -3 ore an
 
 ### Checks
 
-Every build checks the tables before saving them (`src/catan/data/checks.py`): 4 players per game; one winner with 10+ points in a finished game; card records that add up to each final hand and never go below 0; never more than the bank's 19 of a resource in players' hands; at most 5 settlements, 4 cities, 15 roads; points that add up from buildings, Longest Road, Largest Army and victory point cards; buildings that match the build moves; every move changing the cards the way the rules say; one board per board name; and every starting hand matching what the board gives at the second settlement's corner (this catches corners or hexes numbered wrongly).
+Every build checks the tables before saving them (`src/catan/data/checks.py`): 4 players per game; one winner with 10+ points in a finished game; card records that add up to each final hand and never go below 0; never more than the bank's 19 of a resource in players' hands; at most 5 settlements, 4 cities, 15 roads; points that add up from buildings, Longest Road, Largest Army and victory point cards; buildings that match the build moves; every move changing the cards the way the rules say (a `confirm_trade` moves exactly the traded cards between the two players, and the other trade moves change no cards); one board per board name; and every starting hand matching what the board gives at the second settlement's corner (this catches corners or hexes numbered wrongly).
 
 ---
 
