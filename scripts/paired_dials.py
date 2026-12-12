@@ -7,7 +7,9 @@ Run from the project folder, for example:
 
 Arguments: the first game number, the number of games, then one or more
 candidate Traders. Option --base (default T, the tuned dials): the setting
-every candidate is compared with. Option --workers N.
+every candidate is compared with. Option --opponents (default: the base): who
+sits in the other three seats, for example dealing Traders with a set honesty
+(robber deals, T9 and T10). Option --workers N.
 
 Same method as the tuning (scripts/tune_trader.py): the base plays the first
 color against three base Traders on games n = first ... first + count - 1;
@@ -18,12 +20,15 @@ Traders on the same games (same board, seating and dice: game seed
 A candidate counts as better only if the whole 95% range of the difference
 is above zero, worse only if it is all below zero; otherwise "no clear
 difference". Caveat, always: what wins among these bots, not people.
-Per-game results go to data/tuning/paired_<first>_<count>.json.
+Per-game results go to data/tuning/paired_<first>_<count>.json, with the base
+and the opponents added to the name when they aren't the default, so runs on
+the same games against different tables don't overwrite each other.
 """
 
 import argparse
 import json
 import os
+import re
 import time
 from multiprocessing import Pool
 from pathlib import Path
@@ -39,10 +44,15 @@ GAME_SEED_OFFSET = 1_000_000  # as in scripts/sim_batch.py and scripts/tune_trad
 
 def one_game(task) -> int:
     """1 if the first color won game n, else 0."""
-    n, first, rest = task
+    n, first, rest = task  # rest: the bot in the other three seats
     bots = [parse_bot(first)] + [parse_bot(rest)] * 3
     game = run_game(generate_board(n), bots, GAME_SEED_OFFSET + n)
     return int(game.winning_color() == COLORS[0])
+
+
+def _slug(spec: str) -> str:
+    """A bot spec as part of a file name: T(deals=1,honesty=0.5) -> T_deals_1_honesty_0.5."""
+    return re.sub(r"[^A-Za-z0-9.-]+", "_", spec).strip("_")
 
 
 def main():
@@ -51,16 +61,19 @@ def main():
     parser.add_argument("count", type=int)
     parser.add_argument("candidates", nargs="+")
     parser.add_argument("--base", default="T")
+    parser.add_argument("--opponents", default=None)
     parser.add_argument("--workers", type=int, default=os.cpu_count())
     parser.add_argument("--root", type=Path, default=None)
     args = parser.parse_args()
     games = range(args.first, args.first + args.count)
+    opponents = args.opponents or args.base
+    print(f"base {args.base} and candidates in the first color's seat; opponents {opponents}", flush=True)
 
     results = {}
     start = time.perf_counter()
     with Pool(args.workers) as pool:
         for spec in [args.base, *args.candidates]:
-            results[spec] = list(pool.imap(one_game, [(n, spec, args.base) for n in games], chunksize=4))
+            results[spec] = list(pool.imap(one_game, [(n, spec, opponents) for n in games], chunksize=4))
             print(f"{spec}: won {sum(results[spec])} of {len(games)}, {time.perf_counter() - start:.0f} s", flush=True)
 
     base = results[args.base]
@@ -71,9 +84,15 @@ def main():
         print(f"{spec}: {100 * sum(results[spec]) / len(base):.1f}%, difference {100 * mean:+.1f} points "
               f"(95% range {100 * lo:+.1f} to {100 * hi:+.1f}): {verdict}")
 
-    out = (args.root or DATA_ROOT) / "tuning" / f"paired_{args.first}_{args.count}.json"
+    name = f"paired_{args.first}_{args.count}"
+    if args.base != "T":
+        name += "_" + _slug(args.base)
+    if opponents != args.base:
+        name += "_vs_" + _slug(opponents)
+    out = (args.root or DATA_ROOT) / "tuning" / f"{name}.json"
     out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(json.dumps({"base": args.base, "first": args.first, "count": args.count, "wins": results}))
+    out.write_text(json.dumps({"base": args.base, "opponents": opponents, "first": args.first, "count": args.count,
+                               "wins": results}))
     print(f"saved {out}")
 
 

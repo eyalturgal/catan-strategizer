@@ -84,3 +84,35 @@ def test_trader_reference(tmp_path):
     r = run("scripts/trader_reference.py", "f", "t", "--root", str(tmp_path))
     assert r.returncode == 0, r.stderr
     assert r.stdout.count("rolls per game") == 2 and "paired by game" in r.stdout
+
+
+def test_paired_dials_with_opponents(tmp_path):
+    import json
+
+    base, candidate, opponents = "T(deals=1)", "T(deals=1,agree_min=inf)", "T(deals=1,honesty=0.5)"
+    r = run("scripts/paired_dials.py", "0", "2", candidate, "--base", base, "--opponents", opponents,
+            "--workers", "2", "--root", str(tmp_path))
+    assert r.returncode == 0, r.stderr
+    assert base in r.stdout and candidate in r.stdout and opponents in r.stdout
+    (saved_file,) = (tmp_path / "tuning").glob("paired_0_2*.json")
+    saved = json.loads(saved_file.read_text())
+    assert saved["opponents"] == opponents and set(saved["wins"]) == {base, candidate}
+
+
+def test_paired_files_for_different_opponents_dont_overwrite(tmp_path):
+    for opponents in ("T(deals=1,honesty=1)", "T(deals=1,honesty=0.5)"):
+        r = run("scripts/paired_dials.py", "0", "1", "T(deals=1,agree_min=inf)", "--base", "T(deals=1)",
+                "--opponents", opponents, "--workers", "1", "--root", str(tmp_path))
+        assert r.returncode == 0, r.stderr
+    assert len(list((tmp_path / "tuning").glob("paired_0_1*.json"))) == 2
+
+
+def test_deals_report(tmp_path):
+    dealer = "T(deals=1)"
+    r = run("scripts/sim_batch.py", "d", "0", "3", dealer, dealer, dealer, dealer, "--workers", "2",
+            "--root", str(tmp_path))
+    assert r.returncode == 0, r.stderr
+    r = run("scripts/deals_report.py", "d", "--root", str(tmp_path))
+    assert r.returncode == 0, r.stderr
+    for words in ("posts per robber move", "kept", "broken", "rolls per game", "seats 1 to 4 won"):
+        assert words in r.stdout
