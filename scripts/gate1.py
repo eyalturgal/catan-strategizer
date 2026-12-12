@@ -6,7 +6,8 @@ folder, for example:
     .venv\\Scripts\\python scripts/gate1.py data/sim/gate1_F.parquet 0 1000 F
 
 Arguments: output file (Parquet), first board number, number of boards, bot
-code for all four players. Option --workers N (default: all CPU cores).
+for all four players: a Catanatron code (F, AB) or a Trader (T, or
+T(table=human,...); quote it in PowerShell). Option --workers N (default: all CPU cores).
 Option --summary: only summarize an existing output file.
 
 Each board is played twice, with the same seat and the same dice:
@@ -34,17 +35,19 @@ import pandas as pd
 from catan.board.generate import generate_board
 from catan.sim.forced import MODES, forced_bot
 from catan.sim.runner import ensure_hash_seed, play_game, save_rows
+from catan.sim.trader import parse_bot
 from catan.stats import wilson
 
 GAME_SEED_OFFSET = 2_000_000
 
 
 def one_board(task):
-    n, bot = task
+    n, spec = task
     board = generate_board(n)
+    bot = parse_bot(spec)
     rows = []
     for mode in MODES:
-        for row in play_game(board, [forced_bot(bot, mode, board), bot, bot, bot],
+        for row in play_game(board, [forced_bot(spec, mode, board), bot, bot, bot],
                              seed=GAME_SEED_OFFSET + n, board_id=f"gen:{n}"):
             rows.append({**row, "version": mode, "forced": row["color"] == "RED"})
     return rows

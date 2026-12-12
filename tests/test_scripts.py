@@ -44,3 +44,28 @@ def test_sim_batch_with_traders(tmp_path):
     summary = run("scripts/gate2.py", "tt", "--root", str(tmp_path))
     assert summary.returncode == 0, summary.stderr
     assert "trades per game" in summary.stdout
+
+
+def test_gate1_with_traders(tmp_path):
+    import pandas as pd
+
+    from catan.sim.trader import Dials
+
+    out = tmp_path / "gate1_T.parquet"
+    r = run("scripts/gate1.py", str(out), "0", "2", "T", "--workers", "2")
+    assert r.returncode == 0, r.stderr
+    rows = pd.read_parquet(out)
+    assert len(rows) == 16  # 2 boards, each played strong and weak, 4 players
+    assert set(rows.loc[rows["forced"], "bot"]) == {f"{Dials().name()} forced {m}" for m in ("strong", "weak")}
+    assert set(rows.loc[~rows["forced"], "bot"]) == {Dials().name()}
+
+
+def test_paired_dials(tmp_path):
+    import json
+
+    r = run("scripts/paired_dials.py", "0", "4", "T(min_value=1)", "--workers", "2", "--root", str(tmp_path))
+    assert r.returncode == 0, r.stderr
+    saved = json.loads((tmp_path / "tuning" / "paired_0_4.json").read_text())
+    assert set(saved["wins"]) == {"T", "T(min_value=1)"}
+    assert all(len(w) == 4 and set(w) <= {0, 1} for w in saved["wins"].values())
+    assert "T(min_value=1):" in r.stdout and "difference" in r.stdout
