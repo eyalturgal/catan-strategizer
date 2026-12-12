@@ -19,6 +19,7 @@ own random stream, so it never shifts the real game's steals or card draws.
 """
 
 import random
+from dataclasses import dataclass
 
 from catanatron import Action, Color, Game
 from catanatron.models.actions import robber_possibilities
@@ -156,3 +157,99 @@ def predict_robber(game: Game, robber: Color, viewer: Color, estimates: dict[Col
         if color != viewer:
             _set_hand(copy, color, hand)
     return best_robber(copy, robber, robber_possibilities(copy.state, robber))
+
+
+# --- The table chat -------------------------------------------------------------------
+
+DEALS = ("no_block_card", "no_steal_card", "no_block_favor", "no_steal_favor")
+SIDES = ("spare", "pay", "favor")  # the robber player's promise; a card owed; a favor owed
+RESULTS = ("kept", "broken", "could_not_pay", "lapsed")
+EVENT_KEYS = ("event", "deal", "color", "partner", "card", "card_given", "coordinate", "result")
+
+
+@dataclass
+class Promise:
+    """One agreed deal. The creditor (who posted) promises to spare the debtor; the debtor owes a card
+    (card deals, side "pay") or the same favor on its next robber move (favor deals, kept in `pay`)."""
+
+    deal: str
+    creditor: Color
+    debtor: Color
+    card: str | None
+    coordinate: object = None  # the hex, for no steal
+    card_given: str | None = None
+    spare: str = "open"
+    pay: str = "open"
+
+    @property
+    def is_card(self) -> bool:
+        return self.deal.endswith("_card")
+
+
+class TableChat:
+    """One game's chat, read by every player. Deals are posted and answered here, every promise and how it
+    ended is kept here, and every event is handed to the recorder (`drain`)."""
+
+    def __init__(self):
+        self.dealers: dict[Color, object] = {}
+        self.promises: list[Promise] = []
+        self.pending_payment: Promise | None = None
+        self._events: list[dict] = []
+
+    def join(self, player) -> None:
+        if player.dials.deals == 1:
+            self.dealers[player.color] = player
+
+    def note(self, event: dict) -> None:
+        self._events.append({key: event.get(key) for key in EVENT_KEYS})
+
+    def drain(self) -> list[dict]:
+        events, self._events = self._events, []
+        return events
+
+    def post(self, game, robber: Color, deal: str, card: str | None, coordinate, open_to) -> list[Color]:
+        """Post a deal and ask the dealers it's open to, in seating order. Returns who agreed."""
+        self.note({"event": "post", "deal": deal, "color": robber, "card": card, "coordinate": coordinate})
+        agreers = []
+        for color in game.state.colors:
+            if color == robber or color not in open_to or color not in self.dealers:
+                continue
+            agreed = bool(self.dealers[color].answer_post(game, robber, deal, card, coordinate))
+            self.note({"event": "answer", "deal": deal, "color": color, "partner": robber, "card": card,
+                       "coordinate": coordinate, "result": "agreed" if agreed else "declined"})
+            if agreed:
+                agreers.append(color)
+                self.promises.append(Promise(deal, robber, color, card, coordinate))
+        return agreers
+
+    def settle(self, game, promise: Promise, side: str, result: str, coordinate=None) -> None:
+        """How one side of a promise ended. A broken promise starts a grudge in the wronged player."""
+        if side not in SIDES or result not in RESULTS:
+            raise ValueError(f"unknown side {side!r} or result {result!r}")
+        if side == "spare":
+            promise.spare = result
+            promiser, other = promise.creditor, promise.debtor
+        else:
+            promise.pay = result
+            promiser, other = promise.debtor, promise.creditor
+        self.note({"event": side, "deal": promise.deal, "color": promiser, "partner": other, "card": promise.card,
+                   "card_given": promise.card_given, "coordinate": coordinate or promise.coordinate,
+                   "result": result})
+        if result == "broken" and other in self.dealers:
+            self.dealers[other].start_grudge(game, promiser)
+
+    def payments_due(self, creditor: Color) -> list[Promise]:
+        return [p for p in self.promises
+                if p.is_card and p.creditor == creditor and p.spare == "kept" and p.pay == "open"]
+
+    def favors_owed(self, debtor: Color) -> list[Promise]:
+        return [p for p in self.promises
+                if not p.is_card and p.debtor == debtor and p.spare == "kept" and p.pay == "open"]
+
+    def end_game(self, game) -> None:
+        """Promises still open when the game ends lapse. A debt exists only once the spare was kept."""
+        for p in self.promises:
+            if p.spare == "open":
+                self.settle(game, p, "spare", "lapsed")
+            elif p.spare == "kept" and p.pay == "open":
+                self.settle(game, p, "pay" if p.is_card else "favor", "lapsed")

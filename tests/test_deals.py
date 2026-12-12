@@ -6,6 +6,7 @@ Design: docs/superpowers/specs/2026-12-12-robber-deals-design.md.
 import os
 import subprocess
 import sys
+from types import SimpleNamespace
 
 import pytest
 from catanatron import Action, ActionType, Game
@@ -14,8 +15,8 @@ from catanatron.models.map import number_probability
 from catanatron.players.value import ValueFunctionPlayer
 
 from catan.board.examples import EXAMPLE_BOARD
-from catan.sim.deals import (best_robber, card_value, grudge_bonus, hex_production, predict_robber, robber_cost,
-                             robber_value, steal_cost, steal_gain, touches)
+from catan.sim.deals import (Promise, TableChat, best_robber, card_value, grudge_bonus, hex_production,
+                             predict_robber, robber_cost, robber_value, steal_cost, steal_gain, touches)
 from catan.sim.runner import COLORS
 from catan.sim.trader import Dials, hand_of, parse_bot
 from catan.sim.translate import to_catanatron_map
@@ -184,3 +185,94 @@ def test_valuations_never_change_the_game(robber_moment):
     touches(g, o, a)
     predict_robber(g, robber, o, {c: hands[c] for c in g.state.colors if c != o})
     assert snapshot() == before
+
+
+# --- The table chat (task 3) ---------------------------------------------------------
+
+RED, BLUE, ORANGE, WHITE = COLORS
+TABLE = SimpleNamespace(state=SimpleNamespace(colors=[RED, BLUE, ORANGE, WHITE]))  # seating order
+
+
+class FakeDealer:
+    def __init__(self, color, agree=False, deals=1):
+        self.color, self.dials, self.agree = color, Dials(deals=deals), agree
+        self.asked, self.grudges = [], []
+
+    def answer_post(self, game, robber, deal, card, coordinate):
+        self.asked.append((robber, deal, card))
+        return self.agree
+
+    def start_grudge(self, game, cheater):
+        self.grudges.append(cheater)
+
+
+def chat_with(*dealers) -> TableChat:
+    chat = TableChat()
+    for d in dealers:
+        chat.join(d)
+    return chat
+
+
+def test_only_dealers_join():
+    chat = chat_with(FakeDealer(RED), FakeDealer(BLUE, deals=0))
+    assert set(chat.dealers) == {RED}
+
+
+def test_post_asks_only_open_dealers_in_seat_order_and_records_answers():
+    red, blue, orange, white = FakeDealer(RED), FakeDealer(BLUE, True), FakeDealer(ORANGE), FakeDealer(WHITE, True)
+    chat = chat_with(red, blue, orange, white)
+    agreers = chat.post(TABLE, RED, "no_block_card", "BRICK", None, [ORANGE, BLUE])
+    assert agreers == [BLUE]
+    assert blue.asked == orange.asked == [(RED, "no_block_card", "BRICK")] and white.asked == []
+    events = chat.drain()
+    assert [(e["event"], e["color"], e["result"]) for e in events] == [
+        ("post", RED, None), ("answer", BLUE, "agreed"), ("answer", ORANGE, "declined")]
+    assert [(p.creditor, p.debtor, p.card) for p in chat.promises] == [(RED, BLUE, "BRICK")]
+
+
+def test_a_broken_promise_starts_a_grudge_for_the_wronged_player_only():
+    red, blue = FakeDealer(RED), FakeDealer(BLUE, True)
+    chat = chat_with(red, blue)
+    first = chat.post(TABLE, RED, "no_block_card", "BRICK", None, [BLUE]) and chat.promises[0]
+    chat.settle(TABLE, first, "spare", "broken")
+    assert blue.grudges == [RED] and red.grudges == []
+    second = chat.post(TABLE, RED, "no_block_card", "WOOD", None, [BLUE]) and chat.promises[1]
+    chat.settle(TABLE, second, "spare", "kept")
+    chat.settle(TABLE, second, "pay", "broken")
+    assert red.grudges == [BLUE] and blue.grudges == [RED]
+
+
+def test_payments_due_and_favors_owed_follow_the_promise():
+    chat = chat_with(FakeDealer(RED), FakeDealer(BLUE, True))
+    chat.post(TABLE, RED, "no_block_card", "BRICK", None, [BLUE])
+    chat.post(TABLE, RED, "no_block_favor", None, None, [BLUE])
+    card, favor = chat.promises
+    assert chat.payments_due(RED) == [] and chat.favors_owed(BLUE) == []
+    chat.settle(TABLE, card, "spare", "kept")
+    chat.settle(TABLE, favor, "spare", "kept")
+    assert chat.payments_due(RED) == [card] and chat.favors_owed(BLUE) == [favor]
+    chat.settle(TABLE, card, "pay", "kept")
+    chat.settle(TABLE, favor, "favor", "kept")
+    assert chat.payments_due(RED) == [] and chat.favors_owed(BLUE) == []
+
+
+def test_end_game_lapses_every_open_side():
+    chat = chat_with(FakeDealer(RED), FakeDealer(BLUE, True), FakeDealer(ORANGE, True))
+    chat.post(TABLE, RED, "no_block_card", "BRICK", None, [BLUE, ORANGE])
+    unpaid, unspared = chat.promises
+    chat.settle(TABLE, unpaid, "spare", "kept")
+    chat.drain()
+    chat.end_game(TABLE)
+    assert (unpaid.spare, unpaid.pay) == ("kept", "lapsed")
+    assert unspared.spare == "lapsed"
+    assert sorted((e["event"], e["result"]) for e in chat.drain()) == [("pay", "lapsed"), ("spare", "lapsed")]
+
+
+def test_drain_returns_each_event_once():
+    chat = chat_with(FakeDealer(RED), FakeDealer(BLUE))
+    chat.post(TABLE, RED, "no_block_favor", None, None, [BLUE])
+    assert len(chat.drain()) == 2
+    assert chat.drain() == []
+    chat.note({"event": "grudge", "color": BLUE, "partner": RED, "result": "short"})
+    (grudge,) = chat.drain()
+    assert grudge["card"] is None and grudge["result"] == "short"
