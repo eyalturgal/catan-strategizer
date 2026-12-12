@@ -40,11 +40,18 @@ COSTS: dict[str, dict[str, int]] = {
 # Acceptance on a human-like table (the 49-player lab study, docs/TRADING.md section 3)
 HUMAN_PLAN_FITTING, HUMAN_PLAN_BREAKING = 0.72, 0.22
 TABLES = ("open", "human")
+DEAL_FIELDS = ("deals", "honesty", "grudge", "long_grudge", "post_min", "agree_min")
 
 
 @dataclass(frozen=True)
 class Dials:
-    """How a Trader trades. Six dials are tuned from game outcomes; `table` is a setting."""
+    """How a Trader trades. Six dials are tuned from game outcomes; `table` is a setting.
+
+    Robber deals (part 2, docs/superpowers/specs/2026-12-12-robber-deals-design.md):
+    off unless `deals` is 1. `honesty`, `grudge` and `long_grudge` describe the
+    table and are never tuned; `post_min` and `agree_min` are tuned. post_min=-inf
+    posts on every robber move where a post is possible; agree_min=inf never agrees.
+    """
 
     caution: float = 1.0       # how much a leader's gain counts against mine
     push: float = 0.5          # how readily I ask 2-for-1 when I hold what others lack
@@ -53,6 +60,12 @@ class Dials:
     max_offers: int = 2        # offers per turn
     team_up: float = 0.5       # how much I value helping a trailing player against a clear leader
     table: str = "open"        # "open": accept whatever my judgment approves; "human": lab-study rates
+    deals: int = 0             # 1: make and answer robber deals
+    honesty: float = 0.9       # chance of keeping a promise when breaking it would gain something
+    grudge: int = 1            # 1: a cheated player aims the robber at the cheater and stops dealing with them
+    long_grudge: float = 0.1   # chance a grudge lasts all game (robber every time, no trades)
+    post_min: float = 2.0      # how much a deal must gain (F hand units) to be worth posting
+    agree_min: float = 2.0     # how much a deal must save me (F hand units) to agree
 
     def __post_init__(self):
         for f in fields(self):
@@ -62,12 +75,24 @@ class Dials:
                     raise ValueError(f"table must be one of {TABLES}")
             elif f.name == "max_offers":
                 object.__setattr__(self, f.name, int(value))
+            elif f.name in ("deals", "grudge"):
+                if value not in (0, 1):
+                    raise ValueError(f"{f.name} must be 0 or 1")
+                object.__setattr__(self, f.name, int(value))
+            elif f.name in ("honesty", "long_grudge"):
+                if not 0 <= float(value) <= 1:
+                    raise ValueError(f"{f.name} must be between 0 and 1")
+                object.__setattr__(self, f.name, float(value))
             else:
                 object.__setattr__(self, f.name, float(value))
 
     def name(self) -> str:
-        """The bot's name in the game tables, e.g. T(caution=1.0,...,table=open)."""
-        return "T(" + ",".join(f"{f.name}={getattr(self, f.name)}" for f in fields(self)) + ")"
+        """The bot's name in the game tables, e.g. T(caution=1.0,...,table=open).
+
+        The deal settings appear only when deals are on, so a Trader without
+        deals keeps the name it had before deals existed."""
+        shown = [f for f in fields(self) if self.deals or f.name not in DEAL_FIELDS]
+        return "T(" + ",".join(f"{f.name}={getattr(self, f.name)}" for f in shown) + ")"
 
 
 def cards_short(hand: dict[str, int]) -> int:
