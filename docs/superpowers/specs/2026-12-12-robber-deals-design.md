@@ -1,6 +1,6 @@
 # Phase 4, part 2: deals around the robber (design)
 
-**Date:** 2026-12-12. **Status:** draft for Eyal's approval.
+**Date:** 2026-12-12. **Status:** approved by Eyal, 2026-12-12.
 **Direction (Eyal, 2026-12-11 and 2026-12-12):** extortion is a real layer of play on Colonist, not a small one. "No block for a brick": the player moving the robber says it, someone agrees, the robber goes elsewhere, and then the robber player offers "anything I want for your brick", which the other is expected to accept. Nothing enforces it. Most people keep their word, because that's the code of the game; someone who breaks it angers the other player and gets targeted back. "No block for no block" and "no steal for no steal" are one-for-one swaps: I spare you now, you spare me on your next robber move, and that's the end of it. Not every table plays this way. (2026-12-12, on approving the design:) it's a way to get a resource you're missing, like trading: "no block for wheat" instead of blocking someone to steal their wheat. Players can reply "zero", lie, or just say okay; someone holding an ore they really don't want to lose would rather pay than risk a random steal. Grudges are usually small, since someone else soon leads, but in about 1 game in 10 someone stays on you the whole game or never trades with you again.
 
 Builds on the part 1 design (`docs/superpowers/specs/2026-12-11-phase4-trading-design.md`, section 7) and the Trader in `src/catan/sim/trader.py`.
