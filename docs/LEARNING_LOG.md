@@ -14,6 +14,8 @@ Concepts that came up while building, in plain words. Newest session first.
 
 **"Just touches zero" twice is not a result.** Accepting smaller gains leaned better by about 1 point in two separate tests, each time with the range ending right at zero. It's tempting to add them up or loosen the rule. Instead, a bigger test was planned before seeing more data: to see a 1-point difference clearly takes about 5,000 paired games, and how many games a test needs depends on how small the effect is.
 
+**A finding that doesn't repeat.** On 2026-12-08, 4,000 non-trading bot games showed early seats winning slightly more, with only a 1.8% chance of a tilt that big by luck. Today, 4,000 fresh games showed no tilt at all. A 1.8% chance sounds small, but run enough tests and chance will produce a few of them. That's why a surprising result gets repeated on new games before it counts. The trading bots' seat edge did repeat (p 1.1% on the new games), so that one stands.
+
 ## 2026-12-11: Phase 4, a bot that trades with judgment
 
 **Judging a trade by its effect on the position.** The Trader doesn't follow a fixed price list. It tries the trade on a copy of the game and asks "how much better is my position now?", using the same scoring formula F uses for every move. Then it asks the same about the other player, and subtracts that, weighted by how dangerous the other player is: their gain counts more the further ahead of me they are. Against a runaway leader the weight can turn negative, so helping a trailing player becomes a plus. That's "don't trade with the leader" and "team up against the leader" as weights, not laws.

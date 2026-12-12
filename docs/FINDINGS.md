@@ -90,7 +90,7 @@ Every Lab result goes here: the question, the method, the answer, and the sample
 - **Compared with:** the 50 real games (16 / 36 / 28 / 20%: too few games to see anything this small, each seat ±12 points) and the 43k-game claim (24.9% to 25.2%, about ±0.4 points: no seat effect among online players)
 - **Sample size:** 4,000 games
 - **Caveats:** bots, not people, and no player trading. A 2.6-point gap is small: it takes a few thousand games to see it at all (about 3,000 for this tilt to stand out), and Colonist's own 41,000-game numbers show nothing. A likely mechanism, not tested: F picks its spots greedily, so the first picks get the best spots, and these bots don't make up for it later the way people might (trading, targeting the leader). **Not yet rechecked with AlphaBeta:** a tilt this small needs thousands of games, which takes hours with AlphaBeta
-- **With trading (2026-12-12):** among 4 Traders on the same games the tilt held and grew (28.0% for seat 1 down to 22.6% for seat 4), so among these bots trading does not make up for it (entry "Four trading bots on 4,000 games" below)
+- **With trading (2026-12-12):** among 4 Traders on the same games the tilt held and grew (28.0% for seat 1 down to 22.6% for seat 4), so among these bots trading does not make up for it (entry "Four trading bots on 4,000 games" below). **But on 4,000 fresh games (Run E) the F bots showed no seat edge at all** (winner's seat 2.493, p 70%); over all 8,000 F games, 25.7% to 24.1% from seat 1 to seat 4, p 5.2%. The tilt without trading is smaller than this entry first reported and may be close to nothing (entry "Seat order with trading, on 4,000 fresh games")
 - **What it means for play:** seat order barely matters. Among bots, seat 1 has a tiny edge; among online players, none was found. Don't let your seat change your plan much; the board and your picks matter far more
 
 ### Bots vs real games on Colonist-style boards
@@ -245,7 +245,7 @@ Every Lab result goes here: the question, the method, the answer, and the sample
   | min_value 0.25 (accept almost any gain) | 26.6% | +1.4 | -0.0 to +2.8 |
   | max_offers 1 (one offer per turn) | 25.5% | +0.3 | -0.9 to +1.5 |
 
-  - **min_value:** a lower threshold leaned better again (the tuning's round 2 gave min_value 1 +1.4, range -0.0 to +2.8), but each range just touches zero. If the gain is real it is about 1 point, which needs about 5,000 paired games to show clearly. A test of that size is running (Run D)
+  - **min_value:** a lower threshold leaned better again (the tuning's round 2 gave min_value 1 +1.4, range -0.0 to +2.8), but each range just touches zero. If the gain is real it is about 1 point, which needs about 5,000 paired games to show clearly. A test of that size was started (Run D) but cut off by a power outage, with no results; it needs a rerun
   - **max_offers 1:** within about 1.5 points of 2 offers per turn either way, as T13 expects
 - **Sample size:** 2,000 games per candidate
 - **Caveats:** bots at the open table. Three candidates: about a 14% chance that at least one crosses the line by luck alone. No dial was changed
@@ -256,11 +256,25 @@ Every Lab result goes here: the question, the method, the answer, and the sample
 - **Data:** batch `T_0_4000`: games 0 to 3,999, 4 Traders, open table, every move recorded; all table checks passed and every game had a winner. Same boards, seating and game seeds as `F_0_4000` (4 F bots, no player trading), so the two batches pair game by game
 - **Method:** `scripts/sim_batch.py T_0_4000 0 4000 T T T T` (61 minutes on 12 cores), then `scripts/trader_reference.py F_0_4000 T_0_4000`. Rules fixed before running
 - **Answer:**
-  - **C1, seat order:** with trading, seats 1 to 4 won **28.0%, 25.1%, 24.3%, 22.6%** (each about ±1.4 points), against 26.2%, 25.5%, 24.7%, 23.6% without. The winner's seat averages 2.416 with trading (a tilt this big happens about 2 times in a million with equal seats) and 2.458 without (1.8%). **The early-seat edge holds with trading, and grew:** paired by game, the winner's seat moved earlier by 0.043 (95% range 0.004 to 0.081). The guess was the opposite, that trading would make up for the early seats' edge. The range ends close to zero, so Run E retests it on 4,000 fresh games
+  - **C1, seat order:** with trading, seats 1 to 4 won **28.0%, 25.1%, 24.3%, 22.6%** (each about ±1.4 points), against 26.2%, 25.5%, 24.7%, 23.6% without. The winner's seat averages 2.416 with trading (a tilt this big happens about 2 times in a million with equal seats) and 2.458 without (1.8%). **The early-seat edge holds with trading, and grew:** paired by game, the winner's seat moved earlier by 0.043 (95% range 0.004 to 0.081). The guess was the opposite, that trading would make up for the early seats' edge. The range ends close to zero, so Run E retested it on 4,000 fresh games: the edge with trading held, the growth just missed (entry below)
   - **C2, game length and trades:** **72.7 rolls per game** with trading, against 84.3 without and 64.3 in real games: trading closes more than half the gap to real games. Bank and harbor trades fell from 24.9 to 17.6 per game; player trades: 18.0 per game
 - **Sample size:** 4,000 games per batch, 8,000 in all
 - **Caveats:** bots, not people. Pairing works here: the same seat won both versions of a game 53.9% of the time (about 25% if they were unrelated). Why trading would help early seats is not tested; one idea is that shorter games make the first player's extra turn worth more. Online, Colonist's 41,000-game numbers show no seat effect at all
 - **What it means for play:** nothing to change. A seat-1 edge of a few points among bots says little about people, and nobody chooses their seat. Trading made bot games shorter and closer to real ones, a sign the trading layer moves the simulation in the right direction
+
+### Seat order with trading, on 4,000 fresh games (Run E, replicates C1)
+- **Date:** 2026-12-12
+- **Data:** games 4,000 to 7,999, never used for batches before. Two batches with the same boards, seating and game seeds: `F_4000_8000` (4 F bots, no player trading) and `T_4000_8000` (4 Traders, open table). All table checks passed, every game had a winner
+- **Method:** `scripts/sim_batch.py` for each batch (18 and 62 minutes on 12 cores), then `scripts/trader_reference.py F_4000_8000 T_4000_8000`. **Rule fixed before running:** C1's "trading makes the early-seat edge bigger" replicates only if the paired change has its whole 95% range below zero; the Trader batch alone must give a winner's average seat below 2.5 with p below 5%
+- **Answer:**
+  - **With trading, early seats win more: replicated.** Seats 1 to 4 won 26.3%, 25.9%, 24.0%, 23.9%; the winner's seat averages 2.455 (p 1.1%)
+  - **"Trading makes the edge bigger": not replicated, by a hair.** Paired by game, the winner's seat moved earlier by 0.038, about the same as in C1, but the 95% range runs from -0.077 to +0.0004, so it touches zero. By the rule, not shown
+  - **Without trading, no seat edge on these games:** F's seats won 25.3%, 24.7%, 25.4%, 24.6% (winner's seat 2.493, p 70%). The 2026-12-08 tilt (p 1.8%) did not show up again
+  - **Both sets together (8,000 games, a summary, not the test):** without trading, seats won 25.7%, 25.1%, 25.1%, 24.1% (winner's seat 2.476, p 5.2%: borderline). With trading, 27.1%, 25.5%, 24.1%, 23.3% (2.435, p about 2 in 10 million). The paired change: -0.041 (95% range -0.068 to -0.013)
+  - Game length again: 73.2 rolls per game with trading, 84.6 without
+- **Sample size:** 4,000 games per batch, 8,000 here; 16,000 with Run C
+- **Caveats:** bots, not people. Two looks at the same question (C, then E) with the pooled one only a summary. The non-trading result shows how a p of 1.8% can fail to repeat: at that level, chance alone produces a "finding" now and then
+- **What it means:** among trading bots, seat 1 wins about 27% and seat 4 about 23%, a solid result over 8,000 games. Among non-trading bots the edge is smaller than first reported and may be close to nothing. Whether trading causes the bigger edge is likely but not proven. For play, still nothing to change: nobody chooses their seat, and Colonist's 41,000 human games show no seat effect
 
 ---
 
