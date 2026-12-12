@@ -116,3 +116,18 @@ def test_deals_report(tmp_path):
     assert r.returncode == 0, r.stderr
     for words in ("posts per robber move", "kept", "broken", "rolls per game", "seats 1 to 4 won"):
         assert words in r.stdout
+
+
+def test_paired_dials_picks_up_where_it_left_off(tmp_path):
+    import json
+
+    first = run("scripts/paired_dials.py", "0", "2", "T(min_value=1)", "--workers", "2", "--root", str(tmp_path))
+    assert first.returncode == 0, first.stderr
+    again = run("scripts/paired_dials.py", "0", "2", "T(min_value=1)", "T(max_offers=1)", "--workers", "2",
+                "--root", str(tmp_path))
+    assert again.returncode == 0, again.stderr
+    assert "T: already played" in again.stdout and "T(min_value=1): already played" in again.stdout
+    assert "T(max_offers=1): already played" not in again.stdout
+    saved = json.loads((tmp_path / "tuning" / "paired_0_2.json").read_text())
+    assert set(saved["wins"]) == {"T", "T(min_value=1)", "T(max_offers=1)"}
+    assert saved["wins"]["T(min_value=1)"] == json.loads(json.dumps(saved["wins"]["T(min_value=1)"]))

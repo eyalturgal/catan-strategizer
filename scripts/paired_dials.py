@@ -22,7 +22,9 @@ is above zero, worse only if it is all below zero; otherwise "no clear
 difference". Caveat, always: what wins among these bots, not people.
 Per-game results go to data/tuning/paired_<first>_<count>.json, with the base
 and the opponents added to the name when they aren't the default, so runs on
-the same games against different tables don't overwrite each other.
+the same games against different tables don't overwrite each other. The file
+is saved after each setting finishes; run the same command again after an
+interruption and the settings already played are taken from it.
 """
 
 import argparse
@@ -69,11 +71,32 @@ def main():
     opponents = args.opponents or args.base
     print(f"base {args.base} and candidates in the first color's seat; opponents {opponents}", flush=True)
 
+    name = f"paired_{args.first}_{args.count}"
+    if args.base != "T":
+        name += "_" + _slug(args.base)
+    if opponents != args.base:
+        name += "_vs_" + _slug(opponents)
+    out = (args.root or DATA_ROOT) / "tuning" / f"{name}.json"
+    out.parent.mkdir(parents=True, exist_ok=True)
     results = {}
+    if out.exists():
+        saved = json.loads(out.read_text())
+        if (saved["base"], saved.get("opponents", saved["base"]), saved["first"], saved["count"]) == \
+                (args.base, opponents, args.first, args.count):
+            results = saved["wins"]
+
+    def save():
+        out.write_text(json.dumps({"base": args.base, "opponents": opponents, "first": args.first,
+                                   "count": args.count, "wins": results}))
+
     start = time.perf_counter()
     with Pool(args.workers) as pool:
         for spec in [args.base, *args.candidates]:
+            if spec in results:
+                print(f"{spec}: already played, won {sum(results[spec])} of {len(games)}", flush=True)
+                continue
             results[spec] = list(pool.imap(one_game, [(n, spec, opponents) for n in games], chunksize=4))
+            save()
             print(f"{spec}: won {sum(results[spec])} of {len(games)}, {time.perf_counter() - start:.0f} s", flush=True)
 
     base = results[args.base]
@@ -84,15 +107,7 @@ def main():
         print(f"{spec}: {100 * sum(results[spec]) / len(base):.1f}%, difference {100 * mean:+.1f} points "
               f"(95% range {100 * lo:+.1f} to {100 * hi:+.1f}): {verdict}")
 
-    name = f"paired_{args.first}_{args.count}"
-    if args.base != "T":
-        name += "_" + _slug(args.base)
-    if opponents != args.base:
-        name += "_vs_" + _slug(opponents)
-    out = (args.root or DATA_ROOT) / "tuning" / f"{name}.json"
-    out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(json.dumps({"base": args.base, "opponents": opponents, "first": args.first, "count": args.count,
-                               "wins": results}))
+    save()
     print(f"saved {out}")
 
 
