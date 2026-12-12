@@ -130,6 +130,51 @@ def robber_value(game: Game, mover: Color, action: Action, hands: dict[Color, Ha
     return value - robber_cost(game, mover, action, hands[mover])
 
 
+class Valuer:
+    """The same numbers as robber_cost and robber_value, remembered for one decision (one position, one
+    view of the hands), so trying many robber moves stays fast."""
+
+    def __init__(self, game: Game, hands: dict[Color, Hand], dials: Dials):
+        self.game, self.hands, self.dials = game, hands, dials
+        self._memo: dict[tuple, float] = {}
+
+    def _remember(self, key: tuple, work) -> float:
+        if key not in self._memo:
+            self._memo[key] = work()
+        return self._memo[key]
+
+    def card_value(self, color: Color, card: str) -> float:
+        return self._remember(("card", color, card), lambda: card_value(self.game, color, card, self.hands[color]))
+
+    def steal_cost(self, color: Color) -> float:
+        return self._remember(("lose", color), lambda: steal_cost(self.game, color, self.hands[color]))
+
+    def steal_gain(self, thief: Color, victim: Color) -> float:
+        return self._remember(("steal", thief, victim), lambda: steal_gain(self.game, thief, self.hands[victim]))
+
+    def block_cost(self, color: Color, coordinate) -> float:
+        return self._remember(("block", color, coordinate), lambda: BLOCK_ROLLS * sum(
+            rate * self.card_value(color, r) for r, rate in hex_production(self.game, color, coordinate).items()))
+
+    def robber_cost(self, color: Color, action: Action) -> float:
+        cost = self.block_cost(color, _hex(action))
+        return cost + (self.steal_cost(color) if _victim(action) == color else 0.0)
+
+    def _weight(self, mover: Color, other: Color) -> float:
+        def work():
+            vp = lambda c: get_visible_victory_points(self.game.state, c)  # noqa: E731
+            return weight(vp(mover), vp(other), vp(leader_of(self.game, mover, other)), self.dials)
+        return self._remember(("weight", mover, other), work)
+
+    def robber_value(self, mover: Color, action: Action) -> float:
+        victim = _victim(action)
+        value = self.steal_gain(mover, victim) if victim is not None else 0.0
+        for other in self.game.state.colors:
+            if other != mover:
+                value += self._weight(mover, other) * self.robber_cost(other, action)
+        return value - self.robber_cost(mover, action)
+
+
 def grudge_bonus(game: Game, cheater: Color, action: Action) -> float:
     """F units added to a robber move for hurting a cheater: their lost production at F's production weight."""
     return GRUDGE_WEIGHT * sum(hex_production(game, cheater, _hex(action)).values())

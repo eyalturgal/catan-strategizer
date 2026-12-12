@@ -9,17 +9,15 @@ import sys
 from types import SimpleNamespace
 
 import pytest
-from catanatron import Action, ActionType, Game
-from catanatron.models.enums import CITY, ActionPrompt
+from catanatron import Action, ActionType
+from catanatron.models.enums import CITY
 from catanatron.models.map import number_probability
 from catanatron.players.value import ValueFunctionPlayer
 
-from catan.board.examples import EXAMPLE_BOARD
-from catan.sim.deals import (Promise, TableChat, best_robber, card_value, grudge_bonus, hex_production,
+from catan.sim.deals import (Promise, TableChat, Valuer, best_robber, card_value, grudge_bonus, hex_production,
                              predict_robber, robber_cost, robber_value, steal_cost, steal_gain, touches)
 from catan.sim.runner import COLORS
 from catan.sim.trader import Dials, hand_of, parse_bot
-from catan.sim.translate import to_catanatron_map
 
 # Two games played before deals existed (2026-12-12). With deals off they must
 # replay move for move. The hash needs PYTHONHASHSEED=0, so it runs apart.
@@ -70,30 +68,6 @@ def test_bad_deal_settings():
 
 
 # --- Valuing robber moves (task 2) ----------------------------------------------------
-
-def moment(seed: int, ok=lambda game: True) -> Game:
-    """Four F bots on the example board, stopped at the first robber move where ok(game) holds."""
-    game = Game([ValueFunctionPlayer(c) for c in COLORS], seed=seed, catan_map=to_catanatron_map(EXAMPLE_BOARD))
-    while game.winning_color() is None:
-        if game.state.current_prompt == ActionPrompt.MOVE_ROBBER and ok(game):
-            return game
-        game.play_tick()
-    raise AssertionError("no such robber move in this game")
-
-
-def _opponent_has_city(game) -> bool:
-    return any(game.state.buildings_by_color[c][CITY] for c in game.state.colors if c != game.state.current_color())
-
-
-@pytest.fixture(scope="module")
-def robber_moment():
-    return moment(1)
-
-
-@pytest.fixture(scope="module")
-def city_moment():
-    return moment(1, _opponent_has_city)
-
 
 def test_hex_production_counts_cities_twice(city_moment):
     g = city_moment
@@ -276,3 +250,13 @@ def test_drain_returns_each_event_once():
     chat.note({"event": "grudge", "color": BLUE, "partner": RED, "result": "short"})
     (grudge,) = chat.drain()
     assert grudge["card"] is None and grudge["result"] == "short"
+
+
+def test_the_valuer_gives_the_same_numbers(robber_moment):
+    g = robber_moment
+    hands = {c: hand_of(g, c) for c in g.state.colors}
+    valuer = Valuer(g, hands, Dials())
+    for a in g.playable_actions:
+        for c in g.state.colors:
+            assert valuer.robber_cost(c, a) == pytest.approx(robber_cost(g, c, a, hands[c]))
+            assert valuer.robber_value(c, a) == pytest.approx(robber_value(g, c, a, hands, Dials()))

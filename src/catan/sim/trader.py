@@ -248,6 +248,7 @@ class Trader(ValueFunctionPlayer):
         self._tried: set[tuple[int, ...]] = set()
         self._nothing_at = None  # (turn, my hand) when no good offer was found
         self.chat = None  # the game's TableChat (robber deals); the runner hands it over
+        self.grudges: dict[Color, str] = {}  # cheater -> "short" or "long" (robber deals)
 
     def after_move(self, game, setup) -> None:
         self.tracker.update(game)
@@ -267,6 +268,8 @@ class Trader(ValueFunctionPlayer):
 
     def decide(self, game, playable_actions):
         state = game.state
+        if state.current_prompt == ActionPrompt.MOVE_ROBBER and self.dials.deals and self.chat is not None:
+            return self._robber(game, playable_actions)
         if state.current_prompt == ActionPrompt.DECIDE_TRADE:
             return self._answer(game, playable_actions)
         if state.current_prompt == ActionPrompt.DECIDE_ACCEPTEES:
@@ -389,6 +392,225 @@ class Trader(ValueFunctionPlayer):
         self._tried.add(counts)
         self._offers_made += 1
         return Action(self.color, ActionType.OFFER_TRADE, counts)
+
+
+    # --- Robber deals (part 2: docs/superpowers/specs/2026-12-12-robber-deals-design.md) -----
+    # deals.py builds on this module, so it is imported where it's used.
+
+    def _hands(self, game) -> dict:
+        """Every hand as I see it: mine for real, the others from my card tracker."""
+        return {c: hand_of(game, c) if c == self.color else self.tracker.estimate(c) for c in game.state.colors}
+
+    @staticmethod
+    def _breaks(game, deal: str, protected, action) -> bool:
+        """Would this robber move break a promise (of this kind of deal) to spare `protected`?"""
+        from catan.sim.deals import touches
+
+        if deal.startswith("no_block"):
+            return touches(game, protected, action)
+        return action.value[1] == protected
+
+    def _grudge_bonus(self, game):
+        if not self.grudges:
+            return None
+        from catan.sim.deals import grudge_bonus
+
+        cheaters = list(self.grudges)
+        return lambda action: sum(grudge_bonus(game, c, action) for c in cheaters)
+
+    def _robber(self, game, actions):
+        """My robber move with deals on: the favors I owe, a deal to post, then keep or break my word."""
+        from catan.sim.deals import best_robber
+
+        bonus = self._grudge_bonus(game)
+        allowed, owed, unkeepable = self._favors(game, list(actions), bonus)
+        choice = None
+        others = [c for c in self.chat.dealers if c != self.color and c not in self.grudges]
+        post = self._choose_post(game, allowed, bonus, others) if others else None
+        if post is not None:
+            start = len(self.chat.promises)
+            self.chat.post(game, self.color, *post)
+            promises = self.chat.promises[start:]
+            if promises:
+                choice = self._keep_word(game, allowed, promises, bonus)
+        if choice is None:
+            choice = best_robber(game, self.color, allowed, bonus)
+        for p in owed:
+            broken = self._breaks(game, p.deal, p.creditor, choice)
+            result = "lapsed" if p in unkeepable else "broken" if broken else "kept"
+            self.chat.settle(game, p, "favor", result, coordinate=choice.value[0])
+        self.grudges = {c: kind for c, kind in self.grudges.items() if kind == "long"}
+        return choice
+
+    def _favors(self, game, actions, bonus):
+        """The robber moves my owed favors allow: (allowed, owed, the favors no move can keep)."""
+        from catan.sim.deals import best_robber, sandbox
+
+        owed = self.chat.favors_owed(self.color)
+        if not owed:
+            return actions, [], []
+        keeping = [a for a in actions if not any(self._breaks(game, p.deal, p.creditor, a) for p in owed)]
+        if not keeping:
+            return actions, owed, owed
+        tempting = best_robber(sandbox(game), self.color, actions, bonus)
+        if any(self._breaks(game, p.deal, p.creditor, tempting) for p in owed) and \
+                not self._chance(game, self.dials.honesty):
+            return actions, owed, []
+        return keeping, owed, []
+
+    def _keep_word(self, game, allowed, promises, bonus):
+        """The robber move after others agreed: keep every promise, or (when breaking is tempting and my
+        honesty fails) take the best move anyway. A promise no move can keep lapses."""
+        from catan.sim.deals import best_robber, sandbox
+
+        keeping = [a for a in allowed if not any(self._breaks(game, p.deal, p.debtor, a) for p in promises)]
+        if not keeping:
+            choice = best_robber(game, self.color, allowed, bonus)
+            for p in promises:
+                self.chat.settle(game, p, "spare", "lapsed", coordinate=choice.value[0])
+            return choice
+        tempting = best_robber(sandbox(game), self.color, allowed, bonus)
+        tempted = any(self._breaks(game, p.deal, p.debtor, tempting) for p in promises)
+        keep = not tempted or self._chance(game, self.dials.honesty)
+        choice = best_robber(game, self.color, keeping if keep else allowed, bonus)
+        for p in promises:
+            result = "broken" if self._breaks(game, p.deal, p.debtor, choice) else "kept"
+            self.chat.settle(game, p, "spare", result, coordinate=choice.value[0])
+        return choice
+
+    def _cheapest(self, game, mine: dict[str, int], asked: str) -> str | None:
+        """The card I'd give for `asked`: the one whose loss costs me least (None if I hold no other card)."""
+        held = [r for r in CT_RESOURCES if r != asked and mine.get(r, 0) > 0]
+        if not held:
+            return None
+        return max(held, key=lambda r: gain(game, self.color, {r: 1}, {}))
+
+    def _choose_post(self, game, allowed, bonus, others):
+        """The deal to post (deal, card, hex, open to), or None. Judged in cards (deals.py)."""
+        from catan.sim.deals import Valuer, best_robber, sandbox, touches
+
+        state, d = game.state, self.dials
+        hands = self._hands(game)
+        valuer = Valuer(game, hands, d)
+        box = sandbox(game)
+        base = best_robber(box, self.color, allowed, bonus)
+        vp = lambda c: get_visible_victory_points(state, c)  # noqa: E731
+        open_block = [c for c in others if not all(vp(c) >= vp(x) + 2 for x in state.colors if x != c)]
+        mine = hands[self.color]
+        candidates = []  # (deal, card, hex, open to, card I'd give)
+        for card in CT_RESOURCES:
+            give = self._cheapest(game, mine, card)
+            if give is not None:
+                candidates.append(("no_block_card", card, None, open_block, give))
+        candidates.append(("no_block_favor", None, None, open_block, None))
+        coordinate, victim = base.value
+        if victim in others and any(o not in (victim, self.color) and touches(game, o, base)
+                                    and sum(hands[o].values()) > 0 for o in state.colors):
+            for card in CT_RESOURCES:
+                give = self._cheapest(game, mine, card)
+                if give is not None:
+                    candidates.append(("no_steal_card", card, coordinate, [victim], give))
+            candidates.append(("no_steal_favor", None, coordinate, [victim], None))
+
+        kept_moves: dict[tuple, object] = {}
+        best, best_value = None, float("-inf")
+        for deal, card, hex_, open_to, give in candidates:
+            could = [c for c in open_to if card is None or hands[c].get(card, 0) > 0]
+            if not could:
+                continue
+            expected = [c for c in could if self._would_agree(game, valuer, c, deal, card, base)]
+            value = self._post_value(game, valuer, box, deal, card, give, expected, allowed, base, bonus,
+                                     kept_moves)
+            if value is None:
+                continue
+            worth_it = d.post_min == float("-inf") or (expected and value > d.post_min)
+            if worth_it and value > best_value:
+                best, best_value = (deal, card, hex_, open_to), value
+        return best
+
+    def _would_agree(self, game, valuer, other, deal, card, base) -> bool:
+        """Would `other` agree, judged from my side (my estimate of their hand; my move as their guess)?"""
+        from catan.sim.deals import touches
+
+        if deal.startswith("no_block"):
+            saved = valuer.robber_cost(other, base) if touches(game, other, base) else 0.0
+        else:
+            saved = valuer.steal_cost(other) if base.value[1] == other else 0.0
+        if card is not None:
+            cost = -gain(game, other, {card: 1}, {}, hand=valuer.hands[other])
+        else:
+            cost = self._favor_cost(game, valuer, other, self.color, deal)
+        return saved - cost > self.dials.agree_min
+
+    def _post_value(self, game, valuer, box, deal, card, give, expected, allowed, base, bonus, kept_moves):
+        """What a post gains me if `expected` agree: their cards or favors, minus what sparing them costs.
+        None if no robber move could keep the promise."""
+        from catan.sim.deals import best_robber
+
+        if not expected:
+            return 0.0
+        key = (deal.startswith("no_block"), frozenset(expected))
+        if key not in kept_moves:
+            keeping = [a for a in allowed if not any(self._breaks(game, deal, c, a) for c in expected)]
+            kept_moves[key] = best_robber(box, self.color, keeping, bonus) if keeping else None
+        kept = kept_moves[key]
+        if kept is None:
+            return None
+        sparing = max(0.0, valuer.robber_value(self.color, base) - valuer.robber_value(self.color, kept))
+        if card is not None:
+            return len(expected) * gain(game, self.color, {give: 1}, {card: 1}) - sparing
+        return sum(self._favor_value(game, valuer, c) for c in expected) - sparing
+
+    def _favor_value(self, game, valuer, agreer) -> float:
+        """A favor from `agreer`: what its worst robber move would cost me, times 1 in 3 (it has 3 targets)."""
+        from catanatron.models.actions import robber_possibilities
+
+        options = robber_possibilities(game.state, agreer)
+        return max((valuer.robber_cost(self.color, a) for a in options), default=0.0) / 3
+
+    def _favor_cost(self, game, valuer, agreer, poster, deal) -> float:
+        """What owing `poster` a favor costs `agreer`: how much worse its best robber move gets right now
+        if the poster is off limits (a stand-in for its next robber move)."""
+        from catanatron.models.actions import robber_possibilities
+
+        values = [(valuer.robber_value(agreer, a), a) for a in robber_possibilities(game.state, agreer)]
+        if not values:
+            return 0.0
+        spared = [v for v, a in values if not self._breaks(game, deal, poster, a)]
+        if not spared:
+            return float("inf")
+        return max(v for v, _ in values) - max(spared)
+
+    def answer_post(self, game, robber, deal, card, coordinate) -> bool:
+        """Agree to a posted deal? Only with the card in my real hand, and only if what it saves me beats
+        what it costs by more than agree_min."""
+        from catan.sim.deals import Valuer, predict_robber, touches
+
+        if robber in self.grudges:
+            return False
+        if card is not None and hand_of(game, self.color).get(card, 0) < 1:
+            return False
+        hands = self._hands(game)
+        valuer = Valuer(game, hands, self.dials)
+        if deal.startswith("no_block"):
+            estimates = {c: h for c, h in hands.items() if c != self.color}
+            predicted = predict_robber(game, robber, self.color, estimates)
+            saved = valuer.robber_cost(self.color, predicted) if touches(game, self.color, predicted) else 0.0
+        else:
+            saved = valuer.steal_cost(self.color)  # a no steal post names the player about to be robbed
+        if card is not None:
+            cost = -gain(game, self.color, {card: 1}, {})
+        else:
+            cost = self._favor_cost(game, valuer, self.color, robber, deal)
+        return saved - cost > self.dials.agree_min
+
+    def start_grudge(self, game, cheater) -> None:
+        """Someone broke a promise to me: a grudge, long with chance long_grudge (a long one stays long)."""
+        if not self.dials.grudge:
+            return
+        long_ = self.grudges.get(cheater) == "long" or self._chance(game, self.dials.long_grudge)
+        self.grudges[cheater] = "long" if long_ else "short"
+        self.chat.note({"event": "grudge", "color": self.color, "partner": cheater, "result": self.grudges[cheater]})
 
 
 def trader_bot(dials: Dials) -> Callable[[Color], Trader]:
