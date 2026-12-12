@@ -59,6 +59,12 @@ def test_gate1_with_traders(tmp_path):
     assert set(rows.loc[rows["forced"], "bot"]) == {f"{Dials().name()} forced {m}" for m in ("strong", "weak")}
     assert set(rows.loc[~rows["forced"], "bot"]) == {Dials().name()}
 
+    base = tmp_path / "gate1_F.parquet"
+    assert run("scripts/gate1.py", str(base), "0", "2", "F", "--workers", "2").returncode == 0
+    compared = run("scripts/trading_openings.py", str(base), str(out))
+    assert compared.returncode == 0, compared.stderr
+    assert "A2, change in the gap" in compared.stdout and "identical to the baseline" in compared.stdout
+
 
 def test_paired_dials(tmp_path):
     import json
@@ -69,3 +75,12 @@ def test_paired_dials(tmp_path):
     assert set(saved["wins"]) == {"T", "T(min_value=1)"}
     assert all(len(w) == 4 and set(w) <= {0, 1} for w in saved["wins"].values())
     assert "T(min_value=1):" in r.stdout and "difference" in r.stdout
+
+
+def test_trader_reference(tmp_path):
+    for batch, bot in (("f", "F"), ("t", "T")):
+        r = run("scripts/sim_batch.py", batch, "0", "3", bot, bot, bot, bot, "--workers", "2", "--root", str(tmp_path))
+        assert r.returncode == 0, r.stderr
+    r = run("scripts/trader_reference.py", "f", "t", "--root", str(tmp_path))
+    assert r.returncode == 0, r.stderr
+    assert r.stdout.count("rolls per game") == 2 and "paired by game" in r.stdout
