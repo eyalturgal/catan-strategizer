@@ -3,13 +3,19 @@
 Design: docs/superpowers/specs/2026-12-12-robber-deals-design.md. Games on the example board.
 """
 
+from collections import Counter
+
 import pytest
+from catanatron import Action, ActionType, Game
+from catanatron.models.enums import ActionPrompt
 
 from catan.board.examples import EXAMPLE_BOARD
 from catan.board.grid import HEX_CORNERS
-from catan.sim.deals import TableChat, best_robber, hex_production, sandbox, touches
+from catan.sim.deals import Promise, TableChat, best_robber, hex_production, sandbox, touches
 from catan.sim.recorder import record_game
+from catan.sim.runner import COLORS
 from catan.sim.trader import Dials, Trader, hand_of, parse_bot
+from catan.sim.translate import to_catanatron_map
 
 DEALER = "T(deals=1)"
 
@@ -131,3 +137,87 @@ def test_when_no_move_can_keep_the_promise_it_lapses(robber_moment):
     assert action in touching
     assert [p.spare for p in trader.chat.promises] == ["lapsed"] * 3
     assert all(f.grudges == [] for f in fakes)
+
+
+# --- Payments and long grudges (task 6) -------------------------------------------------
+
+def test_kept_payments_match_trades(dealer_games):
+    checked = 0
+    for rec in dealer_games:
+        trades = [m for m in rec.tables["moves"] if m["type"] == "confirm_trade"]
+        for r in rows(rec, event="pay", result="kept"):
+            assert any(m["seat"] == r["partner_seat"] and m["partner_seat"] == r["seat"] and m["turn"] == r["turn"]
+                       and m["move"] > r["move"] and m["trade_give"] == r["card_given"] and m["trade_get"] == r["card"]
+                       for m in trades)
+            checked += 1
+    assert checked
+
+
+def test_payments_come_after_the_roll(dealer_games):
+    checked = 0
+    for rec in dealer_games:
+        rolls = [m for m in rec.tables["moves"] if m["type"] == "roll"]
+        for r in rec.tables["deals"]:
+            if r["event"] == "pay" and r["result"] != "lapsed":
+                assert any(m["seat"] == r["partner_seat"] and m["turn"] == r["turn"] and m["move"] < r["move"]
+                           for m in rolls)
+                checked += 1
+    assert checked
+
+
+def trader_table(dials=Dials(deals=1)):
+    traders = [Trader(c, dials) for c in COLORS]
+    game = Game(traders, seed=1, catan_map=to_catanatron_map(EXAMPLE_BOARD))
+    chat = TableChat()
+    for trader in traders:
+        trader.join_chat(chat)
+    return game, chat, {t.color: t for t in traders}
+
+
+def offer_to(game, offerer, counts):
+    trade = (*counts, game.state.color_to_index[offerer])
+    game.state.current_trade = trade
+    game.state.current_prompt = ActionPrompt.DECIDE_TRADE
+    return trade
+
+
+def test_without_the_card_the_debtor_could_not_pay():
+    game, chat, bots = trader_table()
+    creditor, debtor = game.state.colors[0], game.state.colors[1]
+    promise = Promise("no_block_card", creditor, debtor, "BRICK", card_given="WOOD", spare="kept")
+    chat.promises.append(promise)
+    chat.pending_payment = promise
+    trade = offer_to(game, creditor, (1, 0, 0, 0, 0, 0, 1, 0, 0, 0))  # 1 wood for 1 brick
+    reject = Action(debtor, ActionType.REJECT_TRADE, trade)
+    assert bots[debtor].decide(game, [reject]) == reject  # no accept on offer: the debtor holds no brick
+    assert promise.pay == "could_not_pay"
+    assert all(bot.grudges == {} for bot in bots.values())
+
+
+def test_a_long_grudge_refuses_trades(monkeypatch):
+    import catan.sim.trader as trader
+
+    monkeypatch.setattr(trader, "trade_value", lambda *a, **k: 100.0)
+    game, chat, bots = trader_table()
+    offerer, me = game.state.colors[0], game.state.colors[1]
+    trade = offer_to(game, offerer, (0, 0, 0, 0, 1, 1, 0, 0, 0, 0))  # 1 ore for 1 wood
+    accept, reject = Action(me, ActionType.ACCEPT_TRADE, trade), Action(me, ActionType.REJECT_TRADE, trade)
+    bot = bots[me]
+    assert bot.decide(game, [accept, reject]) == accept
+    bot.grudges[offerer] = "short"
+    assert bot.decide(game, [accept, reject]) == accept  # short grudges don't reach trades
+    bot.grudges[offerer] = "long"
+    assert bot.decide(game, [accept, reject]) == reject
+    bot.tracker.estimate = lambda c: dict.fromkeys(("WOOD", "BRICK", "SHEEP", "WHEAT", "ORE"), 3)
+    assert offerer not in bot._acceptors(game, {"ORE": 1}, {"WOOD": 1})
+
+
+def test_nothing_is_left_open_at_game_end(dealer_games):
+    for rec in dealer_games:
+        pair = lambda r, flip=False: (r["partner_seat"], r["seat"]) if flip else (r["seat"], r["partner_seat"])  # noqa: E731
+        agreed = Counter(pair(r, flip=True) for r in rows(rec, event="answer", result="agreed"))  # (poster, agreer)
+        spares = Counter(pair(r) for r in rows(rec, event="spare"))
+        kept = Counter(pair(r) for r in rows(rec, event="spare", result="kept"))
+        debts = Counter(pair(r, flip=True) for r in rec.tables["deals"] if r["event"] in ("pay", "favor"))
+        assert agreed == spares
+        assert kept == debts

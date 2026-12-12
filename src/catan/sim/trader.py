@@ -249,6 +249,7 @@ class Trader(ValueFunctionPlayer):
         self._nothing_at = None  # (turn, my hand) when no good offer was found
         self.chat = None  # the game's TableChat (robber deals); the runner hands it over
         self.grudges: dict[Color, str] = {}  # cheater -> "short" or "long" (robber deals)
+        self._paying = None  # the deal payment I have on offer (robber deals)
 
     def after_move(self, game, setup) -> None:
         self.tracker.update(game)
@@ -276,6 +277,10 @@ class Trader(ValueFunctionPlayer):
             return self._choose(game, playable_actions)
         if (state.current_prompt == ActionPrompt.PLAY_TURN and state.current_color() == self.color
                 and player_has_rolled(state, self.color)):
+            if self.chat is not None and self.dials.deals:
+                payment = self._payment(game)
+                if payment is not None:
+                    return payment
             offer = self._offer(game)
             if offer is not None:
                 return offer
@@ -287,8 +292,10 @@ class Trader(ValueFunctionPlayer):
         reject = next(a for a in playable_actions if a.action_type == ActionType.REJECT_TRADE)
         accept = next((a for a in playable_actions if a.action_type == ActionType.ACCEPT_TRADE), None)
         offerer = state.colors[state.current_trade[10]]
-        if offerer == self.color or accept is None:
-            return reject  # my own offer (engine bug, TRADING.md 7a), or I can't pay
+        if self.chat is not None and self.chat.pending_payment is not None:
+            return self._answer_payment(game, self.chat.pending_payment, accept, reject)
+        if offerer == self.color or accept is None or self.grudges.get(offerer) == "long":
+            return reject  # my own offer (engine bug, TRADING.md 7a), I can't pay, or I won't deal with them
         their_gives, their_gets = _split(state.current_trade)
         mine = hand_of(game, self.color)
         value = trade_value(game, self.color, offerer, their_gets, their_gives, self.tracker.estimate(offerer),
@@ -302,6 +309,11 @@ class Trader(ValueFunctionPlayer):
     def _choose(self, game, playable_actions):
         confirms = [a for a in playable_actions if a.action_type == ActionType.CONFIRM_TRADE]
         cancel = next(a for a in playable_actions if a.action_type == ActionType.CANCEL_TRADE)
+        if self._paying is not None:  # a deal payment: only the one who owes it
+            promise, self._paying = self._paying, None
+            self.chat.pending_payment = None
+            return next((a for a in confirms if a.value[10] == promise.debtor), cancel)
+        confirms = [a for a in confirms if self.grudges.get(a.value[10]) != "long"]
         best, best_key = None, None
         for action in confirms:
             partner = action.value[10]
@@ -320,7 +332,7 @@ class Trader(ValueFunctionPlayer):
         mine = hand_of(game, self.color)
         found = []
         for other in game.state.colors:
-            if other == self.color:
+            if other == self.color or self.grudges.get(other) == "long":
                 continue
             theirs = self.tracker.estimate(other)
             if any(theirs.get(r, 0) < n for r, n in gets.items()):
@@ -603,6 +615,35 @@ class Trader(ValueFunctionPlayer):
         else:
             cost = self._favor_cost(game, valuer, self.color, robber, deal)
         return saved - cost > self.dials.agree_min
+
+    def _payment(self, game):
+        """Collect a deal payment: offer my cheapest other card for the card I was promised. Only after the
+        roll (decide calls this then), and apart from my ordinary offers."""
+        if self._paying is not None:  # back at my turn: nobody accepted the last one
+            self._paying = self.chat.pending_payment = None
+        for promise in self.chat.payments_due(self.color):
+            give = self._cheapest(game, hand_of(game, self.color), promise.card)
+            if give is None:
+                self.chat.settle(game, promise, "pay", "lapsed")  # nothing left to give: no gifts
+                continue
+            promise.card_given = give
+            self._paying = self.chat.pending_payment = promise
+            return Action(self.color, ActionType.OFFER_TRADE, _counts({give: 1}, {promise.card: 1}))
+        return None
+
+    def _answer_payment(self, game, promise, accept, reject):
+        """A deal payment is on offer: only the one who owes it answers yes, if they keep their word."""
+        if promise.debtor != self.color:
+            return reject
+        if accept is None:
+            self.chat.settle(game, promise, "pay", "could_not_pay")
+            return reject
+        tempted = gain(game, self.color, {promise.card: 1}, {promise.card_given: 1}) < 0
+        if tempted and not self._chance(game, self.dials.honesty):
+            self.chat.settle(game, promise, "pay", "broken")
+            return reject
+        self.chat.settle(game, promise, "pay", "kept")
+        return accept
 
     def start_grudge(self, game, cheater) -> None:
         """Someone broke a promise to me: a grudge, long with chance long_grudge (a long one stays long)."""
