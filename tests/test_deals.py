@@ -8,8 +8,17 @@ import subprocess
 import sys
 
 import pytest
+from catanatron import Action, ActionType, Game
+from catanatron.models.enums import CITY, ActionPrompt
+from catanatron.models.map import number_probability
+from catanatron.players.value import ValueFunctionPlayer
 
-from catan.sim.trader import Dials, parse_bot
+from catan.board.examples import EXAMPLE_BOARD
+from catan.sim.deals import (best_robber, card_value, grudge_bonus, hex_production, predict_robber, robber_cost,
+                             robber_value, steal_cost, steal_gain, touches)
+from catan.sim.runner import COLORS
+from catan.sim.trader import Dials, hand_of, parse_bot
+from catan.sim.translate import to_catanatron_map
 
 # Two games played before deals existed (2026-12-12). With deals off they must
 # replay move for move. The hash needs PYTHONHASHSEED=0, so it runs apart.
@@ -57,3 +66,121 @@ def test_bad_deal_settings():
     for spec in ("T(honesty=1.5)", "T(long_grudge=-0.1)"):
         with pytest.raises(ValueError, match="must be between 0 and 1"):
             parse_bot(spec)
+
+
+# --- Valuing robber moves (task 2) ----------------------------------------------------
+
+def moment(seed: int, ok=lambda game: True) -> Game:
+    """Four F bots on the example board, stopped at the first robber move where ok(game) holds."""
+    game = Game([ValueFunctionPlayer(c) for c in COLORS], seed=seed, catan_map=to_catanatron_map(EXAMPLE_BOARD))
+    while game.winning_color() is None:
+        if game.state.current_prompt == ActionPrompt.MOVE_ROBBER and ok(game):
+            return game
+        game.play_tick()
+    raise AssertionError("no such robber move in this game")
+
+
+def _opponent_has_city(game) -> bool:
+    return any(game.state.buildings_by_color[c][CITY] for c in game.state.colors if c != game.state.current_color())
+
+
+@pytest.fixture(scope="module")
+def robber_moment():
+    return moment(1)
+
+
+@pytest.fixture(scope="module")
+def city_moment():
+    return moment(1, _opponent_has_city)
+
+
+def test_hex_production_counts_cities_twice(city_moment):
+    g = city_moment
+    c = next(c for c in g.state.colors if c != g.state.current_color() and g.state.buildings_by_color[c][CITY])
+    node = g.state.buildings_by_color[c][CITY][0]
+    coord, tile = next((xy, t) for xy, t in g.state.board.map.land_tiles.items()
+                       if node in t.nodes.values() and t.resource is not None)
+    weight = 0
+    for n in set(tile.nodes.values()):
+        building = g.state.board.buildings.get(n)
+        if building and building[0] == c:
+            weight += 2 if building[1] == CITY else 1
+    assert weight >= 2
+    assert hex_production(g, c, coord) == {tile.resource: pytest.approx(weight * number_probability(tile.number))}
+
+
+def test_robber_cost_is_zero_for_a_player_it_misses(robber_moment):
+    g = robber_moment
+    missed = [(c, a) for a in g.playable_actions for c in g.state.colors if not touches(g, c, a)]
+    assert missed
+    assert all(robber_cost(g, c, a) == 0.0 for c, a in missed)
+
+
+def test_robber_cost_adds_the_steal_for_the_victim(robber_moment):
+    g = robber_moment
+    robber = g.state.current_color()
+    v = next(c for c in g.state.colors if c != robber and sum(hand_of(g, c).values()) > 0)
+    coord = next(iter(g.state.board.map.land_tiles))
+    robbed = Action(robber, ActionType.MOVE_ROBBER, (coord, v))
+    spared = Action(robber, ActionType.MOVE_ROBBER, (coord, None))
+    assert steal_cost(g, v) > 0
+    assert robber_cost(g, v, robbed) - robber_cost(g, v, spared) == pytest.approx(steal_cost(g, v))
+
+
+def test_best_robber_matches_f(robber_moment):
+    g = robber_moment
+    c = g.state.current_color()
+    start = g.state.random.getstate()
+    ours = best_robber(g, c, g.playable_actions)
+    g.state.random.setstate(start)
+    f = ValueFunctionPlayer(c).decide(g, g.playable_actions)
+    g.state.random.setstate(start)
+    assert ours == f
+
+
+def test_grudge_bonus_steers_the_robber(robber_moment):
+    g = robber_moment
+    c = g.state.current_color()
+    start = g.state.random.getstate()
+    plain = best_robber(g, c, g.playable_actions)
+    cheater = next(o for o in g.state.colors if o != c and not touches(g, o, plain)
+                   and any(sum(hex_production(g, o, a.value[0]).values()) > 0 for a in g.playable_actions))
+    g.state.random.setstate(start)
+    aimed = best_robber(g, c, g.playable_actions, bonus=lambda a: grudge_bonus(g, cheater, a))
+    g.state.random.setstate(start)
+    assert sum(hex_production(g, cheater, aimed.value[0]).values()) > 0
+
+
+def test_predict_robber_uses_estimates_not_real_hands(robber_moment):
+    g = robber_moment
+    robber = g.state.current_color()
+    viewer = next(o for o in g.state.colors if o != robber)
+    real = {o: hand_of(g, o) for o in g.state.colors}
+    targets = {a.value[1] for a in g.playable_actions if a.value[1] is not None} - {viewer}
+    assert targets
+    for target in targets:
+        estimates = {o: dict.fromkeys(real[o], 0) if o == target else real[o] for o in g.state.colors if o != viewer}
+        assert predict_robber(g, robber, viewer, estimates).value[1] != target
+
+
+def test_valuations_never_change_the_game(robber_moment):
+    g = robber_moment
+    robber = g.state.current_color()
+    o = next(c for c in g.state.colors if c != robber)
+    a = g.playable_actions[0]
+    hands = {c: hand_of(g, c) for c in g.state.colors}
+
+    def snapshot():
+        return dict(g.state.player_state), g.state.board.robber_coordinate, g.state.random.getstate()
+
+    before = snapshot()
+    hex_production(g, o, a.value[0])
+    card_value(g, o, "WOOD")
+    steal_cost(g, o)
+    steal_gain(g, robber, hands[o])
+    robber_cost(g, o, a)
+    robber_value(g, robber, a, hands, Dials())
+    grudge_bonus(g, o, a)
+    touches(g, o, a)
+    predict_robber(g, robber, o, {c: hands[c] for c in g.state.colors if c != o})
+    assert snapshot() == before
