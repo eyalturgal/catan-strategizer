@@ -153,7 +153,7 @@ Every Lab result goes here: the question, the method, the answer, and the sample
 - **Method:** `scripts/sim_batch.py` for batches `G2pre_F` (F, T, T, T) and `G2pre_A` (`T(max_offers=0)`, T, T, T), then `scripts/gate2.py G2pre_F G2pre_A`. F never offers and rejects every offer but still uses the bank and harbors. `T(max_offers=0)` answers offers with the Trader's judgment but never makes one. Catanatron shuffles the seats every game. All table checks passed
 - **Answer:** **passed.** The never-trader F won **16.2%** (162 of 1,000, range 14.0% to 18.6%), entirely below 20%. The accept-only bot won **22.5%** (225 of 1,000, range 20.0% to 25.2%), between F and 25%. Games had **11.0 and 16.0 player trades** each; 16.7% and 31.8% of answers to offers were "accept". Games took **77.6 and 74.2 rolls**, down from 84.3 without player trading (real games: 64.3)
 - **Sample size:** 1,000 games per batch
-- **Caveats:** bots, not people. A first check only: the official Gate 2 used 2,000 other games (below) and found the never-trader at 14.4% and the accept-only bot at 18.9%
+- **Caveats:** bots, not people. A first check only: the official Gate 2 used 2,000 other games (below) and found the never-trader at 14.5% and the accept-only bot at 19.3%
 - **What it means:** the trading layer works the way trading works at a real table: refusing to trade costs a lot, about 9 points of win rate (from a fair 25% to 16%), and trading only when asked costs a little
 
 ### Tuning the Trader's dials from game outcomes
@@ -180,33 +180,34 @@ Every Lab result goes here: the question, the method, the answer, and the sample
   - min_value 1 was slightly ahead in both rounds (+1.6, then +1.4), with its range just touching zero. Not kept: the rule was fixed in advance, and round 2 reused round 1's 500 games, so the two rounds aren't independent. A candidate for a separate test on fresh games
 - **Why the starting seat won 27.7%, not 25%:** luck in these 1,000 games (range about 25.0% to 30.6%); on the 2,000 held-out games it won 23.7%. The paired comparison cancels this out, because the candidate and the baseline played the same games
 - **Sample size:** 500 or 1,000 games per candidate, 13 candidates per round; 2,000 held-out games
-- **Caveats:** bots, not people, on an open table (a Trader accepts every offer its judgment approves). One dial at a time, so pairs of dials that only help together would be missed. The grid is coarse. The scores come from F's formula, so "good trade" means good by F's sense of value
+- **Caveats:** bots, not people, on an open table (a Trader accepts every offer its judgment approves). One dial at a time, so pairs of dials that only help together would be missed. The grid is coarse. The scores come from F's formula, so "good trade" means good by F's sense of value. Tuning ran on the code before the review fixes (commit d468233); the one fix that touches the open table changes about 1 offer in 25 games, and no desperation setting made a difference, so the results stand
 - **What it means for play:** two lessons are solid. Refusing to trade with anyone near your own score is costly (about 9 points of win rate), and so is holding out for big gains: a trade that helps a little is worth making. Everything else in the grid made little difference among these bots
 
 ### Gate 2: does the trading layer pass calibration? (official run, T1)
 - **Date:** 2026-12-11
-- **Data:** games 300,000 to 301,999 (2,000 games per batch, never used in tuning), Colonist-style boards, the tuned dials (the starting ones, entry above). Four batches, all table checks passed, no game hit the turn limit:
+- **Data:** games 300,000 to 301,999 (2,000 games per batch, never used in tuning), Colonist-style boards, the tuned dials (the starting ones, entry above), code after the review fixes (commit d468233). Four batches, all table checks passed, no game hit the turn limit:
   - `G2_F`: F among three Traders, open table
   - `G2_A`: an accept-only Trader (`max_offers=0`) among three Traders, open table
-  - `G2_F_human`, `G2_A_human`: the same at the human-like table (an approved offer is accepted 72% of the time if it moves the player toward a build, 22% otherwise)
+  - `G2_F_human`, `G2_A_human`: the same at the human-like table (an offer the Trader's judgment approves is accepted 72% of the time if it brings the player closer to a settlement or a city by F's own measure, 22% otherwise)
 - **Method:** `scripts/sim_batch.py` for each batch, then `scripts/gate2.py G2_F G2_A` and `scripts/gate2.py G2_F_human G2_A_human`. F never offers and rejects every offer, but still uses the bank and harbors. Catanatron shuffles the seats every game, so the odd bot sat in each seat about 500 times. Baseline: 4 F bots without player trading win 25% each (`F_0_4000`). **Pass rule, fixed in the design before any run:** the never-trader's whole 95% range below 20%, and the accept-only bot between the never-trader and 25%
 - **Answer: PASSED at both tables.**
 
   | Table | Never-trader (F) | Accept-only | Each full Trader | Player trades per game | Offers accepted | Rolls per game |
   |---|---|---|---|---|---|---|
-  | Open | **14.4%** (12.9% to 16.0%) | **18.9%** (17.2% to 20.7%) | 28.5% / 27.0% | 10.9 / 15.6 | 17.2% / 32.0% | 76.9 / 73.9 |
-  | Human-like | **18.1%** (16.5% to 19.9%) | **22.1%** (20.3% to 23.9%) | 27.3% / 26.0% | 6.0 / 8.8 | 7.0% / 11.5% | 79.4 / 77.8 |
+  | Open | **14.5%** (13.0% to 16.1%) | **19.3%** (17.6% to 21.1%) | 28.5% / 26.9% | 10.9 / 15.6 | 17.2% / 32.0% | 76.9 / 74.0 |
+  | Human-like | **15.7%** (14.1% to 17.3%) | **20.4%** (18.7% to 22.2%) | 28.1% / 26.5% | 8.9 / 12.9 | 12.3% / 21.9% | 77.9 / 75.1 |
 
   (Two numbers in a cell: the batch with F, then the batch with the accept-only bot.) Without player trading, games take 84.3 rolls; real games 64.3
-- **By seat** (never-trader, open table): 16.7%, 14.1%, 11.7%, 15.0% in seats 1 to 4, each about ±3.2 points: no clear seat pattern. The other batches look the same
-- **Compared with the research:** in the Edinburgh study behind `TRADING.md`, a never-trader won 12.7% and an accept-only bot 16.2%. Ours are each about 2 to 3 points higher at the open table (14.4% and 18.9%), and higher still at the human-like table, where fewer trades happen. Same pattern, somewhat smaller effect
+- **By seat** (never-trader): 17.7%, 13.6%, 12.1%, 14.7% in seats 1 to 4 at the open table; 16.7%, 14.7%, 13.4%, 17.8% at the human-like table; about 500 games and ±3.2 points each. No clear pattern beyond the small seat-1 edge among bots found earlier
+- **An earlier run, before the review fixes:** these same games were first played with two bugs. At the human-like table the 72% applied only when a trade let the player afford a new build, so offers were accepted about half as often as designed. And a desperate 2-for-1 was checked as if giving one card, so about 1 in 7 of them left the offerer still short (about once in 25 games). That run gave almost the same open table (14.4% and 18.9%), but at the human-like table only 6.0 and 8.8 trades per game and a never-trader at 18.1% (16.5% to 19.9%, a thin pass). With the design's measure, trades went up by about half and the never-trader fell to 15.7%: **the more a table trades, the more it costs to sit out**
+- **Compared with the research:** in the Edinburgh study behind `TRADING.md`, a never-trader won 12.7% and an accept-only bot 16.2%. Ours are about 2 and 3 points higher at the open table (14.5% and 19.3%), and about 3 and 4 points higher at the human-like table, where fewer trades happen. Same pattern, somewhat smaller effect
 - **Sample size:** 2,000 games per batch, 8,000 in all
 - **Caveats:**
-  - **The human-like table only just passes:** the never-trader's range ends at 19.9%, a hair under the 20% line. Trading matters less when people accept less often, which is expected, but the margin is thin
-  - The accept-only bot won 18.9% here and 22.5% in the quick check on 1,000 other games (range 20.0% to 25.2%). The two ranges barely overlap: some of that is luck, and it means a single 1,000-game number can be off by 2 to 3 points
+  - How clearly the human-like table passes depends on how willing it is to trade: it passes clearly now (range ends at 17.3%), but the buggy run with half the acceptances only just passed
+  - The accept-only bot won 19.3% here and 22.5% in the quick check on 1,000 other games (range 20.0% to 25.2%). The ranges overlap, but the gap shows a single 1,000-game number can be off by 2 to 3 points
   - Bots, not people. The human-like table borrows its acceptance rates from a 49-player lab study, not from Colonist. No table talk, promises or grudges
-  - Games got shorter with trading (74 to 79 rolls instead of 84), but are still longer than real games (64): our bots trade less, or less well, than people
-- **What it means:** the gate is open: the trading layer behaves the way trading does at a real table, so board verdicts can now be run with trading on. For play: **not trading is expensive.** A player who never trades wins about half as often as one who trades actively (14% vs 28% at the open table). Only answering others' offers recovers part of it. Making your own offers is where most of the value is. At a stingier table the cost shrinks but doesn't go away
+  - Games got shorter with trading (74 to 78 rolls instead of 84), but are still longer than real games (64): our bots trade less, or less well, than people
+- **What it means:** the gate is open: the trading layer behaves the way trading does at a real table, so board verdicts can now be run with trading on. For play: **not trading is expensive.** A player who never trades wins about half as often as one who trades actively (15% vs 28% at both tables). Only answering others' offers recovers part of it. Making your own offers is where most of the value is
 
 ---
 

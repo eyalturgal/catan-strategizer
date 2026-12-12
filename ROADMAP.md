@@ -6,7 +6,7 @@ This file is the source of truth for where the project stands. Update it at the 
 
 ## Current status
 
-- **Current phase:** Phase 4 (Strategy Library and Lab). Part 1 done (2026-12-11): the Trader bot trades with judgment and tracks cards from public information; its dials were tuned on 21,000 paired games (the starting dials stayed); **Gate 2 passed** at both table settings (a never-trader won 14.4% at the open table, 18.1% at the human-like one). Phase 3 (data layer) done 2026-12-10
+- **Current phase:** Phase 4 (Strategy Library and Lab). Part 1 done (2026-12-11): the Trader bot trades with judgment and tracks cards from public information; its dials were tuned on 21,000 paired games (the starting dials stayed); **Gate 2 passed** at both table settings (a never-trader won 14.5% at the open table, 15.7% at the human-like one). Phase 3 (data layer) done 2026-12-10
 - **Next action:** Phase 4 part 2: robber deals (Eyal's idea, T9 and T10), then the first trading experiment (T2: does trading change which opening is best?). Branches `phase3-game-tables` (PR 3) and `phase4-trading` still to merge. Eyal: keep saving board screenshots
 - **Research done (2026-12-01):** strategies and trading, 5 parts. Report: `reports/Catan strategies and trading.md`. Project docs: `docs/STRATEGY_LIBRARY.md`, `docs/TRADING.md`
 - **How the tool judges a board** (Eyal, 2026-11-30): adaptive simulation, not fixed rules. See `docs/DECISIONS.md`
@@ -114,7 +114,7 @@ Approach chosen by Eyal (2026-12-10): keep every move, build the summaries from 
 - [x] Strategy writing collected with sources (`docs/STRATEGY_LIBRARY.md`, `docs/TRADING.md`, 2026-12-01): used to name patterns and pick features, never as rules
 - [x] Trading layer (2026-12-11): the Trader judges trades by their effect on the position, weighs rules of thumb (caution toward a leader, teaming up against one), prices like a market, tracks cards from public information, and has an open and a human-like table setting (`docs/TRADING.md` 8a). Its card tracker is right 100% of the time when it says it's certain (50 games). Moved here from Phase 2 (Eyal, 2026-12-08)
 - [x] Dials tuned from game outcomes (2026-12-11): 21,000 paired games and a 2,000-game held-out check; no change cleared the keep rule, so the starting dials stay (`docs/FINDINGS.md`)
-- [x] **Gate 2 passed** (2026-12-11, 2,000 games per batch): the never-trader won 14.4% (12.9% to 16.0%) at the open table and 18.1% (16.5% to 19.9%, a thin margin) at the human-like table; the accept-only bot landed between, at 18.9% and 22.1%
+- [x] **Gate 2 passed** (2026-12-11, 2,000 games per batch): the never-trader won 14.5% (13.0% to 16.1%) at the open table and 15.7% (14.1% to 17.3%) at the human-like table; the accept-only bot landed between, at 19.3% and 20.4%
 - [ ] Robber deals as a switch (part 2, Eyal's idea): no block for a card, no steal for no steal; honesty rates as inputs (T9, T10)
 - [ ] First trading experiment (T2): does turning player trading on change which opening is best? It tests our own untested assumption
 - [ ] Lab experiments from the hypothesis lists: S1 to S15 (`docs/STRATEGY_LIBRARY.md`) and T1 to T14 (`docs/TRADING.md`), about 1,250 games per option for a 5-point difference, 7,500 for 2 points

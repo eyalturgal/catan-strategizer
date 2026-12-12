@@ -153,7 +153,7 @@ Design: `docs/superpowers/specs/2026-12-11-phase4-trading-design.md` (approved b
 
 | # | Hypothesis |
 |---|---|
-| T1 | A never-trading bot among three traders wins well below 25%; an accept-only bot lands in between (calibration). **Tested 2026-12-11: passed** (14.4% and 18.9% at the open table, 18.1% and 22.1% at the human-like one; `FINDINGS.md`) |
+| T1 | A never-trading bot among three traders wins well below 25%; an accept-only bot lands in between (calibration). **Tested 2026-12-11: passed** (never-trader 14.5% and accept-only 19.3% at the open table, 15.7% and 20.4% at the human-like one; `FINDINGS.md`) |
 | T2 | **Turning player trading on changes which opening is best on a board** (the first experiment: tests our own assumption) |
 | T3 | Trading shifts the gap between OWS and wood-brick openings |
 | T4 | Harbors are worth less when player trading is on |

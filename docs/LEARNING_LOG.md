@@ -16,6 +16,8 @@ Concepts that came up while building, in plain words. Newest session first.
 
 **Fixing the rules before seeing the data.** Gate 2's pass rule (the never-trader's whole range below 20%) and the tuning's keep rule were written into the design before any game ran. If you pick the rule after seeing the numbers, you can make almost anything pass.
 
+**Tests check the code, a review checks the design.** All the tests passed, yet a fresh reviewer found the human-like table using a different yardstick from the one we designed ("does this let me build something new?" instead of "does this bring me closer to a settlement or city?"). The tests had checked what the code did, not what the design said. Fixing it changed the result: trades at that table went up by about half, and the never-trader's win rate fell from 18.1% (a thin pass) to 15.7%. A result is only as good as the match between the code and the plan.
+
 ## 2026-12-10: Phase 3, keeping the whole game
 
 **A record of events beats a summary.** A bank statement lists every payment; a balance only says what's left. Phase 2 kept only the balance of each game (seat, start, final points, who won), so any new question meant replaying the games. Now every move is kept, like the statement, and any summary (when the first city came, which cards came from harbors) is worked out from it in seconds. Database people call this an "event log".
