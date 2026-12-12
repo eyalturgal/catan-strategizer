@@ -206,11 +206,31 @@ def _counts(raw: dict[str, pd.DataFrame]) -> pd.DataFrame:
     })
 
 
+def _deal_counts(raw: dict[str, pd.DataFrame]) -> pd.DataFrame:
+    """Robber deals per player (Phase 4 part 2). A payment is also a player trade, in trades_made."""
+    deals = raw.get("deals")
+    if deals is None:
+        deals = pd.DataFrame(columns=KEY + ["seat", "partner_seat", "event", "result"])
+    promised = deals[deals["event"].isin(["spare", "pay", "favor"])]  # seat: whose promise it was
+    paid = deals[(deals["event"] == "pay") & (deals["result"] == "kept")]  # seat: the agreer who paid
+    by_poster = paid[KEY + ["partner_seat"]].rename(columns={"partner_seat": "seat"})
+    return pd.DataFrame({
+        "deals_posted": deals[deals["event"] == "post"].groupby(PKEY).size(),
+        "deals_agreed": deals[(deals["event"] == "answer") & (deals["result"] == "agreed")].groupby(PKEY).size(),
+        "promises_kept": promised[promised["result"] == "kept"].groupby(PKEY).size(),
+        "promises_broken": promised[promised["result"] == "broken"].groupby(PKEY).size(),
+        "deal_cards_got": by_poster.groupby(PKEY).size(),
+        "deal_cards_paid": paid.groupby(PKEY).size(),
+        "deal_trades": pd.concat([paid[PKEY], by_poster]).groupby(PKEY).size(),
+    })
+
+
 def build_players(raw: dict[str, pd.DataFrame], games: pd.DataFrame) -> pd.DataFrame:
     players = _players_base(games)
     players = _openings(raw, players)
     players = _per_seat(players, _end_of_game(raw))
     players = _per_seat(players, _counts(raw), fill=0)
+    players = _per_seat(players, _deal_counts(raw), fill=0)
     players = _per_seat(players, _timing(raw))
     players = _per_seat(players, _card_sources(raw), fill=0)
     first = ["batch", "source"] + OLD_PLAYER_COLUMNS

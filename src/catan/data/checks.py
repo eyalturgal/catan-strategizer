@@ -23,14 +23,24 @@ A failure stops the build and names the game. Each problem starts with
              board gives at the second settlement's corner. This catches
              corners or hexes numbered wrongly (say after a Catanatron
              upgrade), which would quietly corrupt every opening feature
+- deals:     robber deals (Phase 4 part 2): a kept "no block" put the robber
+             on none of the agreer's buildings and a kept "no steal" didn't
+             rob them; every kept payment is a real trade of those two cards
+             later that turn; a player with honesty 1.0 never broke a promise;
+             every grudge follows a promise broken to that player, and a long
+             grudge's two players never trade again; every agreed promise ends
+             (and a kept spare is followed by its payment or favor)
 
 The card records are read from the game's hands, so "hand" alone can't fail
 on a correct recording; "move" is the check that the cards follow the rules.
 """
 
+from collections import Counter, defaultdict
+
 import pandas as pd
 
 from catan.board.board import DESERT, RESOURCES, board_from_text
+from catan.board.grid import HEX_CORNERS
 from catan.board.production import spot
 
 KEY = ["batch", "game_seed"]
@@ -276,7 +286,78 @@ def _board(raw, s) -> list[str]:
                                           f"should give {r['expected']} on this board, but gave {r['got']}")
 
 
-CHECKS = (_players, _winner, _hand, _negative, _bank, _pieces, _points, _buildings, _move, _board)
+def _plain(df: pd.DataFrame) -> pd.DataFrame:
+    """The same rows with pandas' missing values as None, so plain comparisons work row by row."""
+    return df.astype(object).where(df.notna(), None)
+
+
+def _deals(raw, s) -> list[str]:
+    deals = raw.get("deals")
+    if deals is None or deals.empty:
+        return []
+    deals, moves = _plain(deals), raw["moves"]
+    builds = defaultdict(list)  # (batch, seed, seat) -> [(move, corner)]
+    for r in _plain(moves[moves["type"].isin(["build_settlement", "build_city"])]).itertuples(index=False):
+        builds[(r.batch, r.game_seed, r.seat)].append((r.move, r.corner))
+    victims = {(r.batch, r.game_seed, r.move): r.victim_seat
+               for r in _plain(moves[moves["type"] == "move_robber"]).itertuples(index=False)}
+    trades = defaultdict(list)  # (batch, seed) -> confirm_trade rows
+    for r in _plain(moves[moves["type"] == "confirm_trade"]).itertuples(index=False):
+        trades[(r.batch, r.game_seed)].append(r)
+    games = raw["games"]
+    honest = {(g["batch"], g["game_seed"], seat) for _, g in games.iterrows() for seat in range(1, 5)
+              if "honesty=1.0" in str(g.get(f"bot_{seat}", ""))}
+
+    bad = []
+    broken = defaultdict(list)  # (batch, seed, cheater, cheated) -> moves
+    counts = defaultdict(Counter)  # (batch, seed) -> (what, poster, agreer) -> n
+    for r in deals.itertuples(index=False):
+        game = (r.batch, r.game_seed)
+
+        def flag(why):
+            bad.append({"batch": r.batch, "game_seed": r.game_seed, "move": r.move, "why": why})
+
+        if r.event == "answer" and r.result == "agreed":
+            counts[game][("agreed", r.partner_seat, r.seat)] += 1
+        elif r.event == "spare":
+            counts[game][("spare", r.seat, r.partner_seat)] += 1
+            if r.result == "kept":
+                counts[game][("kept", r.seat, r.partner_seat)] += 1
+        elif r.event in ("pay", "favor"):
+            counts[game][("debt", r.partner_seat, r.seat)] += 1
+        if r.result == "broken":
+            broken[(*game, r.seat, r.partner_seat)].append(r.move)
+            if (*game, r.seat) in honest:
+                flag("a player with honesty 1.0 broke a promise")
+        if r.event == "spare" and r.result == "kept":
+            if r.deal.startswith("no_block"):
+                corners = set(HEX_CORNERS[int(r.hex)])
+                if any(m < r.move and c in corners for m, c in builds[(*game, r.partner_seat)]):
+                    flag("a kept no block promise put the robber on the agreer's hex")
+            elif victims.get((*game, r.move)) == r.partner_seat:
+                flag("a kept no steal promise robbed the agreer")
+        if r.event == "pay" and r.result == "kept" and not any(
+                t.move > r.move and t.turn == r.turn and t.seat == r.partner_seat and t.partner_seat == r.seat
+                and t.trade_give == r.card_given and t.trade_get == r.card for t in trades[game]):
+            flag("a kept payment with no trade of those cards later that turn")
+        if r.event == "grudge":
+            if not any(m <= r.move for m in broken[(*game, r.partner_seat, r.seat)]):
+                flag("a grudge with no promise broken to that player before it")
+            if r.result == "long" and any(t.move > r.move and {t.seat, t.partner_seat} == {r.seat, r.partner_seat}
+                                          for t in trades[game]):
+                flag("a long grudge, yet the two players traded afterwards")
+    for (batch, seed), c in counts.items():
+        pairs = {(poster, agreer) for _, poster, agreer in c}
+        for poster, agreer in sorted(pairs):
+            if c[("agreed", poster, agreer)] != c[("spare", poster, agreer)] or \
+                    c[("kept", poster, agreer)] != c[("debt", poster, agreer)]:
+                bad.append({"batch": batch, "game_seed": seed, "move": None,
+                            "why": f"an unfinished promise between seats {poster} and {agreer}"})
+    found = pd.DataFrame(bad, columns=KEY + ["move", "why"])
+    return _problems(found, lambda r: f"deals: move {r['move']}: {r['why']}")
+
+
+CHECKS = (_players, _winner, _hand, _negative, _bank, _pieces, _points, _buildings, _move, _board, _deals)
 
 
 def find_problems(raw: dict[str, pd.DataFrame], summaries: dict[str, pd.DataFrame]) -> list[str]:

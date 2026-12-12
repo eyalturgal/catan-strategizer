@@ -124,6 +124,9 @@ Examples: cards from the dice are the gains on `roll` moves. A city is -3 ore an
 | trades_offered, trades_made | player trades (Phase 4): offers this player made, and trades that went through with this player on either side |
 | player_got_wood ..., player_gave_wood ... | cards got from and given to other players in trades, by resource |
 | stolen, robbed, discarded, monopoly_got | cards stolen with the robber, stolen from this player, discarded on 7s, and taken with Monopoly |
+| deals_posted, deals_agreed | robber deals (Phase 4 part 2): deals this player posted, and posts it agreed to |
+| promises_kept, promises_broken | this player's own promises (sparing someone as the robber player; paying or returning a favor as the agreer), kept or broken |
+| deal_cards_got, deal_cards_paid, deal_trades | cards collected as the robber player, cards paid as the agreer, and payments on either side. Payments are player trades too, so they are inside `trades_made`: subtract `deal_trades` for ordinary trades |
 
 **`boards`**: one row per board: the board as text, `pips_<resource>` (they add up to 58), `scarcest` (the resource or resources with the fewest pips), `desert` (its hex).
 
@@ -131,7 +134,7 @@ Examples: cards from the dice are the gains on `roll` moves. A city is -3 ore an
 
 ### Checks
 
-Every build checks the tables before saving them (`src/catan/data/checks.py`): 4 players per game; one winner with 10+ points in a finished game; card records that add up to each final hand and never go below 0; never more than the bank's 19 of a resource in players' hands; at most 5 settlements, 4 cities, 15 roads; points that add up from buildings, Longest Road, Largest Army and victory point cards; buildings that match the build moves; every move changing the cards the way the rules say (a `confirm_trade` moves exactly the traded cards between the two players, and the other trade moves change no cards); one board per board name; and every starting hand matching what the board gives at the second settlement's corner (this catches corners or hexes numbered wrongly).
+Every build checks the tables before saving them (`src/catan/data/checks.py`): 4 players per game; one winner with 10+ points in a finished game; card records that add up to each final hand and never go below 0; never more than the bank's 19 of a resource in players' hands; at most 5 settlements, 4 cities, 15 roads; points that add up from buildings, Longest Road, Largest Army and victory point cards; buildings that match the build moves; every move changing the cards the way the rules say (a `confirm_trade` moves exactly the traded cards between the two players, and the other trade moves change no cards); one board per board name; every starting hand matching what the board gives at the second settlement's corner (this catches corners or hexes numbered wrongly); and robber deals that add up: a kept "no block" never put the robber on the agreer's buildings, a kept "no steal" never robbed them, every kept payment is a real trade of those two cards later that turn, a player with honesty 1.0 never broke a promise, every grudge follows a promise broken to that player, a long grudge's two players never trade again, and every agreed promise ends.
 
 ---
 
