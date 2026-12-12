@@ -79,6 +79,7 @@ Every Lab result goes here: the question, the method, the answer, and the sample
 - **Sample size:** 1,000 boards, 2,000 games
 - **Caveats:** bots, not people, no trading. The weak opening is still a legal, plausible one (an inland spot), but nobody is forced to take it in a real game. The second result compares the forced player with ordinary F players, not two versions of the same player, and F's own formula rewards resource variety, so some of the advantage may be F's style (a bot fingerprint)
 - **Recheck with AlphaBeta bots (passed):** the first 200 of the same boards, all four players AlphaBeta (`scripts/gate1.py data/sim/gate1_AB_0_200.parquet 0 200 AB`, 34 minutes on 4 cores). Strong **18.0%** (13.3% to 23.9%) vs weak **6.0%** (3.5% to 10.2%): a gap of **12.0 points** (95% range 5.7 to 18.3). F on those same 200 boards: 20.5% vs 3.5%, a gap of 17.0. The "most pips" opening again won less than a fair 25% (its whole range sits below). Note: AlphaBeta scores the positions at the end of its look-ahead with F's formula, so this recheck is a stronger player with the same sense of value, not a fully independent one
+- **Larger run, and with trading (2026-12-12):** on 3,000 boards the gap is 13.5 points (12.0 to 15.1), and it holds with player trading on (entry "Openings with trading on" below)
 - **What it means:** the bots respond strongly to their opening, so simulation can judge openings: the gate for the Strategizer is open. For play: a weak opening is very costly (among these bots it cuts the win rate from the 25% an ordinary opening gets to under 5%), and "take the most pips" is not the best rule. It supports the project's approach of judging real options by simulation instead of by a fixed rule
 
 ### Does seat order matter? (first Lab question from simulation)
@@ -89,6 +90,7 @@ Every Lab result goes here: the question, the method, the answer, and the sample
 - **Compared with:** the 50 real games (16 / 36 / 28 / 20%: too few games to see anything this small, each seat ±12 points) and the 43k-game claim (24.9% to 25.2%, about ±0.4 points: no seat effect among online players)
 - **Sample size:** 4,000 games
 - **Caveats:** bots, not people, and no player trading. A 2.6-point gap is small: it takes a few thousand games to see it at all (about 3,000 for this tilt to stand out), and Colonist's own 41,000-game numbers show nothing. A likely mechanism, not tested: F picks its spots greedily, so the first picks get the best spots, and these bots don't make up for it later the way people might (trading, targeting the leader). **Not yet rechecked with AlphaBeta:** a tilt this small needs thousands of games, which takes hours with AlphaBeta
+- **With trading (2026-12-12):** among 4 Traders on the same games the tilt held and grew (28.0% for seat 1 down to 22.6% for seat 4), so among these bots trading does not make up for it (entry "Four trading bots on 4,000 games" below)
 - **What it means for play:** seat order barely matters. Among bots, seat 1 has a tiny edge; among online players, none was found. Don't let your seat change your plan much; the board and your picks matter far more
 
 ### Bots vs real games on Colonist-style boards
@@ -208,6 +210,57 @@ Every Lab result goes here: the question, the method, the answer, and the sample
   - Bots, not people. The human-like table borrows its acceptance rates from a 49-player lab study, not from Colonist. No table talk, promises or grudges
   - Games got shorter with trading (74 to 78 rolls instead of 84), but are still longer than real games (64): our bots trade less, or less well, than people
 - **What it means:** the gate is open: the trading layer behaves the way trading does at a real table, so board verdicts can now be run with trading on. For play: **not trading is expensive.** A player who never trades wins about half as often as one who trades actively (15% vs 28% at both tables). Only answering others' offers recovers part of it. Making your own offers is where most of the value is
+
+### Openings with trading on: does a good opening still matter? (Run A)
+- **Date:** 2026-12-12
+- **Data:** 3,000 Colonist-style boards (`generate_board(n)`, n = 0 to 2,999), each played twice as in Gate 1: red forced into the strong opening (most pips), then the weak one (a below-average inland corner), same seat and game seed (2,000,000 + n). Three sets: 4 F bots (no player trading), 4 Traders at the open table, 4 Traders at the human-like table. 18,000 games. Red's two openings were identical in all three sets on every board, so only the trading differs
+- **Method:** `scripts/gate1.py` for each set (`data/sim/gate1_F_0_3000.parquet`, `gate1_T_0_3000`, `gate1_Thuman_0_3000`), then `scripts/trading_openings.py`. Rules fixed before running: `docs/superpowers/plans/2026-12-12-lab-runs.md`. **Replay check passed:** F on boards 0 to 999 reproduced the 2026-12-08 Gate 1 exactly (20.3%, 4.7%; 189 boards only strong won, 33 only weak, 778 the same)
+- **Answer:**
+
+  | Table | Strong opening (most pips) | Weak opening | Gap, points | Gate 1 |
+  |---|---|---|---|---|
+  | No player trading (4 F) | 18.6% (17.3% to 20.1%) | 5.1% (4.4% to 5.9%) | 13.5 (12.0 to 15.1) | passed |
+  | Traders, open table | 22.9% (21.5% to 24.5%) | 7.4% (6.5% to 8.4%) | 15.5 (13.7 to 17.3) | passed |
+  | Traders, human-like table | 22.6% (21.1% to 24.1%) | 8.3% (7.4% to 9.3%) | 14.3 (12.5 to 16.0) | passed |
+
+  - **A1:** the Trader passes Gate 1 at both tables: its results respond to the opening as strongly as F's do
+  - **A2, does trading shrink the gap? No.** Change per board (with trading minus without): +2.0 points at the open table (95% range +0.03 to +3.9), +0.7 at the human-like table (-1.2 to +2.7). The open table's range clears zero by a hair, and two tables were tested, so read it as "the gap does not shrink", not as "trading widens it"
+  - **A3, does "most pips" still fall short of 25%? Yes, at both tables** (whole range below 25%). It moved closer, as predicted: +4.3 points at the open table (range +2.7 to +5.9), +3.9 at the human-like one (+2.3 to +5.5). But the weak opening gained too (+2.3, range +1.3 to +3.4; and +3.2, range +2.1 to +4.3). So trading softens any forced opening a little, not just the unbalanced one
+  - **A4 (exploratory):** strong openings touching 3 or fewer resource types gained +5.8 points with trading (1,124 boards), those touching 4 or 5 gained +3.4 (1,876 boards). The difference, +2.4 points (range -0.8 to +5.6) at the open table and +1.5 (-1.6 to +4.6) at the human-like one, fits "trading helps narrow openings more" but doesn't establish it
+- **Gate 1 on three times the boards:** without trading, 3,000 boards give strong 18.6%, weak 5.1%, a gap of 13.5 points. The first 1,000 boards gave 20.3%, 4.7% and 15.6; the new numbers sit inside those earlier ranges, and the larger run is the better estimate
+- **Sample size:** 3,000 boards per set (6,000 games), 18,000 games in all
+- **Caveats:** bots, not people. "Strong" means "most pips", which is not the best opening (A3): this compares two fixed rules, not the best opening on each board, which is T2. The forced player is measured against bots that choose their own spots with F's formula. Why the forced player gains with trading in both versions is not tested; a likely reason is that trading gets any player the resources their spots lack, so being forced off one's preferred spot costs less
+- **What it means for play:** trading doesn't rescue a bad opening. With or without trading, a weak start leaves about a third of a strong start's win chance (about 8% against 23% here). And even with trading, "take the most pips" falls short of the balanced picks the bots make for themselves. Choose the opening with care; don't count on trading to fix it
+
+### Re-testing dial settings on fresh games (Run B)
+- **Date:** 2026-12-12
+- **Data:** games 400,000 to 401,999 (2,000 games, never used before), Colonist-style boards, 4 Traders, open table. 8,000 games in all
+- **Method:** `scripts/paired_dials.py 400000 2000 "T(min_value=1)" "T(min_value=0.25)" "T(max_offers=1)"`, per-game results in `data/tuning/paired_400000_2000.json`. The tuning's paired comparison: the base Trader (the tuned dials) plays the first color against three base Traders, then each candidate plays that same color in the same games. **Rule fixed before running:** better only if the whole 95% range is above zero, worse only if all below
+- **Answer: no clear difference for any of the three.**
+
+  | Candidate | Win rate | Difference, points | 95% range |
+  |---|---|---|---|
+  | Base (tuned dials, min_value 2, max_offers 2) | 25.2% | | |
+  | min_value 1 (accept smaller gains) | 26.1% | +0.9 | -0.1 to +2.0 |
+  | min_value 0.25 (accept almost any gain) | 26.6% | +1.4 | -0.0 to +2.8 |
+  | max_offers 1 (one offer per turn) | 25.5% | +0.3 | -0.9 to +1.5 |
+
+  - **min_value:** a lower threshold leaned better again (the tuning's round 2 gave min_value 1 +1.4, range -0.0 to +2.8), but each range just touches zero. If the gain is real it is about 1 point, which needs about 5,000 paired games to show clearly. A test of that size is running (Run D)
+  - **max_offers 1:** within about 1.5 points of 2 offers per turn either way, as T13 expects
+- **Sample size:** 2,000 games per candidate
+- **Caveats:** bots at the open table. Three candidates: about a 14% chance that at least one crosses the line by luck alone. No dial was changed
+- **What it means for play:** making 1 or 2 offers per turn made no clear difference among these bots. Whether to take trades that help only a little is still open, leaning yes (and the tuning already showed that holding out for big gains costs about 8 points)
+
+### Four trading bots on 4,000 games: seat order and game length (Run C)
+- **Date:** 2026-12-12
+- **Data:** batch `T_0_4000`: games 0 to 3,999, 4 Traders, open table, every move recorded; all table checks passed and every game had a winner. Same boards, seating and game seeds as `F_0_4000` (4 F bots, no player trading), so the two batches pair game by game
+- **Method:** `scripts/sim_batch.py T_0_4000 0 4000 T T T T` (61 minutes on 12 cores), then `scripts/trader_reference.py F_0_4000 T_0_4000`. Rules fixed before running
+- **Answer:**
+  - **C1, seat order:** with trading, seats 1 to 4 won **28.0%, 25.1%, 24.3%, 22.6%** (each about ±1.4 points), against 26.2%, 25.5%, 24.7%, 23.6% without. The winner's seat averages 2.416 with trading (a tilt this big happens about 2 times in a million with equal seats) and 2.458 without (1.8%). **The early-seat edge holds with trading, and grew:** paired by game, the winner's seat moved earlier by 0.043 (95% range 0.004 to 0.081). The guess was the opposite, that trading would make up for the early seats' edge. The range ends close to zero, so Run E retests it on 4,000 fresh games
+  - **C2, game length and trades:** **72.7 rolls per game** with trading, against 84.3 without and 64.3 in real games: trading closes more than half the gap to real games. Bank and harbor trades fell from 24.9 to 17.6 per game; player trades: 18.0 per game
+- **Sample size:** 4,000 games per batch, 8,000 in all
+- **Caveats:** bots, not people. Pairing works here: the same seat won both versions of a game 53.9% of the time (about 25% if they were unrelated). Why trading would help early seats is not tested; one idea is that shorter games make the first player's extra turn worth more. Online, Colonist's 41,000-game numbers show no seat effect at all
+- **What it means for play:** nothing to change. A seat-1 edge of a few points among bots says little about people, and nobody chooses their seat. Trading made bot games shorter and closer to real ones, a sign the trading layer moves the simulation in the right direction
 
 ---
 

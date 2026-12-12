@@ -2,7 +2,7 @@
 
 How people trade and negotiate in Catan, what AI research found about trading, what our simulator can and can't do, and our plan for modeling it. **Every entry is someone else's claim, not our finding**, labeled by evidence. Our own results go in `FINDINGS.md`.
 
-**Last updated:** 2026-12-07 (section 7a: Catanatron's bots tested). Built from the research report `reports/Catan strategies and trading.md`, which has the full sources.
+**Last updated:** 2026-12-12 (section 9: first results for T2 and T13). Earlier: 2026-12-07 (section 7a: Catanatron's bots tested). Built from the research report `reports/Catan strategies and trading.md`, which has the full sources.
 
 ---
 
@@ -10,7 +10,7 @@ How people trade and negotiate in Catan, what AI research found about trading, w
 
 - **Trading matters a lot between bots.** In 10,000-game simulations, a bot that never trades wins **12.7%** instead of a fair 25%; one that only accepts offers wins 16.2%. Adding trading lifted a search bot from 41% to 58%.
 - **Catanatron's bots never offer a trade.** Its engine supports trades between players, but out of the box every simulated game is bank-and-harbor trading only. That inflates harbors' value and erases the leverage of holding a scarce resource. They don't accept trades either: the value-function bot rejected all 2,148 offers we made, and the search bots crash when offered one (checked 2026-12-07, section 7a).
-- **Our assumption is untested.** We assumed trading "rarely changes which opening is best" (`DECISIONS.md`, 2026-11-30). No published work tests this either way, so it's the first trading experiment to run (T2).
+- **Our assumption is only partly tested.** We assumed trading "rarely changes which opening is best" (`DECISIONS.md`, 2026-11-30). No published work tests this either way, so it's the first trading experiment to run (T2). A first piece (2026-12-12): among our bots, a good opening matters at least as much with trading on as without (`FINDINGS.md`).
 - **Human negotiation runs on cheap talk.** Promises not to rob, boycotts of the leader, threats and grudges are all legal as talk and none are enforceable.
 - **The best human evidence is small:** in a lab study (49 players), people accepted a lopsided 2-for-1 offer **72%** of the time when it advanced the build they had planned, but only 22% when it pulled them off their plan.
 
@@ -154,7 +154,7 @@ Design: `docs/superpowers/specs/2026-12-11-phase4-trading-design.md` (approved b
 | # | Hypothesis |
 |---|---|
 | T1 | A never-trading bot among three traders wins well below 25%; an accept-only bot lands in between (calibration). **Tested 2026-12-11: passed** (never-trader 14.5% and accept-only 19.3% at the open table, 15.7% and 20.4% at the human-like one; `FINDINGS.md`) |
-| T2 | **Turning player trading on changes which opening is best on a board** (the first experiment: tests our own assumption) |
+| T2 | **Turning player trading on changes which opening is best on a board** (the first experiment: tests our own assumption). **Partly tested 2026-12-12:** the gap between a strong and a weak opening holds with trading on (13.5 points without, 15.5 and 14.3 with), and "most pips" still falls short of 25%. Which opening is best on each board is still untested (`FINDINGS.md`, "Openings with trading on") |
 | T3 | Trading shifts the gap between OWS and wood-brick openings |
 | T4 | Harbors are worth less when player trading is on |
 | T5 | A leader boycott at 7 points beats one at 8, needs at least two players joining, and fails against a leader with a matching harbor |
@@ -165,7 +165,7 @@ Design: `docs/superpowers/specs/2026-12-11-phase4-trading-design.md` (approved b
 | T10 | Demanding tribute on every 7 gains against forgiving players and loses against players who boycott back |
 | T11 | A player out of contention can swing the win between the top two by who they trade with |
 | T12 | Bank-and-harbor-only bots reproduce the 43k "trade efficiency" pattern, showing it reflects trade mix and wealth, not bad deals |
-| T13 | Capping offers at 1 per turn changes little once 1 is allowed; 2-for-1 offers buy acceptance at a measurable cost |
+| T13 | Capping offers at 1 per turn changes little once 1 is allowed; 2-for-1 offers buy acceptance at a measurable cost. **First half supported 2026-12-12:** 1 offer per turn vs 2: +0.3 points (95% range -0.9 to +1.5) on 2,000 fresh games. The 2-for-1 half is untested |
 | T14 | Human-like acceptance rates raise a persuading bot's win rate by a measurable but limited amount |
 
 ## 10. What no number of bot games will capture

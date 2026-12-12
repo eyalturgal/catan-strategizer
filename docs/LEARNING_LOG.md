@@ -2,6 +2,18 @@
 
 Concepts that came up while building, in plain words. Newest session first.
 
+## 2026-12-12: a day of Lab runs
+
+**A replay check is a free alarm.** The first 1,000 boards of today's opening run were the same games as Gate 1 on 2026-12-08. Games replay exactly from their seed, so the new run had to match the old one game for game: 189 boards where only the strong opening won, 33 where only the weak one did, 778 the same. It matched, which shows that four days of new code didn't change how F plays.
+
+**More games move the estimate, inside its range.** On 1,000 boards the "most pips" opening won 20.3%; on 3,000 it won 18.6%. Neither number is wrong: the smaller run was less precise, and the new number sits inside its range. Always quote the range, not just the number.
+
+**Points and percentages tell different stories.** Trading lifted the weak opening from 5.1% to 7.4% (about half again) and the strong one from 18.6% to 22.9% (about a quarter more). Relatively, the weak opening gained more; in points, the strong one did. For a decision, what matters is points of win chance, so the gap between a good and a bad opening did not shrink.
+
+**Writing the guess down makes a surprise visible.** We guessed trading would erase the small seat-1 edge among bots. It grew instead. Because the guess and the test were written down before the run, nobody can quietly say afterwards "that's what we expected". A surprise that only just crosses the line gets retested on fresh games before anyone believes it.
+
+**"Just touches zero" twice is not a result.** Accepting smaller gains leaned better by about 1 point in two separate tests, each time with the range ending right at zero. It's tempting to add them up or loosen the rule. Instead, a bigger test was planned before seeing more data: to see a 1-point difference clearly takes about 5,000 paired games, and how many games a test needs depends on how small the effect is.
+
 ## 2026-12-11: Phase 4, a bot that trades with judgment
 
 **Judging a trade by its effect on the position.** The Trader doesn't follow a fixed price list. It tries the trade on a copy of the game and asks "how much better is my position now?", using the same scoring formula F uses for every move. Then it asks the same about the other player, and subtracts that, weighted by how dangerous the other player is: their gain counts more the further ahead of me they are. Against a runaway leader the weight can turn negative, so helping a trailing player becomes a plus. That's "don't trade with the leader" and "team up against the leader" as weights, not laws.

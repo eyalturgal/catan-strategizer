@@ -6,12 +6,12 @@ This file is the source of truth for where the project stands. Update it at the 
 
 ## Current status
 
-- **Current phase:** Phase 4 (Strategy Library and Lab). Part 1 done (2026-12-11): the Trader bot trades with judgment and tracks cards from public information; its dials were tuned on 21,000 paired games (the starting dials stayed); **Gate 2 passed** at both table settings (a never-trader won 14.5% at the open table, 15.7% at the human-like one). Phase 3 (data layer) done 2026-12-10
+- **Current phase:** Phase 4 (Strategy Library and Lab). Part 1 done (2026-12-11): the Trader bot trades with judgment and tracks cards from public information; its dials were tuned on 21,000 paired games (the starting dials stayed); **Gate 2 passed** at both table settings (a never-trader won 14.5% at the open table, 15.7% at the human-like one). Lab runs 2026-12-12 (Eyal out for the day): a good opening matters as much with trading on; no dial setting clearly beat the tuned ones; 4 trading bots give games closer to real length, and the small seat-1 edge grew. A second round re-checking the two close results is running. Phase 3 (data layer) done 2026-12-10
 - **Next action:** Phase 4 part 2: robber deals (Eyal's idea, T9 and T10), then the first trading experiment (T2: does trading change which opening is best?). Branches `phase3-game-tables` (PR 3) and `phase4-trading` still to merge. Eyal: keep saving board screenshots
 - **Research done (2026-12-01):** strategies and trading, 5 parts. Report: `reports/Catan strategies and trading.md`. Project docs: `docs/STRATEGY_LIBRARY.md`, `docs/TRADING.md`
 - **How the tool judges a board** (Eyal, 2026-11-30): adaptive simulation, not fixed rules. See `docs/DECISIONS.md`
 - **Blocked on:** nothing. No big human dataset exists that we can get (see `docs/DATA_SOURCES.md`); a 50-game set is analyzed
-- **Last updated:** 2026-12-11
+- **Last updated:** 2026-12-12
 
 ### Done so far
 - [x] Project idea written up in PROJECT_BRIEF.md and CLAUDE.md
@@ -32,6 +32,7 @@ This file is the source of truth for where the project stands. Update it at the 
 - [x] **Phase 2 complete:** Eyal's hand check of the translator matched, all 8 spots (2026-12-10)
 - [x] Phase 3: game tables, every move recorded; Phase 2's games replayed with identical results (2026-12-10)
 - [x] Phase 4 part 1: the Trader, the card tracker, tuned dials, Gate 2 passed (2026-12-11)
+- [x] Lab runs: openings with trading on, dial re-test, 4,000 games of 4 Traders (2026-12-12, `FINDINGS.md`)
 
 ---
 
