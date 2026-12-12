@@ -247,9 +247,14 @@ class Trader(ValueFunctionPlayer):
         self._offers_made = 0
         self._tried: set[tuple[int, ...]] = set()
         self._nothing_at = None  # (turn, my hand) when no good offer was found
+        self.chat = None  # the game's TableChat (robber deals); the runner hands it over
 
     def after_move(self, game, setup) -> None:
         self.tracker.update(game)
+
+    def join_chat(self, chat) -> None:
+        self.chat = chat
+        chat.join(self)
 
     def _random(self, game) -> random.Random:
         if self._rng is None:

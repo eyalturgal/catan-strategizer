@@ -36,7 +36,7 @@ def test_parts_load_back_as_one_table_in_order(tmp_path):
     moves = load("a", "moves", root=tmp_path)
     assert moves["game_seed"].tolist() == [1, 1, 2, 2]
     assert moves["move"].tolist() == [0, 1, 0, 1]
-    assert set(load_raw("a", root=tmp_path)) == {"games", "moves", "cards", "turns"}
+    assert set(load_raw("a", root=tmp_path)) == {"games", "moves", "cards", "turns", "deals"}
 
 
 def test_summary_tables_win_over_raw_tables_of_the_same_name(tmp_path):

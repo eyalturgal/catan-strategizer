@@ -10,7 +10,7 @@ Every simulated game is recorded move by move (`src/catan/sim/recorder.py`), sav
 
 **Where the files are** (never committed):
 ```
-data/raw/sim/<batch>/<table>/part-00000.parquet   games, moves, cards, turns: the record of every game, in parts of 250 games
+data/raw/sim/<batch>/<table>/part-00000.parquet   games, moves, cards, turns, deals: the record of every game, in parts of 250 games
 data/processed/<batch>/<table>.parquet             players, boards, games: summaries built from the record
 ```
 
@@ -89,6 +89,19 @@ Examples: cards from the dice are the gains on `roll` moves. A city is -3 ore an
 | longest_road, largest_army | true if the player holds it |
 | knights_played | knights played so far |
 | cards_in_hand, dev_cards_in_hand | resource cards and development cards held |
+
+**`deals`** (Phase 4 part 2): robber deals, one row per event. Empty for games without deals, and for batches saved before deals existed.
+
+| Column | Meaning |
+|---|---|
+| move, turn | the move the event happened on: a post, its answers and the robber player's promise on the robber move; a payment on the agreer's answer to the payment offer; promises that lapsed at the end of the game on the last move |
+| event | `post` (the robber player posts a deal), `answer` (a player answers it), `spare` (the robber player's promise to spare the agreer), `pay` (the card the agreer owes), `favor` (the agreer's favor on its next robber move), `grudge` (a cheated player's grudge) |
+| deal | `no_block_card`, `no_steal_card`, `no_block_favor`, `no_steal_favor` (empty on grudges) |
+| seat | who: the poster, the answerer, or the player whose promise it was (the robber player on `spare`, the agreer on `pay` and `favor`), or the cheated player on `grudge` |
+| partner_seat | the other side: the poster on `answer`, the agreer on `spare`, the robber player on `pay` and `favor`, the cheater on `grudge` |
+| card, card_given | the card asked for, and the card the robber player gives for it (on `pay`) |
+| hex | the robber's hex (on `spare`, and on `no_steal` posts) |
+| result | `agreed` or `declined` (answers); `kept`, `broken`, `could_not_pay` (the agreer no longer held the card) or `lapsed` (the game ended first, or no move could keep the promise); `short` or `long` (grudges) |
 
 ### Summary tables
 

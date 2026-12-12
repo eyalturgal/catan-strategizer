@@ -39,6 +39,7 @@ from catanatron.state_functions import player_key
 
 from catan.board.board import RESOURCES, Board
 from catan.board.production import spot
+from catan.sim.deals import TableChat
 from catan.sim.translate import NODE_TO_CORNER, to_catanatron_map
 
 register_builtins()
@@ -88,6 +89,12 @@ def run_game(board: Board, bots: Sequence[Bot], seed: int, recorder=None) -> Gam
     if len(bots) != 4:
         raise ValueError("a game needs exactly 4 bots")
     players = [_make(bot, color) for bot, color in zip(bots, COLORS)]
+    chat = TableChat()  # robber deals (Phase 4 part 2); empty unless a player deals
+    for player in players:
+        if hasattr(player, "join_chat"):
+            player.join_chat(chat)
+    if recorder is not None:
+        recorder.chat = chat
     game = Game(
         players,
         seed=seed,
@@ -119,6 +126,9 @@ def run_game(board: Board, bots: Sequence[Bot], seed: int, recorder=None) -> Gam
                 recorder.after_move(game, setup)
         for observer in game.observers:
             observer.after(game)
+    chat.end_game(game)
+    if recorder is not None:
+        recorder.after_game(game)
     return game
 
 

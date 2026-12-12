@@ -10,6 +10,8 @@ Four tables, one row per:
 - moves: move, in order ("roll", "build_city", "maritime_trade", "confirm_trade" ...)
 - cards: change to one player's hand, with the move that caused it
 - turns: player at the end of each turn, plus a final row per player
+- deals: robber deals (Phase 4 part 2): each post, answer, promise kept or
+  broken, and grudge, with the move it happened on
 
 Players are named by seat (1 to 4, the placement order), not by color.
 Turn numbers: 0 during setup, 1 for the first turn after it, then one more
@@ -90,6 +92,8 @@ class Recorder:
         self.moves: list[dict] = []
         self.cards: list[dict] = []
         self.turns: list[dict] = []
+        self.deals: list[dict] = []
+        self.chat = None  # the game's TableChat; the runner sets it
         self.turn = 0
         self.hands = {seat: dict.fromkeys(CARDS, 0) for seat in range(1, 5)}  # everyone starts empty
 
@@ -99,6 +103,7 @@ class Recorder:
             self.turn = 1  # the first move after setup starts turn 1
         row = self._move_row(state, state.action_records[-1], setup)
         self.moves.append(row)
+        self._collect_deals(state)
         for seat in range(1, 5):
             now = _hand(state, seat)
             for card in CARDS:
@@ -109,6 +114,27 @@ class Recorder:
         if row["type"] == "end_turn":
             self.turns += self._turn_rows(state, final=False)
             self.turn += 1
+
+    def after_game(self, game: Game) -> None:
+        """Deal events from the end of the game (promises that lapsed), on the last move."""
+        if self.moves:
+            self._collect_deals(game.state)
+
+    def _collect_deals(self, state) -> None:
+        """The chat's new events, stamped with the move just made. Seats come from the colors."""
+        if self.chat is None:
+            return
+        seat_of = lambda color: _seat(state, color)  # noqa: E731
+        for event in self.chat.drain():
+            self.deals.append({
+                **self.base, "move": self.moves[-1]["move"], "turn": self.moves[-1]["turn"],
+                "event": event["event"], "deal": event["deal"],
+                "seat": None if event["color"] is None else seat_of(event["color"]),
+                "partner_seat": None if event["partner"] is None else seat_of(event["partner"]),
+                "card": _name(event["card"]), "card_given": _name(event["card_given"]),
+                "hex": None if event["coordinate"] is None else hex_of(event["coordinate"]),
+                "result": event["result"],
+            })
 
     def _move_row(self, state, record, setup: bool) -> dict:
         action, result, value = record.action, record.result, record.action.value
@@ -171,7 +197,7 @@ class Recorder:
         return rows
 
     def finish(self, game: Game, board: Board, bots: Sequence[Bot], board_id: str) -> dict[str, list[dict]]:
-        """Add the final turn rows and the game row; return all four tables."""
+        """Add the final turn rows and the game row; return all five tables."""
         state = game.state
         self.turns += self._turn_rows(state, final=True)
         winner = game.winning_color()
@@ -191,7 +217,8 @@ class Recorder:
             "discard_limit": state.discard_limit,
             "friendly_robber": state.friendly_robber,
         }
-        return {"games": [game_row], "moves": self.moves, "cards": self.cards, "turns": self.turns}
+        return {"games": [game_row], "moves": self.moves, "cards": self.cards, "turns": self.turns,
+                "deals": self.deals}
 
 
 @dataclass
