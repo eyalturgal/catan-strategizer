@@ -276,6 +276,25 @@ Every Lab result goes here: the question, the method, the answer, and the sample
 - **Caveats:** bots, not people. Two looks at the same question (C, then E) with the pooled one only a summary. The non-trading result shows how a p of 1.8% can fail to repeat: at that level, chance alone produces a "finding" now and then
 - **What it means:** among trading bots, seat 1 wins about 27% and seat 4 about 23%, a solid result over 8,000 games. Among non-trading bots the edge is smaller than first reported and may be close to nothing. Whether trading causes the bigger edge is likely but not proven. For play, still nothing to change: nobody chooses their seat, and Colonist's 41,000 human games show no seat effect
 
+### Tuning the robber deal thresholds (Phase 4 part 2)
+- **Date:** 2026-12-12
+- **Data:** games 520,000 to 521,999 (2,000 games, never used before), Colonist-style boards, 4 Traders that make robber deals (`T(deals=1)`: honesty 0.9, grudges on, long grudges 1 in 10), open table. 10,000 games in all
+- **Method:** `scripts/paired_dials.py 520000 2000 ... --base "T(deals=1)"`, results in `data/tuning/paired_520000_2000_T_deals_1.json`. The paired comparison used for the trading dials: the base plays the first color against three base dealers, then each candidate plays that same color in the same games. Two dials, two values each: `post_min` (how much a deal must gain, in F's hand units, before the bot posts it; default 2) and `agree_min` (how much a deal must save it before it agrees; default 2). **Rule fixed before running** (`docs/superpowers/plans/2026-12-12-robber-deals.md`, Task 9): keep a value only if its whole 95% range is above zero
+- **Answer: nothing kept; the thresholds stay at 2.**
+
+  | Candidate | Win rate | Difference, points | 95% range |
+  |---|---|---|---|
+  | Base (post_min 2, agree_min 2) | 24.2% | | |
+  | post_min 0 (post even small deals) | 23.9% | -0.3 | -1.0 to +0.4 |
+  | post_min 5 (post only bigger deals) | 25.2% | +1.1 | -0.1 to +2.2 |
+  | agree_min 0 (agree more readily) | 24.8% | +0.6 | -0.5 to +1.7 |
+  | agree_min 5 (agree less readily) | 23.2% | -1.0 | -2.4 to +0.4 |
+
+  Leads, not findings: posting only bigger deals leaned better, and being slower to agree leaned worse. With 4 candidates, about a 19% chance that one crosses the line by luck
+- **Sample size:** 2,000 games per candidate
+- **Caveats:** bots at a table where everyone deals, with honesty and grudges set by us (no data measures them for people). Thresholds are in F's hand units, where a useful card is worth about 10 to 12.5
+- **What it means for play:** nothing yet. Among these bots, small changes to how picky a player is about robber deals make no clear difference
+
 ---
 
 ## Claims from others (not verified by us)
