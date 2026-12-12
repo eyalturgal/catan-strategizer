@@ -249,6 +249,7 @@ class Trader(ValueFunctionPlayer):
         self._nothing_at = None  # (turn, my hand) when no good offer was found
         self.chat = None  # the game's TableChat (robber deals); the runner hands it over
         self.grudges: dict[Color, str] = {}  # cheater -> "short" or "long" (robber deals)
+        self.cheaters: set[Color] = set()  # players I make no more deals with this game (robber deals)
         self._paying = None  # the deal payment I have on offer (robber deals)
 
     def after_move(self, game, setup) -> None:
@@ -437,7 +438,7 @@ class Trader(ValueFunctionPlayer):
         bonus = self._grudge_bonus(game)
         allowed, owed, unkeepable = self._favors(game, list(actions), bonus)
         choice = None
-        others = [c for c in self.chat.dealers if c != self.color and c not in self.grudges]
+        others = self._deal_partners()
         post = self._choose_post(game, allowed, bonus, others) if others else None
         if post is not None:
             start = len(self.chat.promises)
@@ -453,6 +454,10 @@ class Trader(ValueFunctionPlayer):
             self.chat.settle(game, p, "favor", result, coordinate=choice.value[0])
         self.grudges = {c: kind for c, kind in self.grudges.items() if kind == "long"}
         return choice
+
+    def _deal_partners(self) -> list:
+        """The other dealers I still make deals with (never one who broke a promise to me, while grudges are on)."""
+        return [c for c in self.chat.dealers if c != self.color and c not in self.cheaters]
 
     def _favors(self, game, actions, bonus):
         """The robber moves my owed favors allow: (allowed, owed, the favors no move can keep)."""
@@ -475,7 +480,9 @@ class Trader(ValueFunctionPlayer):
         honesty fails) take the best move anyway. A promise no move can keep lapses."""
         from catan.sim.deals import best_robber, sandbox
 
-        keeping = [a for a in allowed if not any(self._breaks(game, p.deal, p.debtor, a) for p in promises)]
+        on_hex = [p.coordinate for p in promises if p.deal.startswith("no_steal")]  # no steal: that hex, another victim
+        keeping = [a for a in allowed if not any(self._breaks(game, p.deal, p.debtor, a) for p in promises)
+                   and all(a.value[0] == coordinate for coordinate in on_hex)]
         if not keeping:
             choice = best_robber(game, self.color, allowed, bonus)
             for p in promises:
@@ -563,7 +570,8 @@ class Trader(ValueFunctionPlayer):
             return 0.0
         key = (deal.startswith("no_block"), frozenset(expected))
         if key not in kept_moves:
-            keeping = [a for a in allowed if not any(self._breaks(game, deal, c, a) for c in expected)]
+            keeping = [a for a in allowed if not any(self._breaks(game, deal, c, a) for c in expected)
+                       and (deal.startswith("no_block") or a.value[0] == base.value[0])]
             kept_moves[key] = best_robber(box, self.color, keeping, bonus) if keeping else None
         kept = kept_moves[key]
         if kept is None:
@@ -598,7 +606,7 @@ class Trader(ValueFunctionPlayer):
         what it costs by more than agree_min."""
         from catan.sim.deals import Valuer, predict_robber, touches
 
-        if robber in self.grudges:
+        if robber in self.cheaters:
             return False
         if card is not None and hand_of(game, self.color).get(card, 0) < 1:
             return False
@@ -622,6 +630,9 @@ class Trader(ValueFunctionPlayer):
         if self._paying is not None:  # back at my turn: nobody accepted the last one
             self._paying = self.chat.pending_payment = None
         for promise in self.chat.payments_due(self.color):
+            if self.grudges.get(promise.debtor) == "long":
+                self.chat.settle(game, promise, "pay", "lapsed")  # I don't trade with them any more
+                continue
             give = self._cheapest(game, hand_of(game, self.color), promise.card)
             if give is None:
                 self.chat.settle(game, promise, "pay", "lapsed")  # nothing left to give: no gifts
@@ -634,6 +645,9 @@ class Trader(ValueFunctionPlayer):
     def _answer_payment(self, game, promise, accept, reject):
         """A deal payment is on offer: only the one who owes it answers yes, if they keep their word."""
         if promise.debtor != self.color:
+            return reject
+        if self.grudges.get(promise.creditor) == "long":
+            self.chat.settle(game, promise, "pay", "lapsed")  # I don't trade with them any more
             return reject
         if accept is None:
             self.chat.settle(game, promise, "pay", "could_not_pay")
@@ -649,6 +663,7 @@ class Trader(ValueFunctionPlayer):
         """Someone broke a promise to me: a grudge, long with chance long_grudge (a long one stays long)."""
         if not self.dials.grudge:
             return
+        self.cheaters.add(cheater)
         long_ = self.grudges.get(cheater) == "long" or self._chance(game, self.dials.long_grudge)
         self.grudges[cheater] = "long" if long_ else "short"
         self.chat.note({"event": "grudge", "color": self.color, "partner": cheater, "result": self.grudges[cheater]})

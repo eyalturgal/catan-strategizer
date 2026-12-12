@@ -14,7 +14,7 @@ from catan.board.grid import HEX_CORNERS
 from catan.sim.deals import Promise, TableChat, best_robber, hex_production, sandbox, touches
 from catan.sim.recorder import record_game
 from catan.sim.runner import COLORS
-from catan.sim.trader import Dials, Trader, hand_of, parse_bot
+from catan.sim.trader import Dials, Trader, _set_hand, hand_of, parse_bot
 from catan.sim.translate import to_catanatron_map
 
 DEALER = "T(deals=1)"
@@ -221,3 +221,60 @@ def test_nothing_is_left_open_at_game_end(dealer_games):
         debts = Counter(pair(r, flip=True) for r in rec.tables["deals"] if r["event"] in ("pay", "favor"))
         assert agreed == spares
         assert kept == debts
+
+
+# --- Review fixes ------------------------------------------------------------------------
+
+def test_no_more_deals_with_a_cheater_after_a_short_grudge(robber_moment):
+    g = robber_moment
+    robber = g.state.current_color()
+    me = next(c for c in g.state.colors if c != robber)
+    trader = trader_at(g, me, Dials(deals=1, agree_min=float("-inf"), long_grudge=0))
+    trader.chat.join(FakeDealer(robber))
+    assert trader.answer_post(g, robber, "no_block_favor", None, None) is True
+    assert robber in trader._deal_partners()
+    trader.start_grudge(g, robber)
+    trader.grudges = {}  # the short grudge was spent on a robber move
+    assert trader.answer_post(g, robber, "no_block_favor", None, None) is False
+    assert robber not in trader._deal_partners()
+
+
+def test_no_payment_across_a_long_grudge():
+    game, chat, bots = trader_table()
+    creditor, debtor = game.state.colors[0], game.state.colors[1]
+    _set_hand(game, creditor, {"WOOD": 2})
+    _set_hand(game, debtor, {"BRICK": 2})
+    owed = Promise("no_block_card", creditor, debtor, "BRICK", spare="kept")  # the creditor holds the grudge
+    chat.promises.append(owed)
+    bots[creditor].grudges[debtor] = "long"
+    assert bots[creditor]._payment(game) is None
+    assert owed.pay == "lapsed"
+    bots[creditor].grudges = {}
+    due = Promise("no_block_card", creditor, debtor, "BRICK", card_given="WOOD", spare="kept")  # the debtor does
+    chat.promises.append(due)
+    chat.pending_payment = due
+    bots[debtor].grudges[creditor] = "long"
+    trade = offer_to(game, creditor, (1, 0, 0, 0, 0, 0, 1, 0, 0, 0))
+    accept, reject = Action(debtor, ActionType.ACCEPT_TRADE, trade), Action(debtor, ActionType.REJECT_TRADE, trade)
+    assert bots[debtor].decide(game, [accept, reject]) == reject
+    assert due.pay == "lapsed"
+    assert bots[creditor].grudges == {}
+
+
+def test_a_kept_no_steal_stays_on_the_posted_hex(shared_hex_moment):
+    g = shared_hex_moment
+    robber = g.state.current_color()
+    victims = {}
+    for a in g.playable_actions:
+        if a.value[1] is not None:
+            victims.setdefault(a.value[0], set()).add(a.value[1])
+    coordinate, on_hex = next((xy, v) for xy, v in victims.items() if len(v) >= 2)
+    debtor = sorted(on_hex, key=lambda c: c.value)[0]
+    trader = trader_at(g, robber, Dials(deals=1, honesty=1))
+    trader.chat.join(FakeDealer(debtor))
+    trader.chat.post(g, robber, "no_steal_favor", None, coordinate, [debtor])
+    start = g.state.random.getstate()
+    action = trader._keep_word(g, g.playable_actions, trader.chat.promises, None)
+    g.state.random.setstate(start)
+    assert action.value[0] == coordinate and action.value[1] not in (None, debtor)
+    assert trader.chat.promises[0].spare == "kept"

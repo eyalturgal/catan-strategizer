@@ -169,3 +169,17 @@ def test_deal_summary_columns(deal_raw, deal_s):
     paid = ((d["event"] == "pay") & (d["result"] == "kept")).sum()
     assert p["deal_cards_got"].sum() == p["deal_cards_paid"].sum() == paid
     assert p["deal_trades"].sum() == 2 * paid
+
+
+def test_a_kept_no_steal_off_the_posted_hex_is_caught(deal_raw, deal_s):
+    def change(raw):
+        d, m = raw["deals"], raw["moves"]
+        rob = m[(m["type"] == "move_robber") & m["victim_seat"].notna()].iloc[0]
+        other_hex = (int(rob["hex"]) + 1) % 19
+        base = d[d["game_seed"] == rob["game_seed"]].iloc[[0, 0]].copy()
+        base[["move", "event", "deal", "seat", "partner_seat", "hex", "result"]] = [
+            [rob["move"], "post", "no_steal_favor", rob["seat"], None, other_hex, None],
+            [rob["move"], "spare", "no_steal_favor", rob["seat"], 4 if rob["victim_seat"] != 4 else 3, rob["hex"],
+             "kept"]]
+        raw["deals"] = pd.concat([d, base.astype(d.dtypes.to_dict())], ignore_index=True)
+    assert any("posted hex" in p for p in deal_problems(corrupted(deal_raw, change), deal_s))

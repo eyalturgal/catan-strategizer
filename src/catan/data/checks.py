@@ -25,7 +25,7 @@ A failure stops the build and names the game. Each problem starts with
              upgrade), which would quietly corrupt every opening feature
 - deals:     robber deals (Phase 4 part 2): a kept "no block" put the robber
              on none of the agreer's buildings and a kept "no steal" didn't
-             rob them; every kept payment is a real trade of those two cards
+             rob them and stayed on the posted hex; every kept payment is a real trade of those two cards
              later that turn; a player with honesty 1.0 never broke a promise;
              every grudge follows a promise broken to that player, and a long
              grudge's two players never trade again; every agreed promise ends
@@ -308,6 +308,8 @@ def _deals(raw, s) -> list[str]:
     honest = {(g["batch"], g["game_seed"], seat) for _, g in games.iterrows() for seat in range(1, 5)
               if "honesty=1.0" in str(g.get(f"bot_{seat}", ""))}
 
+    posted_hex = {(r.batch, r.game_seed, r.move): r.hex for r in deals.itertuples(index=False)
+                  if r.event == "post" and str(r.deal).startswith("no_steal")}
     bad = []
     broken = defaultdict(list)  # (batch, seed, cheater, cheated) -> moves
     counts = defaultdict(Counter)  # (batch, seed) -> (what, poster, agreer) -> n
@@ -334,8 +336,11 @@ def _deals(raw, s) -> list[str]:
                 corners = set(HEX_CORNERS[int(r.hex)])
                 if any(m < r.move and c in corners for m, c in builds[(*game, r.partner_seat)]):
                     flag("a kept no block promise put the robber on the agreer's hex")
-            elif victims.get((*game, r.move)) == r.partner_seat:
-                flag("a kept no steal promise robbed the agreer")
+            else:
+                if victims.get((*game, r.move)) == r.partner_seat:
+                    flag("a kept no steal promise robbed the agreer")
+                if posted_hex.get((*game, r.move)) != r.hex:
+                    flag("a kept no steal promise left the posted hex")
         if r.event == "pay" and r.result == "kept" and not any(
                 t.move > r.move and t.turn == r.turn and t.seat == r.partner_seat and t.partner_seat == r.seat
                 and t.trade_give == r.card_given and t.trade_get == r.card for t in trades[game]):

@@ -15,9 +15,9 @@ from catanatron.models.map import number_probability
 from catanatron.players.value import ValueFunctionPlayer
 
 from catan.sim.deals import (Promise, TableChat, Valuer, best_robber, card_value, grudge_bonus, hex_production,
-                             predict_robber, robber_cost, robber_value, steal_cost, steal_gain, touches)
+                             predict_robber, robber_cost, robber_value, sandbox, steal_cost, steal_gain, touches)
 from catan.sim.runner import COLORS
-from catan.sim.trader import Dials, hand_of, parse_bot
+from catan.sim.trader import Dials, _set_hand, hand_of, parse_bot
 
 # Two games played before deals existed (2026-12-12). With deals off they must
 # replay move for move. The hash needs PYTHONHASHSEED=0, so it runs apart.
@@ -260,3 +260,17 @@ def test_the_valuer_gives_the_same_numbers(robber_moment):
         for c in g.state.colors:
             assert valuer.robber_cost(c, a) == pytest.approx(robber_cost(g, c, a, hands[c]))
             assert valuer.robber_value(c, a) == pytest.approx(robber_value(g, c, a, hands, Dials()))
+
+
+def test_judging_another_player_never_uses_their_real_hand(robber_moment):
+    """Review fix: valuing a robber move for another player must use only the judge's view of the hands."""
+    g = robber_moment
+    robber = g.state.current_color()
+    other = next(c for c in g.state.colors if c != robber)
+    view = {c: hand_of(g, c) for c in g.state.colors}
+    changed = sandbox(g)
+    _set_hand(changed, other, {"WOOD": 0, "BRICK": 0, "SHEEP": 0, "WHEAT": 0, "ORE": 7})
+    for a in g.playable_actions:
+        assert Valuer(changed, view, Dials()).robber_value(other, a) == pytest.approx(
+            Valuer(g, view, Dials()).robber_value(other, a))
+        assert robber_value(changed, other, a, view, Dials()) == pytest.approx(robber_value(g, other, a, view, Dials()))

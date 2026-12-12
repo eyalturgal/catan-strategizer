@@ -90,3 +90,22 @@ def robber_moment():
 @pytest.fixture(scope="session")
 def city_moment():
     return moment(1, _opponent_has_city)
+
+
+def _shared_hex(game) -> bool:
+    victims = {}
+    for a in game.playable_actions:
+        if a.value[1] is not None:
+            victims.setdefault(a.value[0], set()).add(a.value[1])
+    return any(len(v) >= 2 for v in victims.values())
+
+
+@pytest.fixture(scope="session")
+def shared_hex_moment():
+    """A robber move where some hex has two opponents with cards (so "no steal" deals are possible)."""
+    for seed in range(1, 30):
+        try:
+            return moment(seed, _shared_hex)
+        except AssertionError:
+            continue
+    raise AssertionError("no robber move with a shared hex in seeds 1 to 29")

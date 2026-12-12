@@ -96,12 +96,13 @@ def steal_cost(game: Game, color: Color, hand: Hand | None = None) -> float:
     return sum(-gain(game, color, {c: 1}, {}, hand) for c in held) / len(held)
 
 
-def steal_gain(game: Game, thief: Color, victim_hand: Hand) -> float:
-    """What a random card from `victim_hand` is worth to the thief, on average."""
+def steal_gain(game: Game, thief: Color, victim_hand: Hand, thief_hand: Hand | None = None) -> float:
+    """What a random card from `victim_hand` is worth to the thief, on average. `thief_hand`: the thief's
+    hand as the judge sees it (pass it whenever the thief isn't the judge, or the thief's real hand leaks)."""
     held = _cards(victim_hand)
     if not held:
         return 0.0
-    return sum(card_value(game, thief, c) for c in held) / len(held)
+    return sum(card_value(game, thief, c, thief_hand) for c in held) / len(held)
 
 
 def robber_cost(game: Game, color: Color, action: Action, hand: Hand | None = None) -> float:
@@ -121,7 +122,7 @@ def robber_value(game: Game, mover: Color, action: Action, hands: dict[Color, Ha
     `hands`: every player's hand as the mover believes it (its own real, the others estimated)."""
     vp = lambda c: get_visible_victory_points(game.state, c)  # noqa: E731
     victim = _victim(action)
-    value = steal_gain(game, mover, hands[victim]) if victim is not None else 0.0
+    value = steal_gain(game, mover, hands[victim], hands[mover]) if victim is not None else 0.0
     for other in game.state.colors:
         if other == mover:
             continue
@@ -150,7 +151,8 @@ class Valuer:
         return self._remember(("lose", color), lambda: steal_cost(self.game, color, self.hands[color]))
 
     def steal_gain(self, thief: Color, victim: Color) -> float:
-        return self._remember(("steal", thief, victim), lambda: steal_gain(self.game, thief, self.hands[victim]))
+        return self._remember(("steal", thief, victim),
+                              lambda: steal_gain(self.game, thief, self.hands[victim], self.hands[thief]))
 
     def block_cost(self, color: Color, coordinate) -> float:
         return self._remember(("block", color, coordinate), lambda: BLOCK_ROLLS * sum(
