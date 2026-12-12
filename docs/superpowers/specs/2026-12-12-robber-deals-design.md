@@ -1,7 +1,7 @@
 # Phase 4, part 2: deals around the robber (design)
 
 **Date:** 2026-12-12. **Status:** draft for Eyal's approval.
-**Direction (Eyal, 2026-12-11 and 2026-12-12):** extortion is a real layer of play on Colonist, not a small one. "No block for a brick": the player moving the robber says it, someone agrees, the robber goes elsewhere, and then the robber player offers "anything I want for your brick", which the other is expected to accept. Nothing enforces it. Most people keep their word, because that's the code of the game; someone who breaks it angers the other player and gets targeted back. "No block for no block" and "no steal for no steal" are one-for-one swaps: I spare you now, you spare me on your next robber move, and that's the end of it. Not every table plays this way.
+**Direction (Eyal, 2026-12-11 and 2026-12-12):** extortion is a real layer of play on Colonist, not a small one. "No block for a brick": the player moving the robber says it, someone agrees, the robber goes elsewhere, and then the robber player offers "anything I want for your brick", which the other is expected to accept. Nothing enforces it. Most people keep their word, because that's the code of the game; someone who breaks it angers the other player and gets targeted back. "No block for no block" and "no steal for no steal" are one-for-one swaps: I spare you now, you spare me on your next robber move, and that's the end of it. Not every table plays this way. (2026-12-12, on approving the design:) it's a way to get a resource you're missing, like trading: "no block for wheat" instead of blocking someone to steal their wheat. Players can reply "zero", lie, or just say okay; someone holding an ore they really don't want to lose would rather pay than risk a random steal. Grudges are usually small, since someone else soon leads, but in about 1 game in 10 someone stays on you the whole game or never trades with you again.
 
 Builds on the part 1 design (`docs/superpowers/specs/2026-12-11-phase4-trading-design.md`, section 7) and the Trader in `src/catan/sim/trader.py`.
 
@@ -26,7 +26,7 @@ Builds on the part 1 design (`docs/superpowers/specs/2026-12-11-phase4-trading-d
 **Non-goals (later, if ever)**
 - **Deals the other player starts** ("I'll pay you not to block me"). Eyal described only the robber player proposing.
 - **Table-wide reputation:** other players trusting a cheater less. Only the cheated player remembers.
-- **Grudges that reach ordinary trades** (refusing a cheater's trades, embargoes) and leader boycotts (T5).
+- **Short grudges that reach ordinary trades,** and leader boycotts (T5). Only the long grudge (5.5) refuses trades.
 - Deals worth more than one card, threats, bluffing, free-text chat.
 - Deals at the human-like table. Its acceptance rates come from a study of trades, not deals; experiments use the open table.
 
@@ -67,6 +67,7 @@ From `docs/RULES.md` and `docs/TRADING.md` section 2, and checked in Catanatron'
 | No steal for no steal | After choosing the hex | As in "no steal for a card" | No steal on the agreer's next robber move |
 
 - **One post per robber move**, decided at the robber prompt among all four kinds at once (a "no steal" post names the hex the robber will go to). Open to the whole table; which players deal is known to everyone, like knowing who reads the chat. The robber player may leave out players it means to block anyway (for example, a clear leader). Anyone it's open to may agree; several can.
+- **Answers:** agree, or decline. Replying "zero" is declining, whether it's true or a lie: no promise is made, and the robber player blocks by its usual judgment, which uses its card tracker (it may know the reply was a lie).
 - **Who can agree:** only someone who could keep their side. A card deal needs the agreer to hold the card, by the robber player's tracker estimate when posting and for real when answering. "No steal" deals are open only to players on the chosen hex, and only if another opponent with cards is on it too.
 - **If everyone agrees to "no block",** the robber goes to a hex touching none of them (the desert, or one touching only the robber player).
 - **The robber player posts only if it holds a card to give** (for card deals), since gifts aren't allowed.
@@ -77,7 +78,7 @@ From `docs/RULES.md` and `docs/TRADING.md` section 2, and checked in Catanatron'
 
 Every judgment uses F's scoring of the current position, as trades do, with no look-ahead beyond the move at hand and opponents' hands taken from the card tracker.
 - **Posting (robber player):** for each possible post (a card deal for each resource it's short of, the favor deals, or nothing), estimate the gain over its usual robber move: the cards or favor it would collect, from the players its tracker expects to agree, minus what sparing them costs this robber move. Post the best one if its gain clears a threshold (a dial). A setting of "always" posts the best available deal on every robber move where a legal post exists, whatever its gain (T10). Only players who deal are counted as possible agreers.
-- **Agreeing:** a player agrees if what it owes costs less than what it saves. What it saves: the damage of the robber move it predicts the robber player would make without the deal (F's choice from the robber player's seat, with unseen hands replaced by tracker estimates), if that move hits it. What a card costs: its position score with and without the trade. What a favor costs: how much worse its own best robber move would be right now if the robber player's hexes were off limits (a stand-in for its next robber move).
+- **Agreeing:** a player agrees if what it owes costs less than what it saves. What it saves: the damage of the robber move it predicts the robber player would make without the deal (F's choice from the robber player's seat, with unseen hands replaced by tracker estimates), if that move hits it. The steal counts as the average loss over the cards in its hand, so a hand holding one card it badly needs weighs that risk, and paying a card it can spare looks better. What a card costs: its position score with and without the trade. What a favor costs: how much worse its own best robber move would be right now if the robber player's hexes were off limits (a stand-in for its next robber move).
 - **The robber move itself:** F's usual choice among the moves the promises allow.
 
 ### 5.4 Keeping or breaking one's word
@@ -91,7 +92,8 @@ Every judgment uses F's scoring of the current position, as trades do, with no l
 - A bot that was cheated holds a **grudge** against the cheater (a setting, on by default).
 - With a grudge, its next robber move adds a bonus to F's score for moves that block the cheater, large enough to win unless the cheater's hexes produce almost nothing (the builder sizes it). After that move the grudge is spent.
 - It also makes no more deals with the cheater for the rest of the game.
-- Ordinary trades with the cheater are judged as usual (see non-goals).
+- Ordinary trades with the cheater are judged as usual.
+- **A long grudge,** with a set chance per broken promise (default 0.1: Eyal, about 1 game in 10): the bonus applies on every robber move for the rest of the game, and the cheated bot refuses every trade with the cheater too.
 
 ### 5.6 Recording and checks
 
@@ -100,13 +102,14 @@ Every judgment uses F's scoring of the current position, as trades do, with no l
   - a kept "no block" means the robber move touched no agreer's building; a kept "no steal" means the steal victim wasn't an agreer;
   - every paid deal matches a completed trade between the right two players with the right cards, after the robber moved;
   - with honesty 1, no promise is ever broken;
-  - every grudge follows a broken promise against that player.
+  - every grudge follows a broken promise against that player, and a bot with a long grudge never completes a trade with the cheater.
 
 ### 5.7 Settings (new dials)
 
 - **Deals on or off** (off by default, so every earlier result replays exactly and a Trader's name stays the same).
 - **Honesty rate** (default 0.9). An input, never tuned.
 - **Grudges on or off** (on by default). A setting, never tuned.
+- **Long grudge chance** (default 0.1). An input, never tuned.
 - **Posting threshold** (how much a deal must gain to be worth posting), with "always" for T10. Tuned.
 - **Agreeing threshold** (how much a deal must save to agree). Tuned.
 
@@ -126,9 +129,9 @@ Every judgment uses F's scoring of the current position, as trades do, with no l
 1. **Only the robber player proposes,** as Eyal described. Victim-started deals can come later.
 2. **Favors are one-for-one and end at the next robber move,** as Eyal described.
 3. **Promises are tested only when breaking pays.** Nobody breaks a promise for nothing; the honesty rate applies to the tempting cases.
-4. **Grudges stay with the cheated player and stay small** (one targeted robber move, no more deals). Bigger retaliation is a later switch.
+4. **Grudges stay with the cheated player and are usually small** (one targeted robber move, no more deals), because someone else soon leads. About 1 in 10 is long: on the cheater all game, and no trades. Table-wide reputation is a later switch.
 5. **Deals are off by default** so nothing measured so far changes.
-6. **Honesty and grudges are settings, not tuned,** because they describe the other players, not our skill (as with the human-like table in part 1).
+6. **Honesty and grudges (including the long-grudge chance) are settings, not tuned,** because they describe the other players, not our skill (as with the human-like table in part 1).
 
 ## 7. Left to the builder
 
