@@ -2,6 +2,46 @@
 
 Concepts that came up while building, in plain words. Newest session first.
 
+## 2026-12-12 and 13: robber deals
+
+**Comparing things in the same currency.** F scores a position with huge weights on production (100,000,000 per unit) and small ones on cards in hand (about 10 for a useful card). Comparing "being blocked" with "paying a card" on that scale would make every block look a million times worse than any card, so every bot would agree to every deal. The fix was to turn a block into cards: how many cards the hex would have given over the next 6 rolls (the average wait for the next 7), plus the card the robber steals. Two things can only be compared once they're measured in the same unit, like converting dollars and shekels before adding them.
+
+**A fresh pair of eyes finds what tests can't.** All the tests passed, but the reviewer found the bot peeking at an opponent's real hand in one corner of the math, deals restarting after a grudge, and payments slipping through a long grudge. The tests had checked what the code was written to do; the reviewer checked it against what the design said. Each fix then got a test that failed first, so the problem is pinned down for good.
+
+**Save as you go.** Two runs were lost to power cuts because the script saved only at the end. Now it saves after each setting and picks up where it left off, so a cut costs at most one setting's games. Because every game replays exactly from its seed, the saved half and the new half fit together perfectly.
+
+**When an experiment's answer is "it depends on something we didn't model".** T10 asked whether demanding a card on every 7 backfires. Among our bots it changed nothing, because a bot only gets angry at broken promises, not at being asked. So the honest answer is narrow: posting more deals costs nothing among bots that judge every deal; whether people resent constant demands is still open. A result is only as wide as the model behind it.
+
+## 2026-12-12: a day of Lab runs
+
+**A replay check is a free alarm.** The first 1,000 boards of today's opening run were the same games as Gate 1 on 2026-12-08. Games replay exactly from their seed, so the new run had to match the old one game for game: 189 boards where only the strong opening won, 33 where only the weak one did, 778 the same. It matched, which shows that four days of new code didn't change how F plays.
+
+**More games move the estimate, inside its range.** On 1,000 boards the "most pips" opening won 20.3%; on 3,000 it won 18.6%. Neither number is wrong: the smaller run was less precise, and the new number sits inside its range. Always quote the range, not just the number.
+
+**Points and percentages tell different stories.** Trading lifted the weak opening from 5.1% to 7.4% (about half again) and the strong one from 18.6% to 22.9% (about a quarter more). Relatively, the weak opening gained more; in points, the strong one did. For a decision, what matters is points of win chance, so the gap between a good and a bad opening did not shrink.
+
+**Writing the guess down makes a surprise visible.** We guessed trading would erase the small seat-1 edge among bots. It grew instead. Because the guess and the test were written down before the run, nobody can quietly say afterwards "that's what we expected". A surprise that only just crosses the line gets retested on fresh games before anyone believes it.
+
+**"Just touches zero" twice is not a result.** Accepting smaller gains leaned better by about 1 point in two separate tests, each time with the range ending right at zero. It's tempting to add them up or loosen the rule. Instead, a bigger test was planned before seeing more data: to see a 1-point difference clearly takes about 5,000 paired games, and how many games a test needs depends on how small the effect is.
+
+**A finding that doesn't repeat.** On 2026-12-08, 4,000 non-trading bot games showed early seats winning slightly more, with only a 1.8% chance of a tilt that big by luck. Today, 4,000 fresh games showed no tilt at all. A 1.8% chance sounds small, but run enough tests and chance will produce a few of them. That's why a surprising result gets repeated on new games before it counts. The trading bots' seat edge did repeat (p 1.1% on the new games), so that one stands.
+
+## 2026-12-11: Phase 4, a bot that trades with judgment
+
+**Judging a trade by its effect on the position.** The Trader doesn't follow a fixed price list. It tries the trade on a copy of the game and asks "how much better is my position now?", using the same scoring formula F uses for every move. Then it asks the same about the other player, and subtracts that, weighted by how dangerous the other player is: their gain counts more the further ahead of me they are. Against a runaway leader the weight can turn negative, so helping a trailing player becomes a plus. That's "don't trade with the leader" and "team up against the leader" as weights, not laws.
+
+**Estimating what you can't see.** Almost everything in Catan is public, so a careful player can count every hand. The one gap is a steal between two other players: you see a card move, not which one. The tracker handles it with expected values: if the victim held 2 brick and 1 ore, the thief now holds "2/3 of a brick and 1/3 of an ore". Expected values are the right average but can fool you: two half-card guesses add up to one whole card that may not exist. So the tracker also remembers *that* it guessed, and only calls a hand certain when no guess is involved.
+
+**Paired comparisons: let luck cancel out.** To compare two dial settings, both play the same boards with the same dice in the same seat. Each game gives a difference: did the change turn a loss into a win, or a win into a loss? Most games end the same way both times, so luck mostly cancels and a small difference shows up with far fewer games. The same idea as Gate 1's strong and weak openings on the same board.
+
+**Tuning versus overfitting.** Trying many settings and keeping the best one is a trap: with 13 candidates, one of them will look good by luck. Round 1 showed this: two changes had ranges entirely below zero with 500 games, and both moved back toward zero with 1,000. Three defenses were set before running: a strict rule (keep a change only if its whole range is above zero), a second, bigger round, and a held-out check on games never used in tuning. The tuning kept nothing, and that's a real answer: the starting dials were already about as good as anything in the grid, except for two clearly bad settings.
+
+**A test that can only say zero.** The held-out check compared the final dials with the starting dials, but nothing changed, so it compared a setting with itself. Games replay exactly, so it came out at exactly 0.0. That's not a finding about Catan. It only shows that games replay exactly; it can't tell whether tuning overfitted, because nothing was kept. A check that can only give one answer tells you little.
+
+**Fixing the rules before seeing the data.** Gate 2's pass rule (the never-trader's whole range below 20%) and the tuning's keep rule were written into the design before any game ran. If you pick the rule after seeing the numbers, you can make almost anything pass.
+
+**Tests check the code, a review checks the design.** All the tests passed, yet a fresh reviewer found the human-like table using a different yardstick from the one we designed ("does this let me build something new?" instead of "does this bring me closer to a settlement or city?"). The tests had checked what the code did, not what the design said. Fixing it changed the result: trades at that table went up by about half, and the never-trader's win rate fell from 18.1% (a thin pass) to 15.7%. A result is only as good as the match between the code and the plan.
+
 ## 2026-12-10: Phase 3, keeping the whole game
 
 **A record of events beats a summary.** A bank statement lists every payment; a balance only says what's left. Phase 2 kept only the balance of each game (seat, start, final points, who won), so any new question meant replaying the games. Now every move is kept, like the statement, and any summary (when the first city came, which cards came from harbors) is worked out from it in seconds. Database people call this an "event log".

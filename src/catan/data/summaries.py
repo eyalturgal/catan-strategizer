@@ -179,6 +179,8 @@ def _card_sources(raw: dict[str, pd.DataFrame]) -> pd.DataFrame:
         by_resource(res[(res["type"] == "roll") & gain], "dice_"),
         by_resource(res[(res["type"] == "maritime_trade") & gain], "bank_got_"),
         by_resource(res[(res["type"] == "maritime_trade") & loss], "bank_gave_", sign=-1),
+        by_resource(res[(res["type"] == "confirm_trade") & gain], "player_got_"),
+        by_resource(res[(res["type"] == "confirm_trade") & loss], "player_gave_", sign=-1),
         total(res[robber & mine & gain], "stolen"),
         total(res[robber & ~mine & loss], "robbed", sign=-1),
         total(res[(res["type"] == "discard_resource") & loss], "discarded", sign=-1),
@@ -189,12 +191,37 @@ def _card_sources(raw: dict[str, pd.DataFrame]) -> pd.DataFrame:
 def _counts(raw: dict[str, pd.DataFrame]) -> pd.DataFrame:
     moves, cards = raw["moves"], raw["cards"]
     trades = moves[moves["type"] == "maritime_trade"]
+    deals = moves[moves["type"] == "confirm_trade"]
     # One DataFrame from all the counts at once, so a player who appears in only
     # some of them still keeps every count (missing ones become 0 when joined)
     return pd.DataFrame({
         **{col: moves[moves["type"] == kind].groupby(PKEY).size() for col, kind in COUNTED_MOVES.items()},
         **{f"trades_{n}to1": trades[trades["give_count"] == n].groupby(PKEY).size() for n in (4, 3, 2)},
+        "trades_offered": moves[moves["type"] == "offer_trade"].groupby(PKEY).size(),
+        "trades_made": pd.concat([
+            deals[KEY + ["seat"]],
+            deals[KEY + ["partner_seat"]].rename(columns={"partner_seat": "seat"}),
+        ]).groupby(PKEY).size(),
         "vp_cards": cards[cards["card"] == "victory_point"].groupby(PKEY)["change"].sum(),
+    })
+
+
+def _deal_counts(raw: dict[str, pd.DataFrame]) -> pd.DataFrame:
+    """Robber deals per player (Phase 4 part 2). A payment is also a player trade, in trades_made."""
+    deals = raw.get("deals")
+    if deals is None:
+        deals = pd.DataFrame(columns=KEY + ["seat", "partner_seat", "event", "result"])
+    promised = deals[deals["event"].isin(["spare", "pay", "favor"])]  # seat: whose promise it was
+    paid = deals[(deals["event"] == "pay") & (deals["result"] == "kept")]  # seat: the agreer who paid
+    by_poster = paid[KEY + ["partner_seat"]].rename(columns={"partner_seat": "seat"})
+    return pd.DataFrame({
+        "deals_posted": deals[deals["event"] == "post"].groupby(PKEY).size(),
+        "deals_agreed": deals[(deals["event"] == "answer") & (deals["result"] == "agreed")].groupby(PKEY).size(),
+        "promises_kept": promised[promised["result"] == "kept"].groupby(PKEY).size(),
+        "promises_broken": promised[promised["result"] == "broken"].groupby(PKEY).size(),
+        "deal_cards_got": by_poster.groupby(PKEY).size(),
+        "deal_cards_paid": paid.groupby(PKEY).size(),
+        "deal_trades": pd.concat([paid[PKEY], by_poster]).groupby(PKEY).size(),
     })
 
 
@@ -203,6 +230,7 @@ def build_players(raw: dict[str, pd.DataFrame], games: pd.DataFrame) -> pd.DataF
     players = _openings(raw, players)
     players = _per_seat(players, _end_of_game(raw))
     players = _per_seat(players, _counts(raw), fill=0)
+    players = _per_seat(players, _deal_counts(raw), fill=0)
     players = _per_seat(players, _timing(raw))
     players = _per_seat(players, _card_sources(raw), fill=0)
     first = ["batch", "source"] + OLD_PLAYER_COLUMNS

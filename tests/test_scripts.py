@@ -31,3 +31,103 @@ def test_sim_batch_then_build_tables(tmp_path):
     rebuilt = run("scripts/build_tables.py", "t", "--root", str(tmp_path))
     assert rebuilt.returncode == 0, rebuilt.stderr
     assert load("t", "players", root=tmp_path).equals(players)
+
+
+def test_sim_batch_with_traders(tmp_path):
+    from catan.sim.trader import Dials
+
+    r = run("scripts/sim_batch.py", "tt", "0", "4", "F", "T", "T(max_offers=1)", "T",
+            "--workers", "2", "--root", str(tmp_path))
+    assert r.returncode == 0, r.stderr
+    bots = set(load("tt", "players", root=tmp_path)["bot"])
+    assert bots == {"F", Dials().name(), Dials(max_offers=1).name()}
+    summary = run("scripts/gate2.py", "tt", "--root", str(tmp_path))
+    assert summary.returncode == 0, summary.stderr
+    assert "trades per game" in summary.stdout
+
+
+def test_gate1_with_traders(tmp_path):
+    import pandas as pd
+
+    from catan.sim.trader import Dials
+
+    out = tmp_path / "gate1_T.parquet"
+    r = run("scripts/gate1.py", str(out), "0", "2", "T", "--workers", "2")
+    assert r.returncode == 0, r.stderr
+    rows = pd.read_parquet(out)
+    assert len(rows) == 16  # 2 boards, each played strong and weak, 4 players
+    assert set(rows.loc[rows["forced"], "bot"]) == {f"{Dials().name()} forced {m}" for m in ("strong", "weak")}
+    assert set(rows.loc[~rows["forced"], "bot"]) == {Dials().name()}
+
+    base = tmp_path / "gate1_F.parquet"
+    assert run("scripts/gate1.py", str(base), "0", "2", "F", "--workers", "2").returncode == 0
+    compared = run("scripts/trading_openings.py", str(base), str(out))
+    assert compared.returncode == 0, compared.stderr
+    assert "A2, change in the gap" in compared.stdout and "identical to the baseline" in compared.stdout
+
+
+def test_paired_dials(tmp_path):
+    import json
+
+    r = run("scripts/paired_dials.py", "0", "4", "T(min_value=1)", "--workers", "2", "--root", str(tmp_path))
+    assert r.returncode == 0, r.stderr
+    saved = json.loads((tmp_path / "tuning" / "paired_0_4.json").read_text())
+    assert set(saved["wins"]) == {"T", "T(min_value=1)"}
+    assert all(len(w) == 4 and set(w) <= {0, 1} for w in saved["wins"].values())
+    assert "T(min_value=1):" in r.stdout and "difference" in r.stdout
+
+
+def test_trader_reference(tmp_path):
+    for batch, bot in (("f", "F"), ("t", "T")):
+        r = run("scripts/sim_batch.py", batch, "0", "3", bot, bot, bot, bot, "--workers", "2", "--root", str(tmp_path))
+        assert r.returncode == 0, r.stderr
+    r = run("scripts/trader_reference.py", "f", "t", "--root", str(tmp_path))
+    assert r.returncode == 0, r.stderr
+    assert r.stdout.count("rolls per game") == 2 and "paired by game" in r.stdout
+
+
+def test_paired_dials_with_opponents(tmp_path):
+    import json
+
+    base, candidate, opponents = "T(deals=1)", "T(deals=1,agree_min=inf)", "T(deals=1,honesty=0.5)"
+    r = run("scripts/paired_dials.py", "0", "2", candidate, "--base", base, "--opponents", opponents,
+            "--workers", "2", "--root", str(tmp_path))
+    assert r.returncode == 0, r.stderr
+    assert base in r.stdout and candidate in r.stdout and opponents in r.stdout
+    (saved_file,) = (tmp_path / "tuning").glob("paired_0_2*.json")
+    saved = json.loads(saved_file.read_text())
+    assert saved["opponents"] == opponents and set(saved["wins"]) == {base, candidate}
+
+
+def test_paired_files_for_different_opponents_dont_overwrite(tmp_path):
+    for opponents in ("T(deals=1,honesty=1)", "T(deals=1,honesty=0.5)"):
+        r = run("scripts/paired_dials.py", "0", "1", "T(deals=1,agree_min=inf)", "--base", "T(deals=1)",
+                "--opponents", opponents, "--workers", "1", "--root", str(tmp_path))
+        assert r.returncode == 0, r.stderr
+    assert len(list((tmp_path / "tuning").glob("paired_0_1*.json"))) == 2
+
+
+def test_deals_report(tmp_path):
+    dealer = "T(deals=1)"
+    r = run("scripts/sim_batch.py", "d", "0", "3", dealer, dealer, dealer, dealer, "--workers", "2",
+            "--root", str(tmp_path))
+    assert r.returncode == 0, r.stderr
+    r = run("scripts/deals_report.py", "d", "--root", str(tmp_path))
+    assert r.returncode == 0, r.stderr
+    for words in ("posts per robber move", "kept", "broken", "rolls per game", "seats 1 to 4 won"):
+        assert words in r.stdout
+
+
+def test_paired_dials_picks_up_where_it_left_off(tmp_path):
+    import json
+
+    first = run("scripts/paired_dials.py", "0", "2", "T(min_value=1)", "--workers", "2", "--root", str(tmp_path))
+    assert first.returncode == 0, first.stderr
+    again = run("scripts/paired_dials.py", "0", "2", "T(min_value=1)", "T(max_offers=1)", "--workers", "2",
+                "--root", str(tmp_path))
+    assert again.returncode == 0, again.stderr
+    assert "T: already played" in again.stdout and "T(min_value=1): already played" in again.stdout
+    assert "T(max_offers=1): already played" not in again.stdout
+    saved = json.loads((tmp_path / "tuning" / "paired_0_2.json").read_text())
+    assert set(saved["wins"]) == {"T", "T(min_value=1)", "T(max_offers=1)"}
+    assert saved["wins"]["T(min_value=1)"] == json.loads(json.dumps(saved["wins"]["T(min_value=1)"]))

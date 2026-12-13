@@ -7,9 +7,11 @@ that would have been played without it.
 
 Four tables, one row per:
 - games: game (the board as text, the bots, who won, versions, rules)
-- moves: move, in order ("roll", "build_city", "maritime_trade" ...)
+- moves: move, in order ("roll", "build_city", "maritime_trade", "confirm_trade" ...)
 - cards: change to one player's hand, with the move that caused it
 - turns: player at the end of each turn, plus a final row per player
+- deals: robber deals (Phase 4 part 2): each post, answer, promise kept or
+  broken, and grudge, with the move it happened on
 
 Players are named by seat (1 to 4, the placement order), not by color.
 Turn numbers: 0 during setup, 1 for the first turn after it, then one more
@@ -70,6 +72,14 @@ def _name(card) -> str | None:
     return None if card is None else str(card).lower()
 
 
+TRADE_MOVES = ("offer_trade", "accept_trade", "reject_trade", "confirm_trade")
+
+
+def _trade_cards(counts) -> str:
+    """Catanatron's 5 counts (wood, brick, sheep, wheat, ore) as card names, e.g. "brick,brick"."""
+    return ",".join(r for r, n in zip(RESOURCES, counts) for _ in range(n))
+
+
 def _hand(state, seat: int) -> dict[str, int]:
     return {c: state.player_state[f"P{seat - 1}_{c.upper()}_IN_HAND"] for c in CARDS}
 
@@ -82,6 +92,8 @@ class Recorder:
         self.moves: list[dict] = []
         self.cards: list[dict] = []
         self.turns: list[dict] = []
+        self.deals: list[dict] = []
+        self.chat = None  # the game's TableChat; the runner sets it
         self.turn = 0
         self.hands = {seat: dict.fromkeys(CARDS, 0) for seat in range(1, 5)}  # everyone starts empty
 
@@ -91,6 +103,7 @@ class Recorder:
             self.turn = 1  # the first move after setup starts turn 1
         row = self._move_row(state, state.action_records[-1], setup)
         self.moves.append(row)
+        self._collect_deals(state)
         for seat in range(1, 5):
             now = _hand(state, seat)
             for card in CARDS:
@@ -102,6 +115,27 @@ class Recorder:
             self.turns += self._turn_rows(state, final=False)
             self.turn += 1
 
+    def after_game(self, game: Game) -> None:
+        """Deal events from the end of the game (promises that lapsed), on the last move."""
+        if self.moves:
+            self._collect_deals(game.state)
+
+    def _collect_deals(self, state) -> None:
+        """The chat's new events, stamped with the move just made. Seats come from the colors."""
+        if self.chat is None:
+            return
+        seat_of = lambda color: _seat(state, color)  # noqa: E731
+        for event in self.chat.drain():
+            self.deals.append({
+                **self.base, "move": self.moves[-1]["move"], "turn": self.moves[-1]["turn"],
+                "event": event["event"], "deal": event["deal"],
+                "seat": None if event["color"] is None else seat_of(event["color"]),
+                "partner_seat": None if event["partner"] is None else seat_of(event["partner"]),
+                "card": _name(event["card"]), "card_given": _name(event["card_given"]),
+                "hex": None if event["coordinate"] is None else hex_of(event["coordinate"]),
+                "result": event["result"],
+            })
+
     def _move_row(self, state, record, setup: bool) -> dict:
         action, result, value = record.action, record.result, record.action.value
         kind = action.action_type.name.lower()
@@ -110,6 +144,7 @@ class Recorder:
             "seat": _seat(state, action.color), "type": kind,
             "corner": None, "road": None, "hex": None, "victim_seat": None, "card": None,
             "die_1": None, "die_2": None, "give": None, "give_count": None, "get": None,
+            "trade_give": None, "trade_get": None, "partner_seat": None,
         }
         if kind in ("build_settlement", "build_city"):
             row["corner"] = NODE_TO_CORNER[value]
@@ -132,6 +167,11 @@ class Recorder:
             # 5 slots: the cards given (unused slots empty: 4:1 fills 4, 3:1 fills 3, 2:1 fills 2), then the card got
             given = [r for r in value[:4] if r is not None]
             row["give"], row["give_count"], row["get"] = _name(given[0]), len(given), _name(value[4])
+        elif kind in TRADE_MOVES:
+            # Player trades: the first 10 numbers are the offerer's 5 counts given, then 5 asked
+            row["trade_give"], row["trade_get"] = _trade_cards(value[:5]), _trade_cards(value[5:10])
+            if kind == "confirm_trade":
+                row["partner_seat"] = _seat(state, value[10])
         return row
 
     def _turn_rows(self, state, final: bool) -> list[dict]:
@@ -157,7 +197,7 @@ class Recorder:
         return rows
 
     def finish(self, game: Game, board: Board, bots: Sequence[Bot], board_id: str) -> dict[str, list[dict]]:
-        """Add the final turn rows and the game row; return all four tables."""
+        """Add the final turn rows and the game row; return all five tables."""
         state = game.state
         self.turns += self._turn_rows(state, final=True)
         winner = game.winning_color()
@@ -177,7 +217,8 @@ class Recorder:
             "discard_limit": state.discard_limit,
             "friendly_robber": state.friendly_robber,
         }
-        return {"games": [game_row], "moves": self.moves, "cards": self.cards, "turns": self.turns}
+        return {"games": [game_row], "moves": self.moves, "cards": self.cards, "turns": self.turns,
+                "deals": self.deals}
 
 
 @dataclass

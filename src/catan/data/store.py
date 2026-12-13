@@ -19,7 +19,7 @@ from pathlib import Path
 import pandas as pd
 
 DATA_ROOT = Path(__file__).resolve().parents[3] / "data"
-RAW_TABLES = ("games", "moves", "cards", "turns")
+RAW_TABLES = ("games", "moves", "cards", "turns", "deals")
 SUMMARY_TABLES = ("players", "boards", "games")
 
 _NAME = re.compile(r"[A-Za-z0-9_-]+")
@@ -40,8 +40,13 @@ DTYPES: dict[str, dict[str, str]] = {
         **_ID, "move": "Int64", "turn": "Int64", "phase": "string", "seat": "Int64", "type": "string",
         "corner": "Int64", "road": "Int64", "hex": "Int64", "victim_seat": "Int64", "card": "string",
         "die_1": "Int64", "die_2": "Int64", "give": "string", "give_count": "Int64", "get": "string",
+        "trade_give": "string", "trade_get": "string", "partner_seat": "Int64",
     },
     "cards": {**_ID, "move": "Int64", "seat": "Int64", "card": "string", "change": "Int64"},
+    "deals": {
+        **_ID, "move": "Int64", "turn": "Int64", "event": "string", "deal": "string", "seat": "Int64",
+        "partner_seat": "Int64", "card": "string", "card_given": "string", "hex": "Int64", "result": "string",
+    },
     "turns": {
         **_ID, "turn": "Int64", "final": "boolean", "seat": "Int64", "points": "Int64",
         "visible_points": "Int64", "settlements": "Int64", "cities": "Int64", "roads": "Int64",
@@ -81,7 +86,7 @@ def to_frames(records: list[dict[str, list[dict]]]) -> dict[str, pd.DataFrame]:
     """Many games' tables (as the recorder returns them) joined into one table each."""
     frames = {}
     for table in RAW_TABLES:
-        rows = [row for record in records for row in record[table]]
+        rows = [row for record in records for row in record.get(table, [])]
         df = pd.DataFrame(rows, columns=None if rows else list(DTYPES[table]))
         frames[table] = df.astype({c: t for c, t in DTYPES[table].items() if c in df.columns})
     return frames
@@ -111,9 +116,15 @@ def _not_found(batch: str, table: str, root: Path | None) -> FileNotFoundError:
 
 def _read_parts(batch: str, table: str, root: Path | None) -> pd.DataFrame:
     parts = sorted((raw_dir(batch, root) / table).glob("part-*.parquet"))
+    if not parts and table == "deals" and (raw_dir(batch, root) / "moves").is_dir():
+        # A batch saved before robber deals existed (Phase 4 part 2): no deals were made
+        return pd.DataFrame({c: pd.Series(dtype=t) for c, t in DTYPES[table].items()})
     if not parts:
         raise _not_found(batch, table, root)
-    return pd.concat([pd.read_parquet(p) for p in parts], ignore_index=True)
+    df = pd.concat([pd.read_parquet(p) for p in parts], ignore_index=True)
+    # Batches saved before a column existed (e.g. the trade columns, Phase 4) get it as empty
+    missing = {c: t for c, t in DTYPES[table].items() if c not in df.columns}
+    return df.assign(**{c: pd.Series(pd.NA, index=df.index, dtype=t) for c, t in missing.items()})
 
 
 def _load_one(batch: str, table: str, root: Path | None) -> pd.DataFrame:
@@ -128,7 +139,7 @@ def _load_one(batch: str, table: str, root: Path | None) -> pd.DataFrame:
 
 
 def load_raw(batch: str, root: Path | None = None) -> dict[str, pd.DataFrame]:
-    """All four raw tables of a batch (never the summaries)."""
+    """All the raw tables of a batch (never the summaries)."""
     return {table: _read_parts(batch, table, root) for table in RAW_TABLES}
 
 

@@ -7,6 +7,9 @@ chi2_sf: how often a spread at least this big would happen by luck alone
          (the "p-value" of a chi-square test), e.g. for "do seats win equally?".
 two_sided_p: the same "by luck alone" chance for a result measured in standard
          errors (z), e.g. for "do earlier seats win more?".
+paired_diff: the average difference between two versions played on the same
+         games (same boards, seats and dice), with its 95% range. Pairing
+         cancels most of the luck, so fewer games give a clear answer.
 """
 
 import math
@@ -34,3 +37,15 @@ def chi2_sf(x: float, df: int) -> float:
 def two_sided_p(z: float) -> float:
     """Chance of a result at least |z| standard errors from zero, either way, by luck alone."""
     return math.erfc(abs(z) / math.sqrt(2))
+
+
+def paired_diff(a: list[int], b: list[int]) -> tuple[float, float, float]:
+    """Mean of a - b game by game, with a 95% range (normal approximation)."""
+    if len(a) != len(b) or not a:
+        raise ValueError("paired_diff needs two equally long, non-empty lists")
+    d = [x - y for x, y in zip(a, b)]
+    n = len(d)
+    mean = sum(d) / n
+    var = sum((x - mean) ** 2 for x in d) / (n - 1) if n > 1 else 0.0
+    half = 1.96 * math.sqrt(var / n)
+    return mean, mean - half, mean + half

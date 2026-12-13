@@ -2,7 +2,7 @@
 
 How people trade and negotiate in Catan, what AI research found about trading, what our simulator can and can't do, and our plan for modeling it. **Every entry is someone else's claim, not our finding**, labeled by evidence. Our own results go in `FINDINGS.md`.
 
-**Last updated:** 2026-12-07 (section 7a: Catanatron's bots tested). Built from the research report `reports/Catan strategies and trading.md`, which has the full sources.
+**Last updated:** 2026-12-13 (section 9: robber deals built, T9 and T10 tested). 2026-12-12: first results for T2 and T13. Earlier: 2026-12-07 (section 7a: Catanatron's bots tested). Built from the research report `reports/Catan strategies and trading.md`, which has the full sources.
 
 ---
 
@@ -10,7 +10,7 @@ How people trade and negotiate in Catan, what AI research found about trading, w
 
 - **Trading matters a lot between bots.** In 10,000-game simulations, a bot that never trades wins **12.7%** instead of a fair 25%; one that only accepts offers wins 16.2%. Adding trading lifted a search bot from 41% to 58%.
 - **Catanatron's bots never offer a trade.** Its engine supports trades between players, but out of the box every simulated game is bank-and-harbor trading only. That inflates harbors' value and erases the leverage of holding a scarce resource. They don't accept trades either: the value-function bot rejected all 2,148 offers we made, and the search bots crash when offered one (checked 2026-12-07, section 7a).
-- **Our assumption is untested.** We assumed trading "rarely changes which opening is best" (`DECISIONS.md`, 2026-11-30). No published work tests this either way, so it's the first trading experiment to run (T2).
+- **Our assumption is only partly tested.** We assumed trading "rarely changes which opening is best" (`DECISIONS.md`, 2026-11-30). No published work tests this either way, so it's the first trading experiment to run (T2). A first piece (2026-12-12): among our bots, a good opening matters at least as much with trading on as without (`FINDINGS.md`).
 - **Human negotiation runs on cheap talk.** Promises not to rob, boycotts of the leader, threats and grudges are all legal as talk and none are enforceable.
 - **The best human evidence is small:** in a lab study (49 players), people accepted a lopsided 2-for-1 offer **72%** of the time when it advanced the build they had planned, but only 22% when it pulled them off their plan.
 
@@ -102,11 +102,11 @@ A ladder from simple to advanced (details in the report):
 | Level | Model | Status |
 |---|---|---|
 | 0 | Bank and harbors only | Catanatron's default |
-| 1 | Fixed rules: offer 1:1 for the cards that complete your next build; accept if it lets you build now or raises your position; refuse anyone at 7+ points; 1 to 3 offers per turn | **Start here** |
-| 2 | Level 1 plus an acceptance probability with a **generosity knob**, calibrated to the lab rates (72% plan-fitting, 22% plan-breaking, 33% with an argument) | **Start here** |
-| 3 | Relative-gain test: accept only if you gain more than the proposer, with a penalty growing with the proposer's points | Later |
+| 1 | Fixed rules: offer 1:1 for the cards that complete your next build; accept if it lets you build now or raises your position; refuse anyone at 7+ points; 1 to 3 offers per turn | Replaced by judgment (below), at Eyal's direction |
+| 2 | Level 1 plus an acceptance probability with a **generosity knob**, calibrated to the lab rates (72% plan-fitting, 22% plan-breaking, 33% with an argument) | **Built** as the human-like table setting |
+| 3 | Relative-gain test: accept only if you gain more than the proposer, with a penalty growing with the proposer's points | **Built**, as a weight that grows with the partner's lead (caution) |
 | 4 | Search that weighs accepting vs declining | Later, if fast enough |
-| 5 | Opponent modeling: track likely hands; reputation and grudges as switches | Later |
+| 5 | Opponent modeling: track likely hands; reputation and grudges as switches | Hand tracking **built**; reputation and grudges later |
 | 6 | Acceptance learned from human trade logs | Needs data we don't have |
 | 7 | Reinforcement-learning negotiator | Much later |
 | 8 | Language-model negotiator | Not planned (negative evidence) |
@@ -118,23 +118,54 @@ A ladder from simple to advanced (details in the report):
 - The real calibration source for how people accept trades will be Eyal's own Colonist games.
 - **Engine limits (section 7a):** our trading bots must reject their own offers (engine bug), and any search bot in a trading game needs our code to answer offers for it, or it crashes.
 
+### 8a. The Trader, as built (2026-12-11)
+
+Design: `docs/superpowers/specs/2026-12-11-phase4-trading-design.md` (approved by Eyal). Code: `src/catan/sim/trader.py` and `src/catan/sim/tracker.py`. Results: `docs/FINDINGS.md` (2026-12-11).
+
+**Eyal's direction:** trades need judgment, not fixed formulas. Rules of thumb (don't trade with the leader) are weighted defaults that can be broken when a trade is worth the risk. Price like a market. Track cards and aim offers at whoever needs what you give. Judge by the current position, with no look-ahead. Learn across games by tuning the dials. Team up against a clear leader.
+
+**How it plays:** every move that isn't a trade is F's move. On top of that:
+- **Judging a trade:** value = my gain − w × their gain + swing bonus.
+  - **Gains** are F's score of the position after the trade minus before, tried on a copy of the game. The partner's gain is judged from my *estimate* of their hand, never their real one.
+  - **The weight w** = caution × max(0, partner's points − my points + 3) / 5, minus team_up × max(0, leader's points − partner's points − 1) / 5. The leader is the third player with the most visible points. A partner 3 or more points behind me doesn't count against me; against a runaway leader, w can go below zero, so helping a trailing partner becomes a plus.
+  - **Swing bonus:** if the leader is at least 2 visible points ahead of the partner, and the trade could newly let the partner take Longest Road or Largest Army from the leader, the trade gets team_up x 25 extra in F's score units (about the value of one or two good trades). The design described it as "like the leader losing 2 points"; in F's units a point is worth vastly more, so the bonus as built is a nudge, not a 2-point swing.
+- **Answering an offer:** accept if the value is above min_value (on the human-like table, then only 72% of the time if it brings me closer to a settlement or a city by F's own measure, 22% otherwise). Always reject its own offers and offers it can't pay.
+- **Making offers** (own turn, after rolling, up to max_offers per turn, never repeating one within a turn): give 1 card of a resource I hold for 1 I'm short of. An offer is only made if some opponent probably holds the card (by the tracker) and would probably say yes by their own judgment. **Push:** when two or more opponents lack what I give, ask for 2 instead of 1, with chance `push`, if someone would still accept. **Desperation:** when no 1-for-1 would be accepted, give 2 for 1, with chance `desperation`, if that completes a build right now. Of the offers left, the one with the highest value for me is made.
+- **Choosing a partner:** the acceptor for whom the trade's value is highest; on a tie, the one with fewer visible points.
+- **Card tracker:** sees everything Colonist shows. A steal between two others is spread by the victim's known cards; when the stolen card could have been more than one type, both players are marked unsure. Right 100% of the time when it says it's certain (`FINDINGS.md`).
+- **Randomness:** the Trader's coin flips come from its own stream, seeded by the game and the player's color, so games still replay exactly.
+
+**The dials and their values:**
+
+| Dial | Meaning | Value | From tuning |
+|---|---|---|---|
+| caution | how much a leader's gain counts against mine | 1.0 | 2 is much worse (-9 points of win rate) |
+| push | how readily I ask 2 for 1 | 0.5 | 0 and 1 no clear difference |
+| desperation | how readily I give 2 for 1 to complete a build | 0.5 | 0 and 1 no clear difference |
+| min_value | how good a trade must be (in F's score units; most 1-for-1 gains are 2.5 to 12.5, the largest seen 22.5) | 2.0 | 5 is much worse (-8 points); 1 slightly better but not proven (+1.4, range -0.0 to +2.8) |
+| max_offers | offers per turn | 2 | 1 and 3 no clear difference |
+| team_up | how much helping a trailer against the leader counts | 0.5 | 0 and 1 no clear difference |
+| table | open (accept whenever judgment says yes) or human (72% if the trade brings me closer to a settlement or city, else 22%) | reported at both | a setting, not tuned |
+
+**Known quirk of F's formula (from the tests):** F weighs progress toward a settlement heavily, so trading away a sheep to complete a city can score *lower* than keeping it. The Trader inherits F's sense of value, quirks included.
+
 ## 9. Trading hypotheses to test
 
 | # | Hypothesis |
 |---|---|
-| T1 | A never-trading bot among three traders wins well below 25%; an accept-only bot lands in between (calibration) |
-| T2 | **Turning player trading on changes which opening is best on a board** (the first experiment: tests our own assumption) |
+| T1 | A never-trading bot among three traders wins well below 25%; an accept-only bot lands in between (calibration). **Tested 2026-12-11: passed** (never-trader 14.5% and accept-only 19.3% at the open table, 15.7% and 20.4% at the human-like one; `FINDINGS.md`) |
+| T2 | **Turning player trading on changes which opening is best on a board** (the first experiment: tests our own assumption). **Partly tested 2026-12-12:** the gap between a strong and a weak opening holds with trading on (13.5 points without, 15.5 and 14.3 with), and "most pips" still falls short of 25%. Which opening is best on each board is still untested (`FINDINGS.md`, "Openings with trading on") |
 | T3 | Trading shifts the gap between OWS and wood-brick openings |
 | T4 | Harbors are worth less when player trading is on |
 | T5 | A leader boycott at 7 points beats one at 8, needs at least two players joining, and fails against a leader with a matching harbor |
 | T6 | Even 1:1 trades with the leader lower the acceptor's win rate and raise the leader's, more so near 10 points |
 | T7 | Accepting a 2-for-1 only when it completes a build now beats never going below 1:1 and always accepting |
 | T8 | When several players accept, choosing the one furthest behind beats choosing at random |
-| T9 | Paying a 2-for-1 to dodge the robber pays only if the roller keeps the deal often enough (find the break-even) |
-| T10 | Demanding tribute on every 7 gains against forgiving players and loses against players who boycott back |
+| T9 | Paying a card of the robber player's choice for a card I name, to dodge the robber, pays only if the robber player keeps the deal often enough (find the break-even). **Tested 2026-12-13: agreeing paid at every honesty level tested** (never agreeing cost 8.5 points when robber players always keep their word, 7.7 at 9 in 10, 5.9 at 7 in 10, 2.5 at half; no break-even down to 50%; `FINDINGS.md`) |
+| T10 | Demanding tribute on every 7 gains against forgiving players and loses against players who boycott back. **Tested 2026-12-13: no clear difference either way** (-0.4 and -0.1 points). Our grudges come only from broken promises, not from being asked, so resentment of constant demands is untested (`FINDINGS.md`) |
 | T11 | A player out of contention can swing the win between the top two by who they trade with |
 | T12 | Bank-and-harbor-only bots reproduce the 43k "trade efficiency" pattern, showing it reflects trade mix and wealth, not bad deals |
-| T13 | Capping offers at 1 per turn changes little once 1 is allowed; 2-for-1 offers buy acceptance at a measurable cost |
+| T13 | Capping offers at 1 per turn changes little once 1 is allowed; 2-for-1 offers buy acceptance at a measurable cost. **First half supported 2026-12-12:** 1 offer per turn vs 2: +0.3 points (95% range -0.9 to +1.5) on 2,000 fresh games. The 2-for-1 half is untested |
 | T14 | Human-like acceptance rates raise a persuading bot's win rate by a measurable but limited amount |
 
 ## 10. What no number of bot games will capture

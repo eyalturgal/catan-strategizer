@@ -15,15 +15,17 @@ still open at that moment:
   spots, about 5 pips for the pair: no real player opens like that.)
 Its roads, and everything after setup, are the base bot's own choices. The
 other players draft normally, so the picks respond to what's really left.
+The base bot can be a Catanatron code ("F") or a Trader ("T", "T(table=human)").
 """
 
 from catanatron import ActionType, Color
 from catanatron.models.player import Player
 from catanatron.players import register_builtins
-from catanatron.registry import REGISTRY
 
 from catan.board.board import Board
 from catan.board.production import spot
+from catan.sim.runner import _make, bot_name
+from catan.sim.trader import parse_bot
 from catan.sim.translate import CORNER_TO_NODE, NODE_TO_CORNER
 
 register_builtins()
@@ -43,12 +45,13 @@ def pick_corner(board: Board, open_corners, mode: str) -> int:
 
 
 def forced_bot(base: str, mode: str, board: Board):
-    """A bot factory for the runner: Catanatron bot `base`, with forced setup picks."""
+    """A bot factory for the runner: bot `base` (Catanatron code or Trader spec), with forced setup picks."""
     if mode not in MODES:
         raise ValueError(f"mode must be one of {MODES}")
+    bot = parse_bot(base)
 
     def make(color: Color) -> Player:
-        player = REGISTRY.build(base, color)
+        player = _make(bot, color)
         own_decide = player.decide
 
         def decide(game, playable_actions):
@@ -63,5 +66,5 @@ def forced_bot(base: str, mode: str, board: Board):
         player.decide = decide
         return player
 
-    make.name = f"{base} forced {mode}"
+    make.name = f"{bot_name(bot)} forced {mode}"
     return make

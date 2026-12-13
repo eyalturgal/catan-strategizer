@@ -41,3 +41,11 @@ def test_two_sided_p_known_values():
     assert two_sided_p(1.96) == pytest.approx(0.05, abs=0.0005)
     assert two_sided_p(-1.96) == pytest.approx(0.05, abs=0.0005)
     assert two_sided_p(0) == pytest.approx(1)
+
+
+def test_paired_diff():
+    from catan.stats import paired_diff
+
+    mean, lo, hi = paired_diff([1, 0, 1, 1], [0, 0, 1, 0])
+    assert mean == 0.5 and lo < 0.5 < hi
+    assert paired_diff([1, 1], [1, 1]) == (0.0, 0.0, 0.0)

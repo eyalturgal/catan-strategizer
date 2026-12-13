@@ -39,6 +39,7 @@ from catanatron.state_functions import player_key
 
 from catan.board.board import RESOURCES, Board
 from catan.board.production import spot
+from catan.sim.deals import TableChat
 from catan.sim.translate import NODE_TO_CORNER, to_catanatron_map
 
 register_builtins()
@@ -82,11 +83,18 @@ def run_game(board: Board, bots: Sequence[Bot], seed: int, recorder=None) -> Gam
 
     recorder (optional, see recorder.py): told about every move right after
     it happens. It only reads the game, so the game is the same with or
-    without it.
+    without it. Players that have an after_move(game, setup) method (the
+    Trader's card tracker, Phase 4) are told the same way, first.
     """
     if len(bots) != 4:
         raise ValueError("a game needs exactly 4 bots")
     players = [_make(bot, color) for bot, color in zip(bots, COLORS)]
+    chat = TableChat()  # robber deals (Phase 4 part 2); empty unless a player deals
+    for player in players:
+        if hasattr(player, "join_chat"):
+            player.join_chat(chat)
+    if recorder is not None:
+        recorder.chat = chat
     game = Game(
         players,
         seed=seed,
@@ -98,6 +106,7 @@ def run_game(board: Board, bots: Sequence[Bot], seed: int, recorder=None) -> Gam
     dice = dice_stream(seed)
     # Players that watch every move (none of Catanatron's own bots do)
     watchers = [p for p in game.state.players if type(p).step is not GameObserver.step]
+    listeners = [p for p in game.state.players if hasattr(p, "after_move")]
 
     # Catanatron's own game loop (Game.play), except that we roll the dice
     with contextlib.redirect_stdout(io.StringIO()):  # some bots print every move
@@ -111,10 +120,15 @@ def run_game(board: Board, bots: Sequence[Bot], seed: int, recorder=None) -> Gam
                 game.execute(action, action_record=ActionRecord(action=action, result=next(dice)))
             else:
                 game.execute(action)
+            for listener in listeners:
+                listener.after_move(game, setup)
             if recorder is not None:
                 recorder.after_move(game, setup)
         for observer in game.observers:
             observer.after(game)
+    chat.end_game(game)
+    if recorder is not None:
+        recorder.after_game(game)
     return game
 
 

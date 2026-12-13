@@ -1,13 +1,14 @@
 """Forced openings (for Gate 1): one player's two setup picks follow a rule."""
 
 import pytest
-from catanatron import ActionType
+from catanatron import ActionType, Color
 
 from catan.board.examples import EXAMPLE_BOARD
 from catan.board.placement import open_spots
 from catan.board.production import spot
 from catan.sim.forced import forced_bot, pick_corner
 from catan.sim.runner import run_game
+from catan.sim.trader import Trader, parse_bot
 from catan.sim.translate import NODE_TO_CORNER
 
 
@@ -23,8 +24,9 @@ def settlement_order(game):
     return out
 
 
-def forced_picks(board, mode, seed):
-    game = run_game(board, [forced_bot("F", mode, board), "F", "F", "F"], seed=seed)
+def forced_picks(board, mode, seed, base="F"):
+    rest = parse_bot(base)
+    game = run_game(board, [forced_bot(base, mode, board), rest, rest, rest], seed=seed)
     order = settlement_order(game)
     picks = []
     for i, (color, corner) in enumerate(order):
@@ -80,3 +82,18 @@ def test_strong_starts_have_more_pips_than_weak_ones():
 
 def test_forced_bot_has_a_readable_name():
     assert forced_bot("F", "strong", EXAMPLE_BOARD).name == "F forced strong"
+
+
+def test_a_trader_can_be_forced_and_stays_a_trader():
+    make = forced_bot("T(max_offers=1)", "weak", EXAMPLE_BOARD)
+    assert make.name == parse_bot("T(max_offers=1)").name + " forced weak"
+    player = make(Color.RED)
+    assert isinstance(player, Trader)
+    assert player.dials.max_offers == 1
+
+
+def test_a_forced_trader_follows_the_rule_among_traders():
+    picks = forced_picks(EXAMPLE_BOARD, "weak", seed=11, base="T")
+    assert len(picks) == 2
+    for corner, open_corners in picks:
+        assert corner == pick_corner(EXAMPLE_BOARD, open_corners, "weak")
