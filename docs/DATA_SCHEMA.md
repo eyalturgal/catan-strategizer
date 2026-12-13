@@ -1,8 +1,124 @@
 # Data Schema
 
-What's inside a game file, and how to read it. Built up as we learn the data.
+What's inside our game data, and how to read it. Built up as we learn the data.
 
-> **Status: unverified.** Everything below comes from the dataset's README (copy at github.com/OrgadYron/catan_43k_games_dataset), not from opening real files. The download is offline as of 2026-11-25. When we get the data, check every line against several real games and mark it verified, corrected, or wrong.
+## Simulated games: the Phase 3 tables (verified 2026-12-10)
+
+Every simulated game is recorded move by move (`src/catan/sim/recorder.py`), saved once, and summarized (`src/catan/data/`). Design: `docs/superpowers/specs/2026-12-10-phase3-game-tables-design.md`.
+
+**A batch** is one run of `scripts/sim_batch.py`: the same 4 bots and a range of game numbers, under a name such as `F_0_4000`. Game n is fixed by n: board `generate_board(n)`, game seed 1,000,000 + n, board id `gen:n`.
+
+**Where the files are** (never committed):
+```
+data/raw/sim/<batch>/<table>/part-00000.parquet   games, moves, cards, turns: the record of every game, in parts of 250 games
+data/processed/<batch>/<table>.parquet             players, boards, games: summaries built from the record
+```
+
+**Loading:**
+```python
+from catan.data import load
+players = load("F_0_4000", "players")           # one batch
+moves = load(["F_0_4000", "AB_F_0_100"], "moves")  # several, stacked
+```
+A summary table is loaded if it exists, otherwise the raw table of that name. `boards` has one row per board even across batches (gen:0 is the same board in every batch), so joining players to boards on `board_id` never counts a player twice.
+
+**Commands:**
+- `scripts/sim_batch.py <batch> <first> <count> <4 bots>`: play, record, build the summaries, check. Refuses an existing batch name unless `--overwrite`
+- `scripts/build_tables.py <batch>`: rebuild the summaries and rerun the checks from the saved record, without replaying any game
+
+**Conventions:**
+- Every table has `batch`, `game_seed` (together they name one game) and `source` ("sim"; real games with full move histories would be "real")
+- Players are named by **seat**, 1 to 4, the placement order (in the 1-2-3-4-4-3-2-1 setup, seat 1 places first and last). Colors are only in `games` and `players`
+- Corners 0 to 53, roads 0 to 71 and hexes 0 to 18 use our own numbering (`src/catan/board/grid.py`)
+- **Turn numbers:** 0 for the 16 setup moves, then 1 for the first player turn after setup, going up by 1 after every `end_turn`. So turns 1 to 4 are the first round, 5 to 8 the second, and so on
+- Card names: `wood, brick, sheep, wheat, ore` and the development cards `knight, victory_point, monopoly, year_of_plenty, road_building`
+- Empty means "never happened" or "doesn't apply", never 0
+
+### Raw tables
+
+**`games`**: one row per game.
+
+| Column | Meaning |
+|---|---|
+| board_id | `gen:n` for generated boards, or a name such as `colonist:board1` |
+| terrains, numbers, harbors | the board as text: 19 terrains and 19 numbers in hex order (empty on the desert), 9 harbor types in spot order. `board_from_text` in `src/catan/board/board.py` rebuilds it |
+| bot_1 to bot_4, color_1 to color_4 | the bot and color in each seat |
+| winner_seat | seat of the winner; empty if nobody won |
+| finished | false if Catanatron's 1,000-turn limit came first |
+| turns | the turn the game ended in |
+| rolls | dice rolls in the game |
+| catanatron_version, code_version | the Catanatron commit and our own git commit the game ran on |
+| vps_to_win, discard_limit, friendly_robber | the rules: 10, 7, false |
+
+**`moves`**: one row per move, in order (about 400 per game).
+
+| Column | Meaning |
+|---|---|
+| move | 0, 1, 2 ... within the game |
+| turn, phase | turn number (above); "setup" or "play" |
+| seat | who made the move. On a 7, players discarding are not the player whose turn it is |
+| type | Catanatron's move name in lowercase: `roll`, `build_settlement`, `build_city`, `build_road`, `buy_development_card`, `play_knight_card`, `play_monopoly`, `play_year_of_plenty`, `play_road_building`, `move_robber`, `discard_resource`, `maritime_trade` (bank and harbor trades), `end_turn` |
+| corner | where a settlement or city was built |
+| road | where a road was built |
+| hex, victim_seat | where the robber went, and who was robbed (empty if nobody) |
+| card | the card stolen (`move_robber`), discarded, bought, named for Monopoly, or taken with Year of Plenty (two names, comma-joined) |
+| die_1, die_2 | the dice, on `roll` moves |
+| give, give_count, get | bank and harbor trades: give_count of give (4, 3 or 2) for 1 of get |
+
+**`cards`**: one row per change to one player's hand. Read from the game's hands before and after each move, so it covers every source the same way.
+
+| Column | Meaning |
+|---|---|
+| move | the move that caused it (join with `moves` on batch, game_seed, move to see why) |
+| seat, card, change | whose hand, which card, how many (+2, -1 ...) |
+
+Examples: cards from the dice are the gains on `roll` moves. A city is -3 ore and -2 wheat on its `build_city` move. Buying a development card is -1 sheep, -1 wheat, -1 ore and +1 of the card.
+
+**`turns`**: one row per player at the end of every turn, plus one `final` row per player when the game ends.
+
+| Column | Meaning |
+|---|---|
+| turn, final | the turn; true on the 4 rows taken when the game ended |
+| points, visible_points | points including hidden victory point cards; points the table can see |
+| settlements, cities, roads | pieces on the board |
+| road_length | the player's longest road |
+| longest_road, largest_army | true if the player holds it |
+| knights_played | knights played so far |
+| cards_in_hand, dev_cards_in_hand | resource cards and development cards held |
+
+### Summary tables
+
+**`players`**: one row per player per game.
+
+| Columns | Meaning |
+|---|---|
+| seat, color, bot, won, points, rolls, sevens | who, and how it ended. rolls and sevens are per game |
+| start_corner_1, start_corner_2 | the two setup settlements, in the order placed |
+| start_pips, pips_wood ... pips_ore, start_harbors | production of the two starting spots, and the harbors they touch (Phase 2's columns, same meaning) |
+| start_numbers, start_resources | how many different numbers and resources the two spots touch |
+| start_hand | the cards from the second settlement, e.g. `wood,wheat,ore` |
+| settlements, cities, roads, road_length, longest_road, largest_army, knights_played | at the end of the game |
+| dev_bought, vp_cards, monopoly_played, year_of_plenty_played, road_building_played | development cards bought, victory point cards held, and cards played |
+| turn_third_settlement, turn_first_city, turn_first_dev | the turn of the first settlement after setup, the first city, the first development card |
+| turn_5_points, turn_7_points, turn_10_points | the first turn that ended with at least that many points (hidden cards included) |
+| dice_wood ... dice_ore | cards from the dice, by resource |
+| bank_got_wood ..., bank_gave_wood ... | cards got from and given to the bank and harbors, by resource |
+| trades_4to1, trades_3to1, trades_2to1 | bank and harbor trades, by rate |
+| stolen, robbed, discarded, monopoly_got | cards stolen with the robber, stolen from this player, discarded on 7s, and taken with Monopoly |
+
+**`boards`**: one row per board: the board as text, `pips_<resource>` (they add up to 58), `scarcest` (the resource or resources with the fewest pips), `desert` (its hex).
+
+**`games`**: the raw `games` row plus `sevens` and `winner_bot`.
+
+### Checks
+
+Every build checks the tables before saving them (`src/catan/data/checks.py`): 4 players per game; one winner with 10+ points in a finished game; card records that add up to each final hand and never go below 0; never more than the bank's 19 of a resource in players' hands; at most 5 settlements, 4 cities, 15 roads; points that add up from buildings, Longest Road, Largest Army and victory point cards; buildings that match the build moves; every move changing the cards the way the rules say; one board per board name; and every starting hand matching what the board gives at the second settlement's corner (this catches corners or hexes numbered wrongly).
+
+---
+
+## The 43,947-game Colonist dataset (no longer exists; kept for reference)
+
+> **Status: unverified, and the dataset no longer exists** (search closed 2026-12-09). Everything below comes from the dataset's README (copy at github.com/OrgadYron/catan_43k_games_dataset), not from opening real files.
 
 ## The dataset in one paragraph
 

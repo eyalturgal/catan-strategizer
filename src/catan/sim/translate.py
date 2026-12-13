@@ -51,7 +51,7 @@ _CORNER_ORDER = (
 )
 
 
-def _hex_of(coordinate) -> int:
+def hex_of(coordinate) -> int:
     """Our hex number for a Catanatron address (x, y, z)."""
     x, _, z = coordinate
     return _HEX_AT[(x, z)]
@@ -64,7 +64,7 @@ def _build_maps():
 
     node_to_corner = {}
     for coordinate, tile in shape.land_tiles.items():
-        for ref, corner in zip(_CORNER_ORDER, HEX_CORNERS[_hex_of(coordinate)]):
+        for ref, corner in zip(_CORNER_ORDER, HEX_CORNERS[hex_of(coordinate)]):
             node_to_corner[tile.nodes[ref]] = corner
 
     edge_to_road = {}
@@ -86,7 +86,7 @@ def _build_maps():
         (spot,) = {CORNER_HARBOR_SPOT[c] for c in corners}
         port_spots.append(spot)
 
-    land_hexes = [_hex_of(c) for c, kind in BASE_MAP_TEMPLATE.topology.items() if kind is LandTile]
+    land_hexes = [hex_of(c) for c, kind in BASE_MAP_TEMPLATE.topology.items() if kind is LandTile]
     return node_to_corner, edge_to_road, road_to_edge, port_spots, land_hexes
 
 

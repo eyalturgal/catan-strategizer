@@ -2,6 +2,18 @@
 
 Concepts that came up while building, in plain words. Newest session first.
 
+## 2026-12-10: Phase 3, keeping the whole game
+
+**A record of events beats a summary.** A bank statement lists every payment; a balance only says what's left. Phase 2 kept only the balance of each game (seat, start, final points, who won), so any new question meant replaying the games. Now every move is kept, like the statement, and any summary (when the first city came, which cards came from harbors) is worked out from it in seconds. Database people call this an "event log".
+
+**Bookkeeping that must balance is a free test.** Each card a player gained, minus each card they spent, must equal the hand they end with. But because we read the hands straight from the game, that sum always balances: it can't catch a mistake. So the real check asks something the recording doesn't guarantee: did each move change the cards the way the rules say? A city must cost exactly 3 ore and 2 wheat, a 7 gives nobody anything, a stolen card leaves one hand and arrives in another. A check is only worth something if it *could* fail.
+
+**Replaying old results is a test.** Games are fixed by their seed, so Phase 2's 4,000 games were played again with the new recorder switched on. If recording had changed anything (a single different bot decision), the totals would differ: 337,193 dice rolls is a number no changed game is likely to hit by chance.
+
+**When a check fails, ask whether the data or the check is wrong.** The first full run stopped on one game out of 4,000: a player who didn't win had 10 points. The check assumed that can't happen. Replaying that game move by move showed it can: a settlement cut one player's road, Longest Road jumped to a third player, and two players reached 10 on the same move. The data was right; the check's assumption was wrong. Fixing it meant changing the check, not the data, and the investigation measured a known rule difference along the way (15 games in 4,000 ended on someone else's turn).
+
+**Tables are stored in columns, and in parts.** Parquet files store each column together (all the turn numbers, then all the seats), which makes them small and fast to load. A batch is saved in parts of 250 games, so a big batch never has to fit in memory at once.
+
 ## 2026-12-10: Phase 2 done; a check by a different route
 
 **Checking by a different route.** The tests compared our board with Catanatron's using code. The hand check compared them a different way: the simulator's own description of each settlement against the app's tooltip, by eye. Two independent routes agreeing is stronger than the same route twice, because a mistake would have to fool both. It's the same reason Phase 1 ended with adding up pips by hand.

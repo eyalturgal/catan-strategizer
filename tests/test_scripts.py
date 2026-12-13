@@ -1,0 +1,33 @@
+"""The two commands, run for real on 6 games in a temporary folder (about 15 seconds)."""
+
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+from catan.data import load
+
+PROJECT = Path(__file__).resolve().parents[1]
+
+
+def run(*args):
+    return subprocess.run([sys.executable, *args], capture_output=True, text=True, cwd=PROJECT,
+                          env={**os.environ, "PYTHONHASHSEED": "0"})
+
+
+def test_sim_batch_then_build_tables(tmp_path):
+    r = run("scripts/sim_batch.py", "t", "0", "6", "F", "F", "F", "F",
+            "--workers", "2", "--part-size", "4", "--root", str(tmp_path))
+    assert r.returncode == 0, r.stderr
+    assert len(list((tmp_path / "raw" / "sim" / "t" / "moves").glob("part-*.parquet"))) == 2
+    players = load("t", "players", root=tmp_path)
+    assert len(players) == 24
+    assert sorted(players["game_seed"].unique()) == [1_000_000 + n for n in range(6)]
+    assert (load("t", "games", root=tmp_path)["board_id"] == [f"gen:{n}" for n in range(6)]).all()
+
+    again = run("scripts/sim_batch.py", "t", "0", "6", "F", "F", "F", "F", "--root", str(tmp_path))
+    assert again.returncode != 0 and "already exists" in again.stderr
+
+    rebuilt = run("scripts/build_tables.py", "t", "--root", str(tmp_path))
+    assert rebuilt.returncode == 0, rebuilt.stderr
+    assert load("t", "players", root=tmp_path).equals(players)

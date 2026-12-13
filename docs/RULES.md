@@ -117,7 +117,7 @@ Bank card counts are hidden in all modes.
 | Where the number spiral starts | Random corner, random direction (Colonist, seen on 5 screenshots) | Always the same corner and direction | Number layouts relative to the fixed harbor spots differ from Colonist's. Fix: build boards with our own generator and pass them in (Phase 2 translator) |
 | Seating order | Set by the game | Shuffled at random every game | None, as long as we record it (our scripts do) |
 | Bank runs out of a resource | Nobody gets it, unless only one player is owed it: then they get what's left | Nobody gets it, ever | Small: the bank rarely runs short |
-| When you win | Only on your own turn | The moment anyone reaches 10, even on another player's turn | Small: points rarely change on someone else's turn (only Longest Road switching after a road is cut) |
+| When you win | Only on your own turn | The moment anyone reaches 10, even on another player's turn (if two players reach 10 on the same move, the later seat) | Small, now measured: 15 of 4,000 F games (0.4%) ended on someone else's turn, all from Longest Road switching after a road was cut (`FINDINGS.md`, 2026-12-10) |
 | Dice | Random, or balanced if Colonist's balanced dice are on (`RULES.md` section 2) | Random only | None: Eyal plays with random dice only (2026-12-09) |
 | Player trading | Allowed | Possible in the engine, but its bots never offer, F never accepts, the search bots crash on offers, and the engine asks the offerer about its own offer (`TRADING.md` 7a) | Large: default simulations are bank-and-harbor only |
 
