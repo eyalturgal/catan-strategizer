@@ -118,14 +118,24 @@ def summarize(outdir: Path) -> None:
     if not files:
         raise SystemExit(f"no saved chunks in {outdir}")
     df = pd.concat((pd.read_parquet(p) for p in files), ignore_index=True)
+    games = df.groupby(["board_id", "condition", "version"])
+    dup = int((games.size() != 4).sum())
+    no_single_winner = int((games["won"].sum() != 1).sum())
+    print(f"CHECK every game has 4 players and one winner: "
+          f"{'OK' if dup == 0 and no_single_winner == 0 else 'FAILED'} ({games.ngroups} games)")
+    if dup or no_single_winner:
+        raise SystemExit("games with the wrong number of players or winners (overlapping chunk files?)")
     r = df[df["forced"]].copy()
     r["won"] = r["won"].astype(int)
     r["types"] = sum((r[f"pips_{x}"] > 0).astype(int) for x in RESOURCES)
     r["corners"] = r["start_corner_1"].astype(str) + "-" + r["start_corner_2"].astype(str)
     b = r.pivot(index="board_id", columns=["condition", "version"],
                 values=["won", "types", "start_pips", "corners", "seat", "start_corner_1"])
+    played = len(b)
     b = b.dropna()  # only boards with all 4 versions
     n = len(b)
+    if n < played:
+        print(f"note: {played - n} boards lack one of the 4 versions and are left out")
     print(f"T2 from {len(files)} saved chunks in {outdir}")
     print(f"boards: {n} (each played 4 ways); seats: "
           + ", ".join(f"{s}: {int((b['seat']['none']['fill'] == s).sum())}" for s in range(1, 5)))
@@ -166,6 +176,8 @@ def summarize(outdir: Path) -> None:
         print("H1: too few boards to judge")
     else:
         verdict = "SUPPORTED" if h1[1] > 0 else "REJECTED" if h1[2] < 0.02 else "INCONCLUSIVE"
+        if h1[2] < 0:
+            verdict += ", and trading favors FILL IN instead (whole range below 0)"
         print(f"H1 (trading favors the focused plan): {verdict} "
               "(supported if the whole range is above 0; rejected if the whole range is below +2 points)")
     if h2 is not None:

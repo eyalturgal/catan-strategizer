@@ -48,7 +48,7 @@ Both plans ignore harbors (my call: keeps the test to one question; harbor value
 - Red's two setup corners are identical between the no-trading and trading games on every board, for each plan (as in Run A). If not, stop and find out why.
 - Fill in's pair covers at least as many types as focused's on most boards (report the share); report which plan (roads or cities) focused chose, by count.
 - Report average starting pips and types for each plan, so a gain can be told apart from simply having more pips.
-- The usual game checks (`src/catan/data/checks.py`) pass on the trading batch.
+- Every game has 4 players and exactly one winner. (The full checks in `src/catan/data/checks.py` need the move record, which this run doesn't save; the reviewer noted the gap, 2026-12-13.)
 
 **Caveats to carry into FINDINGS.** Bots, not people. The trading model's acceptance rates are the project's settings. Opponents still open with F's variety formula, which may make the skipped resources easier or harder to buy than at a real table. The first pick is F's choice, which may itself lean toward variety.
 
