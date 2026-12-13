@@ -40,7 +40,7 @@ Both plans ignore harbors (my call: keeps the test to one question; harbor value
 - Per board: the plan difference D = win(focused) - win(fill in), without trading and with it.
 - **Main question (H1):** does trading favor focused more? The interaction I = mean(D with trading) - mean(D without). **Supported** if I's whole 95% range is above zero. **Rejected** (trading doesn't favor narrow openings by more than a small amount) if the whole range is below +2 points. Otherwise inconclusive.
 - **H2:** without trading, fill in wins more than focused (mean D without trading below zero, whole range below zero). This checks the premise.
-- **H3 (exploratory, not a pass/fail):** I is larger on boards where the resources focused skips are common (the board pips of the plan's skipped resources, per resource, above the board's average per resource). Reported with both group sizes.
+- **H3 (exploratory, not a pass/fail):** I is larger on boards where the resources focused skips are common (the plan's skipped resources have more board pips, added up, than those same resources average across the run's boards. Changed after the 40-board pilot and before the main run: comparing with the board's average per resource called ore and brick scarce on almost every board, because they have 3 hexes each instead of 4). Reported with both group sizes.
 - Boards where both plans picked the same corner give D = 0 exactly; they're kept in the main average (the question is about the plans as rules) and also reported separately: how many, and I on the remaining boards only.
 - 95% ranges for paired means: normal approximation on per-board differences (the same method as Run A).
 
