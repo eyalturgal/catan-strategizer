@@ -2,7 +2,7 @@
 
 How people trade and negotiate in Catan, what AI research found about trading, what our simulator can and can't do, and our plan for modeling it. **Every entry is someone else's claim, not our finding**, labeled by evidence. Our own results go in `FINDINGS.md`.
 
-**Last updated:** 2026-12-12 (section 9: first results for T2 and T13). Earlier: 2026-12-07 (section 7a: Catanatron's bots tested). Built from the research report `reports/Catan strategies and trading.md`, which has the full sources.
+**Last updated:** 2026-12-13 (section 9: robber deals built, T9 and T10 tested). 2026-12-12: first results for T2 and T13. Earlier: 2026-12-07 (section 7a: Catanatron's bots tested). Built from the research report `reports/Catan strategies and trading.md`, which has the full sources.
 
 ---
 
@@ -161,8 +161,8 @@ Design: `docs/superpowers/specs/2026-12-11-phase4-trading-design.md` (approved b
 | T6 | Even 1:1 trades with the leader lower the acceptor's win rate and raise the leader's, more so near 10 points |
 | T7 | Accepting a 2-for-1 only when it completes a build now beats never going below 1:1 and always accepting |
 | T8 | When several players accept, choosing the one furthest behind beats choosing at random |
-| T9 | Paying a 2-for-1 to dodge the robber pays only if the roller keeps the deal often enough (find the break-even) |
-| T10 | Demanding tribute on every 7 gains against forgiving players and loses against players who boycott back |
+| T9 | Paying a card of the robber player's choice for a card I name, to dodge the robber, pays only if the robber player keeps the deal often enough (find the break-even). **Tested 2026-12-13: agreeing paid at every honesty level tested** (never agreeing cost 8.5 points when robber players always keep their word, 7.7 at 9 in 10, 5.9 at 7 in 10, 2.5 at half; no break-even down to 50%; `FINDINGS.md`) |
+| T10 | Demanding tribute on every 7 gains against forgiving players and loses against players who boycott back. **Tested 2026-12-13: no clear difference either way** (-0.4 and -0.1 points). Our grudges come only from broken promises, not from being asked, so resentment of constant demands is untested (`FINDINGS.md`) |
 | T11 | A player out of contention can swing the win between the top two by who they trade with |
 | T12 | Bank-and-harbor-only bots reproduce the 43k "trade efficiency" pattern, showing it reflects trade mix and wealth, not bad deals |
 | T13 | Capping offers at 1 per turn changes little once 1 is allowed; 2-for-1 offers buy acceptance at a measurable cost. **First half supported 2026-12-12:** 1 offer per turn vs 2: +0.3 points (95% range -0.9 to +1.5) on 2,000 fresh games. The 2-for-1 half is untested |

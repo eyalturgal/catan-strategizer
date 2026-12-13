@@ -2,6 +2,16 @@
 
 Concepts that came up while building, in plain words. Newest session first.
 
+## 2026-12-12 and 13: robber deals
+
+**Comparing things in the same currency.** F scores a position with huge weights on production (100,000,000 per unit) and small ones on cards in hand (about 10 for a useful card). Comparing "being blocked" with "paying a card" on that scale would make every block look a million times worse than any card, so every bot would agree to every deal. The fix was to turn a block into cards: how many cards the hex would have given over the next 6 rolls (the average wait for the next 7), plus the card the robber steals. Two things can only be compared once they're measured in the same unit, like converting dollars and shekels before adding them.
+
+**A fresh pair of eyes finds what tests can't.** All the tests passed, but the reviewer found the bot peeking at an opponent's real hand in one corner of the math, deals restarting after a grudge, and payments slipping through a long grudge. The tests had checked what the code was written to do; the reviewer checked it against what the design said. Each fix then got a test that failed first, so the problem is pinned down for good.
+
+**Save as you go.** Two runs were lost to power cuts because the script saved only at the end. Now it saves after each setting and picks up where it left off, so a cut costs at most one setting's games. Because every game replays exactly from its seed, the saved half and the new half fit together perfectly.
+
+**When an experiment's answer is "it depends on something we didn't model".** T10 asked whether demanding a card on every 7 backfires. Among our bots it changed nothing, because a bot only gets angry at broken promises, not at being asked. So the honest answer is narrow: posting more deals costs nothing among bots that judge every deal; whether people resent constant demands is still open. A result is only as wide as the model behind it.
+
 ## 2026-12-12: a day of Lab runs
 
 **A replay check is a free alarm.** The first 1,000 boards of today's opening run were the same games as Gate 1 on 2026-12-08. Games replay exactly from their seed, so the new run had to match the old one game for game: 189 boards where only the strong opening won, 33 where only the weak one did, 778 the same. It matched, which shows that four days of new code didn't change how F plays.

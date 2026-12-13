@@ -295,6 +295,63 @@ Every Lab result goes here: the question, the method, the answer, and the sample
 - **Caveats:** bots at a table where everyone deals, with honesty and grudges set by us (no data measures them for people). Thresholds are in F's hand units, where a useful card is worth about 10 to 12.5
 - **What it means for play:** nothing yet. Among these bots, small changes to how picky a player is about robber deals make no clear difference
 
+### How often bots make and keep robber deals (Phase 4 part 2, sanity report)
+- **Date:** 2026-12-13
+- **Data:** batch `D_0_2000`: games 0 to 1,999 (the same boards, seating and seeds as the first 2,000 games of `T_0_4000`), 4 Traders that make robber deals (`T(deals=1)`: honesty 0.9, grudges on, long grudges 1 in 10, the tuned thresholds), open table, every move and every deal recorded. All table checks passed, including the new deal checks; every game finished
+- **Method:** `scripts/sim_batch.py D_0_2000 0 2000 "T(deals=1)" x4` (49 minutes on 12 cores), then `scripts/deals_report.py D_0_2000`. Not a pass/fail gate: no real data says how often people deal, so these numbers describe the bots, not a target
+- **Answer:**
+  - **Robber moves:** 26,117 (13.1 per game). **A deal was posted on 60% of them** (15,679 posts): "no block for no block" 8,488, "no block for a card" 4,114, "no steal for no steal" 2,425, "no steal for a card" 652
+  - **Answers:** 37.8% of 37,854 were yes
+  - **The robber player's promise to spare:** kept 12,901, broken 1,421 (9.9%: almost every spare was tempting to break, and honesty is 9 in 10)
+  - **Card payments:** kept 3,285, broken 182 (5.3%), could not pay 3, lapsed 1. **Favors owed:** kept 7,072, broken 153, lapsed 2,205 (the game ended before the favor came due)
+  - **Grudges:** 1,589 short, 167 long (9.5%, as set). **Payments:** 1.64 per game
+  - **Game length:** 73.0 rolls per game, the same as trading without deals (72.7; real games 64.3)
+  - **A lead, not a finding (not set in advance):** seats 1 to 4 won 27.7%, 27.9%, 23.2%, 21.3% (each about ±2), against 26.6%, 25.6%, 25.4%, 22.4% for trading without deals on the same 2,000 games. Paired by game, the winner's seat moved earlier by 0.055 (95% range 0.002 to 0.108). Deals may add to the early seats' edge; it would need its own test
+- **Sample size:** 2,000 games, 8,000 players
+- **Caveats:** bots at a table where everyone deals. Honesty, grudges and how often bots post all come from our settings and the bots' judgment, not from people. Every deal is judged in F's hand units (a block counted as 6 rolls of the hex's production plus the stolen card; `docs/DECISIONS.md` 2026-12-12)
+- **What it means:** the deal machinery works at scale and behaves as designed: deals are common, most promises are kept, broken ones lead to grudges at the rates set. It is ready for experiments
+
+### Does paying to dodge the robber pay? (T9)
+- **Date:** 2026-12-13
+- **Data:** games 540,000 to 541,999 (2,000 games, never used before), Colonist-style boards, open table, played at four tables: three dealing Traders whose honesty is 1.0, 0.9, 0.7 or 0.5. 16,000 games in all
+- **Method:** `scripts/paired_dials.py 540000 2000 "T(deals=1,honesty=1,agree_min=inf)" --base "T(deals=1,honesty=1)" --opponents "T(deals=1,honesty=h)"`, once per honesty level. Paired: in the first color's seat, a dealer that agrees by judgment and always pays (honesty 1), then the same seat never agreeing (it still posts its own deals the same way), on the same games. **Rule fixed before running** (plan Task 10): at each level, agreeing pays if never-agree minus agree has its whole 95% range below zero, costs if all above zero
+- **Answer: agreeing paid at every honesty level tested.**
+
+  | The robber players keep their word | Agrees and pays | Never agrees | Never minus agrees, points | 95% range |
+  |---|---|---|---|---|
+  | always (1.0) | 26.1% | 17.6% | -8.5 | -10.5 to -6.5 |
+  | 9 times in 10 | 28.2% | 20.5% | -7.7 | -9.7 to -5.7 |
+  | 7 times in 10 | 28.4% | 22.5% | -5.9 | -7.9 to -3.9 |
+  | half the time | 27.9% | 25.4% | -2.5 | -4.5 to -0.5 |
+
+  The gain from agreeing shrinks as the robber players get less honest, from about 8.5 points to 2.5. **No break-even within 50% to 100% honesty**: if there is one, it is below half, which we didn't test
+- **Sample size:** 2,000 paired games per level; 4 levels, so about a 19% chance that at least one crosses the line by luck (all four did, in the same direction, with the trend in order)
+- **Caveats:**
+  - Bots, not people, at a table where everyone deals. Honesty is our setting, not a measurement
+  - "Agrees" means agreeing when the deal saves more than it costs by the bot's judgment, not agreeing to everything
+  - The never-agreeing player is still robbed by the usual robber choice; part of its loss may be that dealers who agreed are spared, so the robber lands on it more often. That is a real effect of a table that deals, not a quirk
+  - The deal values come from the card currency (a block counted as 6 rolls of the hex's production plus the stolen card)
+- **What it means for play:** at a table where people make robber deals, saying yes to a fair one ("no block for a brick" when you'd lose more to the block and the steal) pays, even if robber players keep their word only half the time. Refusing every deal makes you the robber's natural target. Pick the deals worth taking; don't refuse on principle
+
+### Does demanding a card on every robber move pay? (T10)
+- **Date:** 2026-12-13
+- **Data:** games 550,000 to 551,999 (2,000 games, never used before), Colonist-style boards, open table, at two tables of dealing Traders: grudges on (a cheated player targets the cheater and stops dealing with them; 1 in 10 for the whole game) and grudges off (forgiving). 8,000 games in all
+- **Method:** `scripts/paired_dials.py 550000 2000 "T(deals=1,post_min=-inf)" --base "T(deals=1)"` (grudges on), and the same with `grudge=0` for the seat and the table (grudges off). Paired: the first color's seat posts deals by judgment, then the same seat posts the best available deal on every robber move, on the same games. **Rule fixed before running:** always demanding gains against forgiving players if the grudges-off range is all above zero; loses against players who hit back if the grudges-on range is all below zero
+- **Answer: no clear difference at either table.**
+
+  | Table | Posts by judgment | Posts every time | Difference, points | 95% range |
+  |---|---|---|---|---|
+  | Grudges on | 25.1% | 24.8% | -0.4 | -1.3 to +0.5 |
+  | Grudges off | 24.4% | 24.2% | -0.1 | -1.0 to +0.8 |
+
+  Neither half of T10 is supported: demanding every time neither gained against forgiving players nor lost against players who hit back
+- **Sample size:** 2,000 paired games per table
+- **Caveats:**
+  - **Our grudges come only from broken promises, not from being asked.** A demand that people resent (the idea behind T10) isn't modeled, so this tests "post more deals", not "annoy the table". The human side of T10 stays open
+  - The extra posts are mostly ones nobody wants: each player still agrees only when a deal is worth it, so posting more changes little
+  - Bots, not people
+- **What it means for play:** asking costs nothing among these bots, because each player still judges every deal on its merits. What matters is which deals you accept and whether you keep your word, not how often you ask. Whether people punish constant demands is a question bots can't answer
+
 ---
 
 ## Claims from others (not verified by us)
