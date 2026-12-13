@@ -2,6 +2,20 @@
 
 Concepts that came up while building, in plain words. Newest session first.
 
+## 2026-12-13: T2, does trading change the best opening?
+
+**An interaction: a difference of two differences.**
+T2 didn't ask "which second settlement wins more?" It asked "does turning trading on change the gap between them?" Without trading, focused openings won 11.5 points less than filling in; with trading, 8.0 less. The interaction is the change: +3.4 points. Measuring a change in a gap needs far more games than measuring one gap, which is why it took 6,000 boards.
+
+**Paired games remove luck that has nothing to do with the question.**
+Each board was played 4 ways with the same dice, seat and cards. So when the results differ, the plan or the trading caused it, not a lucky roll. Pairing is what made 6,000 boards enough.
+
+**A real effect can be too small to change the decision.**
+Eyal's idea was right in direction: trading does help a narrow opening, and a little more when the skipped resource is common. But the help (3 to 4 points) is much smaller than the cost of skipping resources (8 to 11 points). "Statistically real" and "big enough to change what you do" are two different questions.
+
+**Know what the bot can't do.**
+The bot that played the narrow opening keeps playing with a formula that values variety; it doesn't know it committed to a roads plan. So the result is about a narrow opening played by a variety-minded player. A plan-aware player might do better, and that's a question for the Strategizer.
+
 ## 2026-12-12 and 13: robber deals
 
 **Comparing things in the same currency.** F scores a position with huge weights on production (100,000,000 per unit) and small ones on cards in hand (about 10 for a useful card). Comparing "being blocked" with "paying a card" on that scale would make every block look a million times worse than any card, so every bot would agree to every deal. The fix was to turn a block into cards: how many cards the hex would have given over the next 6 rolls (the average wait for the next 7), plus the card the robber steals. Two things can only be compared once they're measured in the same unit, like converting dollars and shekels before adding them.

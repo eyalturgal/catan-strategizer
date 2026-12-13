@@ -354,6 +354,33 @@ Every Lab result goes here: the question, the method, the answer, and the sample
 
 ---
 
+### Does trading change which opening is best? Fill in vs focused (T2)
+- **Date:** 2026-12-13
+- **Question (Eyal's hypothesis):** without trading you need all five resources; with trading you can go narrow (3 or 4 resources you're strong in) and trade for the rest, especially when the skipped ones are common on the board
+- **Data:** 6,000 fresh Colonist-style boards (`generate_board(n)`, n = 3,000 to 8,999), each played 4 times with the same seed (seat, dice, steals, deck): {fill in, focused} x {no trading: 4 F bots; trading: 4 Traders at the human-like table}. 24,000 games. Seats 1 to 4: 1,434 / 1,529 / 1,529 / 1,508 boards
+- **Method:** `scripts/t2_openings.py data/sim/t2 3000 6000`, then `--summary`. Design and rules fixed before running: `docs/superpowers/specs/2026-12-13-t2-narrow-openings-design.md`. Red's **first** settlement is the bot's own choice; its **second** follows a plan from what is still open. **Fill in:** add the most missing resource types. **Focused:** the most production for the strategy the first settlement fits, roads (wood, brick, wheat, sheep; chosen on 4,404 boards) or cities (ore, wheat, sheep; 1,596 boards). Everything after setup is the bot's own play. Checks passed: every game has 4 players and one winner; red's setup was identical with and without trading on every board; fill in covered at least as many types as focused on every board. Starts: fill in 19.5 pips and 4.76 types; focused 20.6 pips and 3.71 types
+- **Answer: trading helps the focused opening, but not nearly enough to make it the better choice.**
+
+  | | Fill in | Focused | Gap (focused minus fill in), points | 95% range |
+  |---|---|---|---|---|
+  | No trading | 24.5% | 13.0% | -11.5 | -12.6 to -10.3 |
+  | Trading | 24.7% | 16.7% | -8.0 | -9.2 to -6.8 |
+
+  - **H1, trading favors the focused plan: SUPPORTED.** Turning trading on closes the gap by **+3.4 points** (95% range +2.0 to +4.8). Without the 1,067 boards where both plans took the same corner: +4.2 (+2.4 to +5.9, 4,933 boards)
+  - **H2, without trading fill in wins more: YES** (-11.5 points, whole range below zero)
+  - **H3 (exploratory):** where the skipped resources are common on the board, trading closed the gap by +4.5 points (+2.4 to +6.6, 2,710 boards); elsewhere +2.5 (+0.6 to +4.4, 3,290 boards). Fits Eyal's "especially when the skipped resource is common", but the two groups' ranges overlap, so it isn't established
+  - **By strategy (exploratory, looked at after the results):** roads plans 12.9% without trading, 16.7% with (+3.7 points of gap closed, range +2.1 to +5.3, 4,404 boards); cities plans 13.3% and 16.8% (+2.6, range -0.3 to +5.5, 1,596 boards). Both focused strategies lose to filling in by a lot
+- **Sample size:** 6,000 boards, paired
+- **Caveats:**
+  - **Bots, not people.** Acceptance rates at the human-like table are the project's settings
+  - **The bot doesn't play a focused opening the way a person would.** After setup, red plays with F's formula, which values variety and doesn't know it chose a roads or cities plan (no plan to buy ore, no early port target). A person who commits to the plan may do better with it. This result says "a narrow opening played by a variety-minded bot", not "a narrow plan played well"
+  - **Focused is one rule for "narrow"**, not the best narrow pair on each board. It also took 1.1 more pips, and still lost, so the loss comes from the missing resources, not from production
+  - **Opponents open with F's variety formula,** so the market for the skipped resources is the bots' market, not a real table's
+  - The trading condition changes the other three players too (they trade), so the gain is "a table that trades", not "red alone trading"
+- **What it means for play:** among these bots, **covering your resources still matters a lot more than trading can make up**: skipping one or two resources cost about 11 points of win rate without trading and about 8 with it (from a fair 25% to 17%). Trading softens a narrow opening, as Eyal expected, and a little more when the skipped resource is common, but it does not make narrow the better choice here. For the project: the assumption "trading rarely changes which opening is best" holds for this choice (fill in stays best at both settings), with a measured 3 to 4 point shift. The Strategizer should still judge openings with trading on, since the shift is real
+
+---
+
 ## Claims from others (not verified by us)
 
 These are leads and comparison points, not findings. Each one gets checked with our own data before the tool uses it. The full collection of strategy and trading claims, with sources and evidence quality, is in `STRATEGY_LIBRARY.md` and `TRADING.md` (2026-12-01).

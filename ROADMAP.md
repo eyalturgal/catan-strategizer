@@ -7,7 +7,7 @@ This file is the source of truth for where the project stands. Update it at the 
 ## Current status
 
 - **Current phase:** Phase 4 (Strategy Library and Lab). Part 1 done (2026-12-11): the Trader bot trades with judgment and tracks cards from public information; its dials were tuned on 21,000 paired games (the starting dials stayed); **Gate 2 passed** at both table settings (a never-trader won 14.5% at the open table, 15.7% at the human-like one). Lab runs 2026-12-12 (Eyal out for the day): a good opening matters as much with trading on; no dial setting clearly beat the tuned ones; 4 trading bots give games closer to real length, and among them seat 1 wins about 27% (16,000 games). The second round's dial test (Run D) was cut off by a power outage. Part 2 done 2026-12-13: robber deals built, reviewed and tested (T9: agreeing to a fair deal pays; T10: demanding every time changes nothing among bots). Phase 3 (data layer) done 2026-12-10
-- **Next action:** the first trading experiment (T2: does turning trading on change which opening is best on a board?), then the rest of the Lab questions. Optional: rerun the interrupted dial test (Run D, 5,000 games). Branches `phase3-game-tables` (PR 3) and `phase4-trading` still to merge. Eyal: keep saving board screenshots
+- **Next action:** archetypes (what players actually did, grouped into types, and which win), the last real piece of Phase 4; then the comparison with Catan Trainer's stats. T2 done 2026-12-13 on branch `main-mqs2s0` (to merge into main). Optional: rerun the interrupted dial test (Run D, 5,000 games). Eyal: keep saving board screenshots. Cloud runs: use the "Catan Strategizer" environment; long runs hit a 2-hour limit per background job, so they run in resumable chunks
 - **Research done (2026-12-01):** strategies and trading, 5 parts. Report: `reports/Catan strategies and trading.md`. Project docs: `docs/STRATEGY_LIBRARY.md`, `docs/TRADING.md`
 - **How the tool judges a board** (Eyal, 2026-11-30): adaptive simulation, not fixed rules. See `docs/DECISIONS.md`
 - **Blocked on:** nothing. No big human dataset exists that we can get (see `docs/DATA_SOURCES.md`); a 50-game set is analyzed
@@ -33,6 +33,7 @@ This file is the source of truth for where the project stands. Update it at the 
 - [x] Phase 3: game tables, every move recorded; Phase 2's games replayed with identical results (2026-12-10)
 - [x] Phase 4 part 1: the Trader, the card tracker, tuned dials, Gate 2 passed (2026-12-11)
 - [x] Lab runs: openings with trading on, dial re-test, 4,000 games of 4 Traders (2026-12-12, `FINDINGS.md`)
+- [x] T2: does trading change which opening is best? Trading helps narrow openings 3 to 4 points; filling in stays best (2026-12-13)
 
 ---
 
@@ -117,7 +118,7 @@ Approach chosen by Eyal (2026-12-10): keep every move, build the summaries from 
 - [x] Dials tuned from game outcomes (2026-12-11): 21,000 paired games and a 2,000-game held-out check; no change cleared the keep rule, so the starting dials stay (`docs/FINDINGS.md`)
 - [x] **Gate 2 passed** (2026-12-11, 2,000 games per batch): the never-trader won 14.5% (13.0% to 16.1%) at the open table and 15.7% (14.1% to 17.3%) at the human-like table; the accept-only bot landed between, at 19.3% and 20.4%
 - [x] Robber deals as a switch (part 2, Eyal's idea, 2026-12-13): the four deals through a table chat, promises kept or broken at a set honesty, short and long grudges, every deal recorded and checked. T9: agreeing to a fair deal pays at every honesty tested (50% to 100%). T10: demanding every time made no clear difference (`docs/FINDINGS.md`)
-- [ ] First trading experiment (T2): does turning player trading on change which opening is best? It tests our own untested assumption
+- [x] First trading experiment (T2, 2026-12-13, 6,000 boards): trading helps a narrow (focused) second settlement by +3.4 points, but filling in the missing resources stays clearly best (24.7% vs 16.7% with trading). Caveat: the bot plays a narrow opening with a variety-minded formula
 - [ ] Lab experiments from the hypothesis lists: S1 to S15 (`docs/STRATEGY_LIBRARY.md`) and T1 to T14 (`docs/TRADING.md`), about 1,250 games per option for a 5-point difference, 7,500 for 2 points
 - [ ] Archetypes defined from what players actually did (bot games first, checked against the 50 real games)
 - [ ] Lab experiments with fixed-strategy bots, one general question at a time (is a 2:1 port worth it? does OWS win more when ore is scarce?)
