@@ -16,11 +16,25 @@ still open at that moment:
 Its roads, and everything after setup, are the base bot's own choices. The
 other players draft normally, so the picks respond to what's really left.
 The base bot can be a Catanatron code ("F") or a Trader ("T", "T(table=human)").
+
+T2 (does trading change which opening is best? design:
+docs/superpowers/specs/2026-12-13-t2-narrow-openings-design.md) uses a second
+kind of forced player, `plan_bot`: its first settlement is the bot's own
+choice, and only its second follows a plan:
+- "fill": the corner adding the most resource types the first lacks
+  (ties: more pips, then the lower corner number)
+- "focused": a strategy the first settlement fits, "roads" (wood, brick,
+  wheat, sheep) or "cities" (ore, wheat, sheep), whichever the first
+  settlement has more pips of (tie: roads); the second corner has the most
+  pips in that strategy's resources (ties: more pips in all, then the lower
+  corner number). The skipped resources must come from trades or the bank.
+Harbors are ignored by both.
 """
 
 from catanatron import ActionType, Color
 from catanatron.models.player import Player
 from catanatron.players import register_builtins
+from catanatron.state_functions import get_player_buildings
 
 from catan.board.board import Board
 from catan.board.production import spot
@@ -30,6 +44,8 @@ from catan.sim.translate import CORNER_TO_NODE, NODE_TO_CORNER
 
 register_builtins()
 MODES = ("strong", "weak")
+PLANS = ("fill", "focused")
+FOCUS_PLANS = {"roads": ("wood", "brick", "wheat", "sheep"), "cities": ("ore", "wheat", "sheep")}
 
 
 def pick_corner(board: Board, open_corners, mode: str) -> int:
@@ -67,4 +83,54 @@ def forced_bot(base: str, mode: str, board: Board):
         return player
 
     make.name = f"{bot_name(bot)} forced {mode}"
+    return make
+
+
+def _plan_pips(s, plan: str) -> int:
+    return sum(s.pips_by_resource.get(r, 0) for r in FOCUS_PLANS[plan])
+
+
+def focus_plan(board: Board, first: int) -> str:
+    """The strategy ("roads" or "cities") the first settlement fits better; ties: roads."""
+    s = spot(board, first)
+    return "cities" if _plan_pips(s, "cities") > _plan_pips(s, "roads") else "roads"
+
+
+def pick_second(board: Board, first: int, open_corners, plan: str) -> int:
+    """The second settlement a T2 forced player takes from these open corners."""
+    if plan not in PLANS:
+        raise ValueError(f"plan must be one of {PLANS}")
+    spots = [spot(board, c) for c in open_corners]
+    if plan == "fill":
+        have = set(spot(board, first).pips_by_resource)
+        return max(spots, key=lambda s: (len(set(s.pips_by_resource) - have), s.pips, -s.corner)).corner
+    strategy = focus_plan(board, first)
+    return max(spots, key=lambda s: (_plan_pips(s, strategy), s.pips, -s.corner)).corner
+
+
+def plan_bot(base: str, plan: str, board: Board):
+    """A bot factory for the runner (T2): the bot picks its first settlement, the plan its second."""
+    if plan not in PLANS:
+        raise ValueError(f"plan must be one of {PLANS}")
+    bot = parse_bot(base)
+
+    def make(color: Color) -> Player:
+        player = _make(bot, color)
+        own_decide = player.decide
+
+        def decide(game, playable_actions):
+            if game.state.is_initial_build_phase and all(
+                a.action_type == ActionType.BUILD_SETTLEMENT for a in playable_actions
+            ):
+                mine = get_player_buildings(game.state, color, "SETTLEMENT")
+                if len(mine) == 1:
+                    open_corners = [NODE_TO_CORNER[a.value] for a in playable_actions]
+                    node = CORNER_TO_NODE[pick_second(board, NODE_TO_CORNER[mine[0]], open_corners, plan)]
+                    return next(a for a in playable_actions if a.value == node)
+            return own_decide(game, playable_actions)
+
+        player.decide = decide
+        return player
+
+    make.name = f"{bot_name(bot)} plan {plan}"
     return make
