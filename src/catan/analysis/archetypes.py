@@ -125,3 +125,47 @@ def fit_groups(df: pd.DataFrame, cols, k: int) -> tuple[pd.Series, StandardScale
     relabel = {old: new for new, old in enumerate(order)}
     model.cluster_centers_ = model.cluster_centers_[list(order)]
     return raw.map(relabel), scaler, model
+
+
+# --- The real-game check (opening only) -----------------------------------------------
+
+KAGGLE_RESOURCES = {"L": "wood", "C": "brick", "S": "sheep", "W": "wheat", "O": "ore"}
+
+
+def real_openings(csv_path) -> pd.DataFrame:
+    """The 50 Kaggle games (one recorder, CC BY-NC-SA 4.0, credit Lumin): OPENING columns and won.
+
+    Format in docs/DATA_SCHEMA.md: each settlement is 3 (number, code) pairs; ports
+    are 3G (3:1) or 2X (2:1 for X) with number 0; D desert and B sea produce nothing.
+    """
+    from catan.board.dice import pips
+
+    raw = pd.read_csv(csv_path, header=None, skiprows=1, dtype=str)
+    rows = []
+    for _, r in raw.iterrows():
+        vals = list(r)
+        settle = vals[15:27]
+        row = {f"pips_{x}": 0 for x in RESOURCES}
+        row["harbor_3to1"] = row["harbor_2to1"] = 0
+        for i in range(0, 12, 2):
+            number, code = int(settle[i]), str(settle[i + 1]).strip()
+            if code == "3G":
+                row["harbor_3to1"] = 1
+            elif len(code) == 2 and code[0] == "2" and code[1] in KAGGLE_RESOURCES:
+                row["harbor_2to1"] = 1
+            elif code in KAGGLE_RESOURCES and 2 <= number <= 12 and number != 7:
+                row[f"pips_{KAGGLE_RESOURCES[code]}"] += pips(number)
+        row["start_resources"] = sum(row[f"pips_{x}"] > 0 for x in RESOURCES)
+        row["won"] = int(vals[2]) >= 10
+        rows.append(row)
+    return pd.DataFrame(rows)[OPENING + ["won"]]
+
+
+def nearest_group(real: pd.DataFrame, bots: pd.DataFrame, groups: pd.Series, cols) -> pd.Series:
+    """Each real player's group: the nearest group center, measured on `cols` only, in the bots' standard scores."""
+    scaler = StandardScaler().fit(bots[cols].to_numpy(float))
+    xb = pd.DataFrame(scaler.transform(bots[cols].to_numpy(float)), index=bots.index)
+    centers = xb.groupby(groups.to_numpy()).mean()
+    xr = scaler.transform(real[cols].to_numpy(float))
+    dist = ((xr[:, None, :] - centers.to_numpy()[None, :, :]) ** 2).sum(axis=2)
+    return pd.Series(centers.index[dist.argmin(axis=1)], index=real.index)

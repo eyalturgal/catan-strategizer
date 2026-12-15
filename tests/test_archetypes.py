@@ -127,3 +127,37 @@ def test_fit_groups_repeats_and_sorts_by_size():
     counts = labels.value_counts()
     assert counts.idxmax() == 0 and list(counts.sort_index()) == sorted(counts, reverse=True)
     assert len(model.cluster_centers_) == 3
+
+
+# --- Task 3: the real-game check ------------------------------------------------------
+
+from catan.analysis.archetypes import OPENING, nearest_group, real_openings  # noqa: E402
+
+REAL_CSV = (
+    "gameNum,player,points,me,2,3,4,5,6,7,8,9,10,11,12,"
+    "settlement1,,,,,,settlement2,,,,,,production,tradeGain,robberCardsGain,totalGain,"
+    "tradeLoss,robberCardsLoss,tribute,totalLoss,totalAvailable\n"
+    "1,1,10,1,1,2,3,4,5,6,5,4,3,2,1,6,O,8,W,0,3G,5,L,9,C,0,B,40,5,2,47,6,1,0,7,40\n"
+    "1,2,7,,1,2,3,4,5,6,5,4,3,2,1,11,S,4,S,0,2L,10,O,12,W,3,S,30,5,2,37,6,1,0,7,30\n"
+)
+
+
+def test_real_openings_parse(tmp_path):
+    path = tmp_path / "catanstats.csv"
+    path.write_text(REAL_CSV)
+    r = real_openings(path)
+    assert list(r.columns) == OPENING + ["won"]
+    a, b = r.iloc[0], r.iloc[1]
+    # player 1: 6 ore (5), 8 wheat (5), 3:1 harbor; 5 wood (4), 9 brick (4)
+    assert (a.pips_ore, a.pips_wheat, a.pips_wood, a.pips_brick, a.pips_sheep) == (5, 5, 4, 4, 0)
+    assert (a.harbor_3to1, a.harbor_2to1, a.start_resources, a.won) == (1, 0, 4, True)
+    # player 2: 11 sheep (2), 4 sheep (3), 3 sheep (2); 10 ore (3), 12 wheat (1); a 2:1 wood harbor
+    assert (b.pips_sheep, b.pips_ore, b.pips_wheat) == (7, 3, 1)
+    assert (b.harbor_3to1, b.harbor_2to1, b.start_resources, b.won) == (0, 1, 3, False)
+
+
+def test_nearest_group_uses_the_opening_only():
+    bots = pd.DataFrame({c: [0.0] * 10 + [10.0] * 10 for c in OPENING}).assign(dev_bought=[5] * 10 + [0] * 10)
+    groups = pd.Series([0] * 10 + [1] * 10)
+    real = pd.DataFrame({c: [1.0, 9.0] for c in OPENING})
+    assert list(nearest_group(real, bots, groups, OPENING)) == [0, 1]

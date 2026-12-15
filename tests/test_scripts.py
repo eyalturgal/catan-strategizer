@@ -158,3 +158,13 @@ def test_t2_openings_runs_resumes_and_reports(tmp_path):
     assert summary.returncode == 0, summary.stderr
     for text in ("boards:", "CHECK same setup corners in both conditions: OK", "H1", "H2", "H3", "bot games"):
         assert text in summary.stdout, text
+
+
+def test_archetypes_script(tmp_path):
+    r = run("scripts/sim_batch.py", "a", "0", "12", "T", "T", "T", "T", "--workers", "2", "--root", str(tmp_path))
+    assert r.returncode == 0, r.stderr
+    report = run("scripts/archetypes.py", "a", "--root", str(tmp_path), "--real", str(tmp_path / "missing.csv"))
+    assert report.returncode == 0, report.stderr
+    for text in ("players:", "never reached 4 visible points:", "stability", "group 0", "win rate", "by seat",
+                 "by opening pips", "real games: skipped", "bot games"):
+        assert text in report.stdout, text
