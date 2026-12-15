@@ -23,7 +23,7 @@ from pathlib import Path
 import pandas as pd
 
 from catan.analysis.archetypes import (FEATURES, K_RANGE, OPENING, STABLE_ARI, choose_k, fit_groups,
-                                       nearest_group, player_features, real_openings, stability,
+                                       nearest_group, pip_bands, player_features, real_openings, stability,
                                        usable_features)
 from catan.data import load
 from catan.stats import wilson
@@ -44,12 +44,20 @@ def rate(won: pd.Series) -> str:
     return f"{pct(k / n)} ({pct(lo)} to {pct(hi)}), {n} players"
 
 
-def load_features(batches: list[str], root) -> pd.DataFrame:
-    frames = []
+def load_features(batches: list[str], root) -> tuple[pd.DataFrame, list[str]]:
+    """Features for each batch that exists; a missing batch is reported and skipped."""
+    frames, found = [], []
     for batch in batches:
-        tables = [load(batch, t, root=root) for t in ("players", "turns", "moves", "cards")]
+        try:
+            tables = [load(batch, t, root=root) for t in ("players", "turns", "moves", "cards")]
+        except FileNotFoundError:
+            print(f"batch not found: {batch} (working with the rest)")
+            continue
         frames.append(player_features(*tables))
-    return pd.concat(frames, ignore_index=True)
+        found.append(batch)
+    if not frames:
+        raise SystemExit("none of the batches were found")
+    return pd.concat(frames, ignore_index=True), found
 
 
 def halves(df: pd.DataFrame, batches: list[str]):
@@ -75,9 +83,9 @@ def main():
     if len(args.batches) > 2:
         parser.error("give one or two batches")
 
-    df = load_features(args.batches, args.root)
+    df, batches = load_features(args.batches, args.root)
     games = df.groupby(["batch", "game_seed"]).ngroups
-    print(f"Archetypes from {', '.join(args.batches)}: {games} games, players: {len(df)}")
+    print(f"Archetypes from {', '.join(batches)}: {games} games, players: {len(df)}")
     never = df[~df["reached"]]
     print(f"never reached 4 visible points: {len(never)} ({pct(len(never) / len(df))}), "
           f"win rate {rate(never['won'])} (left out of the groups)")
@@ -85,7 +93,7 @@ def main():
     cols, dropped = usable_features(reached, FEATURES)
     print(f"measures used: {len(cols)}; dropped for having no spread: {', '.join(dropped) or 'none'}")
 
-    a, b, how = halves(reached, args.batches)
+    a, b, how = halves(reached, batches)
     ks = [k for k in K_RANGE if k < min(len(a), len(b))]
     scores = stability(a, b, cols, ks)
     k, stable = choose_k(scores)
@@ -96,7 +104,8 @@ def main():
 
     labels, _, _ = fit_groups(reached, cols, k)
     reached["group"] = labels
-    thirds = pd.qcut(reached["start_pips"], 3, duplicates="drop")
+    bands = pip_bands(reached["start_pips"])
+    band_names = list(dict.fromkeys(bands.sort_values(key=lambda s: reached.loc[s.index, "start_pips"])))
     print(f"\nall grouped players: win rate {rate(reached['won'])} (a fair share is 25%)")
     for g in range(k):
         grp = reached[reached["group"] == g]
@@ -107,9 +116,8 @@ def main():
         print(f"   win rate {rate(grp['won'])}")
         print("   by seat: " + "; ".join(f"seat {s}: {rate(grp.loc[grp['seat'] == s, 'won'])}"
                                        for s in range(1, 5)))
-        print("   by opening pips (thirds of all players): " + "; ".join(
-            f"{iv.left:.0f} to {iv.right:.0f}: {rate(grp.loc[thirds[grp.index] == iv, 'won'])}"
-            for iv in thirds.cat.categories))
+        print("   by opening pips (about a third of all players in each band): " + "; ".join(
+            f"{name}: {rate(grp.loc[bands[grp.index] == name, 'won'])}" for name in band_names))
         print(f"   reached 4 visible points on turn {grp['read_turn'].mean():.0f} on average (not used to group)")
 
     print()

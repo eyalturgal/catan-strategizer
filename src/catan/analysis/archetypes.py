@@ -169,3 +169,20 @@ def nearest_group(real: pd.DataFrame, bots: pd.DataFrame, groups: pd.Series, col
     xr = scaler.transform(real[cols].to_numpy(float))
     dist = ((xr[:, None, :] - centers.to_numpy()[None, :, :]) ** 2).sum(axis=2)
     return pd.Series(centers.index[dist.argmin(axis=1)], index=real.index)
+
+
+def pip_bands(start_pips: pd.Series) -> pd.Series:
+    """Opening pips in three bands of about a third of the players each, with whole-pip edges
+    (for example "16 or less", "17 to 19", "20 or more"), so no band overlaps another."""
+    low, high = (int(np.floor(start_pips.quantile(q))) for q in (1 / 3, 2 / 3))
+    if high <= low:
+        high = low + 1
+
+    def band(p):
+        if p <= low:
+            return f"{low} or less"
+        if p <= high:
+            return f"{low + 1} to {high}" if high > low + 1 else f"{high}"
+        return f"{high + 1} or more"
+
+    return start_pips.map(band)

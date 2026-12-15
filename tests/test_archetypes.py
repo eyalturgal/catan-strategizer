@@ -161,3 +161,12 @@ def test_nearest_group_uses_the_opening_only():
     groups = pd.Series([0] * 10 + [1] * 10)
     real = pd.DataFrame({c: [1.0, 9.0] for c in OPENING})
     assert list(nearest_group(real, bots, groups, OPENING)) == [0, 1]
+
+
+def test_pip_bands_have_exact_edges_and_sizes():
+    from catan.analysis.archetypes import pip_bands
+
+    bands = pip_bands(pd.Series([14, 15, 16, 17, 18, 19, 19, 19, 20, 21, 22, 25]))
+    labels = list(dict.fromkeys(bands))
+    assert labels == ["17 or less", "18 to 19", "20 or more"]
+    assert list(bands.value_counts()[labels]) == [4, 4, 4]  # thirds, no overlap

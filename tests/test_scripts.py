@@ -168,3 +168,7 @@ def test_archetypes_script(tmp_path):
     for text in ("players:", "never reached 4 visible points:", "stability", "group 0", "win rate", "by seat",
                  "by opening pips", "real games: skipped", "bot games"):
         assert text in report.stdout, text
+
+    missing = run("scripts/archetypes.py", "a", "NOPE", "--root", str(tmp_path), "--real", str(tmp_path / "x.csv"))
+    assert missing.returncode == 0, missing.stderr
+    assert "batch not found: NOPE" in missing.stdout and "even vs odd" in missing.stdout
