@@ -6,6 +6,11 @@ pandas==3.1.1
 pyarrow==26.0.1
 pytest==9.2.0
 streamlit==1.67.0
+# Grouping players into archetypes (k-means, stability check)
+scikit-learn==1.10.0
+scipy==1.18.1
+joblib==1.6.0
+threadpoolctl==3.8.0
 
 # Simulation engine (GPL-3.0), installed from GitHub, not pip: the pip release
 # is from 2022. Pinned to the commit tested on 2026-12-07 (version 3.3.0).
