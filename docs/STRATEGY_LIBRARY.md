@@ -61,6 +61,7 @@ The engine behind this checklist picks something other than the highest-pip spot
 
 - **The gradient:** first settlements the engine ranked best or 2nd to 3rd best won 46 to 48%; 4th or 5th best 38%; outside the top five 32%. A later snapshot (507 decided games) repeated it. So: good vs bad is a real gap of 13 to 15 points, best vs second-best is zero.
 - **Caveats:** correlational (players who place well probably also play well), self-selected users, and the mistake labels come from the same engine being judged. Figures update weekly; always quote the snapshot date.
+- **Newer snapshot and our check (2026-12-15):** the live file of 2026-12-09 has 761 games (691 decided, users win 38.4%). We rebuilt three of its mistakes in 8,000 bot games: a first settlement under 10 pips, no wheat and none of the scarcest resource all cost bots wins too (win rate with it divided by without: 0.79, 0.80, 0.66, against their users' 0.54, 0.58, 0.71; not clearly different given their small samples). Their users skip the scarce resource in 27% of openings, the bots in 10%. Full entry: "Catan Trainer comparison" in `FINDINGS.md`.
 
 **The 41,310-game summary** (anonymous, unreviewed, no counts per group): seats won 24.91%, 24.95%, 25.18%, 24.95%, so seat order looks balanced. Its knight, VP card and Monopoly tables are traps (see section 1), and its "winners make losing trades" claim is mostly a statistical artifact (see `TRADING.md`).
 

@@ -7,7 +7,7 @@ This file is the source of truth for where the project stands. Update it at the 
 ## Current status
 
 - **Current phase:** Phase 4 (Strategy Library and Lab). Part 1 done (2026-12-11): the Trader bot trades with judgment and tracks cards from public information; its dials were tuned on 21,000 paired games (the starting dials stayed); **Gate 2 passed** at both table settings (a never-trader won 14.5% at the open table, 15.7% at the human-like one). Lab runs 2026-12-12 (Eyal out for the day): a good opening matters as much with trading on; no dial setting clearly beat the tuned ones; 4 trading bots give games closer to real length, and among them seat 1 wins about 27% (16,000 games). The second round's dial test (Run D) was cut off by a power outage. Part 2 done 2026-12-13: robber deals built, reviewed and tested (T9: agreeing to a fair deal pays; T10: demanding every time changes nothing among bots). Phase 3 (data layer) done 2026-12-10
-- **Next action:** the archetypes check against the 50 real games is done and logged (2026-12-15, on Eyal's PC): real players fall in the same order as the bots, but 50 games can't prove it alone. Next: the comparison with Catan Trainer's stats, more Lab questions (Phase 4 needs 5 logged; S9 on harbors is a good candidate, since bots rarely open on one), and Phase 5
+- **Next action:** the archetypes check against the 50 real games and the Catan Trainer comparison are done and logged (2026-12-15, on Eyal's PC). Next: more Lab questions (S9 on harbors is a good candidate, since bots rarely open on one), then Phase 5. For Phase 5's opponent model: our bots draft less pip-greedy than strong humans (`FINDINGS.md`)
 - **Research done (2026-12-01):** strategies and trading, 5 parts. Report: `reports/Catan strategies and trading.md`. Project docs: `docs/STRATEGY_LIBRARY.md`, `docs/TRADING.md`
 - **How the tool judges a board** (Eyal, 2026-11-30): adaptive simulation, not fixed rules. See `docs/DECISIONS.md`
 - **Blocked on:** nothing. No big human dataset exists that we can get (see `docs/DATA_SOURCES.md`); a 50-game set is analyzed
@@ -36,6 +36,7 @@ This file is the source of truth for where the project stands. Update it at the 
 - [x] T2: does trading change which opening is best? Trading helps narrow openings 3 to 4 points; filling in stays best (2026-12-13)
 - [x] Archetypes: 3 stable groups of players from 8,000 bot games; cities first wins most (2026-12-15)
 - [x] Archetypes checked against the 50 real games on Eyal's PC: same order, not provable from 50 games alone (2026-12-15)
+- [x] Compared with Catan Trainer's stats: boards close, bots less pip-greedy than strong humans, the 3 opening mistakes cost both (2026-12-15)
 
 ---
 
@@ -125,7 +126,7 @@ Approach chosen by Eyal (2026-12-10): keep every move, build the summaries from 
 - [x] Archetypes defined from what players actually did (2026-12-15, `scripts/archetypes.py`, 8,000 games of 4 Traders): players described at 4 visible points, grouped by k-means; 3 groups, stability 0.95. Cities first 54% of players, wins 29.7%; roads and settlements 36%, 22.3%; development cards 10%, 18.1%; cities first wins most within every band of opening pips. Bot games. **Real check done on Eyal's PC (2026-12-15):** by opening only, real players won 32.9% / 22.4% / 18.5% (70 / 76 / 54 players), the bots' order, no sign of a gap from the bots, but too few games to prove the groups differ alone; real players open on a harbor 3 times as often as bots. Follow-up: a mid-game second read for players who switch plans
 - [ ] Lab experiments with fixed-strategy bots, one general question at a time (is a 2:1 port worth it? does OWS win more when ore is scarce?)
 - [ ] First 5 Lab questions answered, each with sample size and uncertainty
-- [ ] Compare our numbers with Catan Trainer's published stats
+- [x] Compare our numbers with Catan Trainer's published stats (2026-12-15, `scripts/trainer_compare.py`, their live file of 2026-12-09, 761 games): boards close except wood is scarcest on more of theirs (12.0% vs at most 9.9%); bots take about the same pips but give up 2+ pips on 25% of first picks vs 15% for their users, and skip the scarcest resource less (10% vs 27%); under 10 pips, no wheat and no scarce resource cost wins in both (ratios 0.79 / 0.80 / 0.66 for bots, 0.54 / 0.58 / 0.71 for their users, not clearly different). Their engine's rank gradient can't be checked
 
 **Done when:** the Strategy Library has archetypes with evidence, and 5 Lab results are logged in `docs/FINDINGS.md`.
 

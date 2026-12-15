@@ -10,6 +10,10 @@ two_sided_p: the same "by luck alone" chance for a result measured in standard
 paired_diff: the average difference between two versions played on the same
          games (same boards, seats and dice), with its 95% range. Pairing
          cancels most of the luck, so fewer games give a clear answer.
+ratio_range: a 95% range for one win rate divided by another, e.g. "players
+         with a mistake win 0.6 times as often as players without it". Lets
+         groups with different average win rates (strong users, bots) be
+         compared on the same scale.
 """
 
 import math
@@ -49,3 +53,12 @@ def paired_diff(a: list[int], b: list[int]) -> tuple[float, float, float]:
     var = sum((x - mean) ** 2 for x in d) / (n - 1) if n > 1 else 0.0
     half = 1.96 * math.sqrt(var / n)
     return mean, mean - half, mean + half
+
+
+def ratio_range(k1: int, n1: int, k2: int, n2: int, z: float = 1.96) -> tuple[float, float]:
+    """95% range for (k1/n1) / (k2/n2), by the usual log method (Katz). nan if either side has no wins."""
+    if k1 == 0 or k2 == 0:
+        return math.nan, math.nan
+    ratio = (k1 / n1) / (k2 / n2)
+    spread = math.sqrt(1 / k1 - 1 / n1 + 1 / k2 - 1 / n2)
+    return ratio * math.exp(-z * spread), ratio * math.exp(z * spread)

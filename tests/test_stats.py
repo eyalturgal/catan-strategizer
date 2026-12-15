@@ -4,7 +4,7 @@ import math
 
 import pytest
 
-from catan.stats import chi2_sf, wilson
+from catan.stats import chi2_sf, ratio_range, wilson
 
 
 def test_wilson_matches_the_50_game_finding():
@@ -49,3 +49,21 @@ def test_paired_diff():
     mean, lo, hi = paired_diff([1, 0, 1, 1], [0, 0, 1, 0])
     assert mean == 0.5 and lo < 0.5 < hi
     assert paired_diff([1, 1], [1, 1]) == (0.0, 0.0, 0.0)
+
+
+def test_ratio_range_log_method():
+    # 10 of 100 vs 20 of 100: ratio 0.5; spread sqrt(1/10 - 1/100 + 1/20 - 1/100) = 0.3606 in log terms
+    lo, hi = ratio_range(10, 100, 20, 100)
+    assert lo == pytest.approx(0.5 * math.exp(-1.96 * math.sqrt(0.13)), abs=1e-9)  # 0.247
+    assert hi == pytest.approx(0.5 * math.exp(1.96 * math.sqrt(0.13)), abs=1e-9)   # 1.014
+
+
+def test_ratio_range_narrows_with_more_games():
+    lo1, hi1 = ratio_range(10, 100, 20, 100)
+    lo2, hi2 = ratio_range(1000, 10000, 2000, 10000)
+    assert lo1 < lo2 < 0.5 < hi2 < hi1
+
+
+def test_ratio_range_needs_a_win_on_each_side():
+    assert all(math.isnan(x) for x in ratio_range(0, 10, 5, 10))
+    assert all(math.isnan(x) for x in ratio_range(5, 10, 0, 10))

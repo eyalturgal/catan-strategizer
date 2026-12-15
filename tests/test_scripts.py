@@ -160,6 +160,17 @@ def test_t2_openings_runs_resumes_and_reports(tmp_path):
         assert text in summary.stdout, text
 
 
+def test_trainer_compare_script(tmp_path):
+    r = run("scripts/sim_batch.py", "c", "0", "4", "F", "F", "F", "F", "--workers", "2", "--root", str(tmp_path))
+    assert r.returncode == 0, r.stderr
+    report = run("scripts/trainer_compare.py", "c", "--root", str(tmp_path))
+    assert report.returncode == 0, report.stderr
+    for text in ("4 games, 16 players, 4 boards", "first corner: 16 of 16", "start_pips: 16 of 16",
+                 "1. BOARDS", "scarcest resource", "2. DRAFTING", "gap to the best spot", "3. OPENING MISTAKES",
+                 "under 10 pips", "no wheat", "none of the scarcest", "bot games"):
+        assert text in report.stdout, text
+
+
 def test_archetypes_script(tmp_path):
     r = run("scripts/sim_batch.py", "a", "0", "12", "T", "T", "T", "T", "--workers", "2", "--root", str(tmp_path))
     assert r.returncode == 0, r.stderr

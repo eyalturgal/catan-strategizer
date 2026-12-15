@@ -416,6 +416,47 @@ Every Lab result goes here: the question, the method, the answer, and the sample
   - **One read only.** Players who switch plan after 4 points (Eyal's point about strategies changing mid-game) are labeled by their start. A mid-game second read is a follow-up
 - **What it means for play:** among these bots, the early cities route (ore and wheat, upgrade before expanding) is the most common and the most successful early path, and it pays off more the better the opening. The roads route wins below a fair share at every opening strength. An early development card focus is the rarest and wins least. Matches the library's OWS and wood-brick descriptions (section 2 of `STRATEGY_LIBRARY.md`) and the T2 result that a narrow roads plan loses more than a narrow cities plan. Not a rule for the board in front of you: the Strategizer still plays out the options on that board
 
+### Catan Trainer comparison: boards, drafting, and what opening mistakes cost (Phase 4)
+- **Date:** 2026-12-15
+- **Question:** do our boards, our bots' drafting, and the cost of common opening mistakes in our games match Catan Trainer's published numbers?
+- **Data:** theirs: `catantrainer.com/blog/data/placement-stats.json` of **2026-12-09** (Catan Trainer, CC BY 4.0): 761 Colonist 4-player games imported by their users (691 with a result; the users win 38.4%, so they are strong), and 3,296 generated practice boards. Summary numbers only. Ours: T_0_4000 and T_4000_8000, 8,000 games of 4 Traders at the open table (32,000 players) on 8,000 Colonist-style boards
+- **Method:** `scripts/trainer_compare.py T_0_4000 T_4000_8000`, definitions in `src/catan/analysis/trainer.py`, fixed before running (plan of 2026-12-15). Each game's 8 setup settlements are replayed in order; at each pick: its pips, the best pips any legal spot still had, the gap. Their three clearly defined mistakes are rebuilt: first settlement under 10 pips, no wheat, none of the board's scarcest resource. Because their users win 38.4% and bots 25%, a mistake's cost is compared as a **ratio**: win rate with the mistake divided by win rate without it (1 = no cost; their "without" numbers worked out from their totals). Built-in checks: the replayed first picks match the players table on all 32,000; no spot above 13 pips. Left out: their engine's rank buckets and seat top-3 rates (the engine isn't published), port access, low synergy and over-port (not defined)
+- **Answer 1, boards: close where the definitions are clear, with one unexplained gap.**
+  - Brick and ore are the usual scarcest resources in both, about three boards in four (theirs 39.5% and 35.3%; ours, ties split evenly, 38.4% and 39.2%; 17% of our boards have a tie, and their tie rule isn't published)
+  - **Wood is scarcest on more of their boards:** 12.0% (10.9 to 13.1%) against at most 9.9% of ours even if every tie went to wood. Placing numbers randomly instead of by the spiral didn't change our shares (a one-off check with the generator's random-numbers setting, 8,000 boards). Cause unknown: their practice-board generator isn't described
+  - Best spot still open at a seat's first pick: theirs mean 11.87, median 12; ours, seats mixed like theirs, mean 11.72, median 12. Theirs have more 13-pip spots left (23.9% vs 17.5%); who made the earlier picks on their practice boards isn't published. Open spots with 10+ pips: 7.75 vs 7.53; 11+: 3.64 vs 3.28
+- **Answer 2, drafting: the bots take about as many pips, but pass up the best spot more often, and cover the scarce resource far more often.**
+
+  | | Their users (760 games) | Our bots (32,000) |
+  |---|---|---|
+  | First settlement pips: median, mean | 11, 11.0 | 11, 10.8 |
+  | First settlement under 10 pips | 7.6% | 9.6% |
+  | First pick gave up 2+ pips vs the best open spot | 14.7% (12.4 to 17.4) | 25.3% (24.8 to 25.8) |
+  | First pick took the top-pip spot | 56.4% | 45.8% |
+  | Second settlement pips: median, mean | 9, 9.14 | 9, 9.18 |
+  | Second pick gave up 2+ pips | 22.2% (19.4 to 25.3) | 32.5% (32.0 to 33.0) |
+  | Openings with none of the scarcest resource | 27.1% | 9.9% (11.4% if a tie goes to the first resource in the usual order) |
+
+  The bots trade pips for other things (Catanatron's placement formula also weighs resource variety) more than these strong humans do. Their users seem to chase pips harder and skip the scarce resource almost 3 times as often
+- **Answer 3, mistakes: all three cost wins in both, by similar amounts.**
+
+  | Mistake | Their users: win rate with / without, ratio (95% range) | Our bots: with / without, ratio | Luck test (same cost?) |
+  |---|---|---|---|
+  | First settlement under 10 pips | 21.6% (51 games) / 39.7%: **0.54** (0.32 to 0.93) | 20.2% (3,082) / 25.5%: **0.79** (0.74 to 0.85) | 0.17 |
+  | No wheat | 22.9% (35) / 39.2%: **0.58** (0.32 to 1.08) | 20.0% (1,222) / 25.2%: **0.80** (0.71 to 0.89) | 0.33 |
+  | None of the scarcest resource | 29.6% (189) / 41.6%: **0.71** (0.56 to 0.91) | 17.0% (3,163) / 25.9%: **0.66** (0.61 to 0.71) | 0.55 |
+
+  - Missing the scarcest resource costs the same in both (ratios 0.71 and 0.66), and among bots it is the costliest of the three: a player without it wins about two thirds as often
+  - A weak first spot and no wheat cost their users more by the point estimates (0.54 and 0.58 vs 0.79 and 0.80), but their samples are small (51 and 35 games): luck alone would give gaps this big 17% and 33% of the time. Not a real difference yet
+- **Sample size:** theirs 691 decided games (35 to 189 with a given mistake) and 3,296 practice boards; ours 32,000 players, 8,000 games and boards (1,222 to 3,163 with a given mistake)
+- **Caveats:**
+  - **Skill:** among bots every player has the same skill, so a mistake's cost isn't mixed up with who made it. Among people, those who make a mistake may also play the rest of the game worse, which would make mistakes look costlier in their data. That could explain why their ratios for the first two look lower, but the gap isn't proven
+  - **Correlation, not a test:** in both sources, players with a mistake may differ in other ways (for bots: missing the scarce resource may go with fewer pips). Not separated here, so this is not yet S1, S2 or S3 of `STRATEGY_LIBRARY.md`, which ask about these mistakes at equal pips
+  - **Different players:** theirs are self-selected, strong users of a coaching tool; ours are Catanatron's formula with our Trader. Their games are real Colonist boards, their practice boards come from their own generator, ours follow Colonist's rules (`BOARD_SETUP.md`)
+  - **Their numbers change weekly** and their three published versions disagree: the GitHub copy (2026-11-05, 431 games), the write-up (647 games) and the live file (2026-12-09, 761 games). We use the live file and quote its date
+  - "Scarcest" is approximate in their own words; their tie rule is unknown. Ours is shown both ways where it matters
+- **What it means for play:** the opening checklist holds up in both humans and bots: a first settlement of 10+ pips, some wheat, and some of the board's scarcest resource. Each one missing lowers win rate by roughly a fifth to a third among equally skilled bots, and at least as much among Catan Trainer's users. Of the three, missing the scarce resource is the most common human slip (27% of openings) and, among bots, the costliest. For the tool: our boards match theirs closely enough to compare, and our bots draft a little less pip-greedy than strong humans, which the Strategizer should keep in mind when its opponents are bots
+
 ---
 
 ## Claims from others (not verified by us)
@@ -435,6 +476,7 @@ These are leads and comparison points, not findings. Each one gets checked with 
 
 ### Opening quality vs win rate (Catan Trainer)
 - **Source:** github.com/dglass211/catan-placement-data (CC BY 4.0, credit "Catan Trainer"), generated 2026-11-05
-- **Claims:** first settlement in their engine's top spot: 46.4% win rate (138 games); outside the top five: 32% (103 games). Openings with no wheat: 28.6% (27 games). Their "low production" rule: first settlement under 10 pips
-- **Caveats:** 431 games, imported by users of their tool (self-selected). Those players won 42.1% overall, far above the 25% average, so they're not typical. Their own README says the numbers are correlations, not experiments
-- **Use:** a benchmark for our Strategizer, and a starting checklist of opening mistakes
+- **Claims:** first settlement in their engine's top spot: 46.4% win rate (138 games); outside the top five: 32% (103 games). Openings with no wheat: 28.6% (21 decided games). Their "low production" rule: first settlement under 10 pips
+- **Newer snapshot** (live file, 2026-12-09, 761 games, 691 decided, users win 38.4%): top spot 42.5% (261 games), 2nd or 3rd best 42.1% (183), 4th or 5th 39.4% (71), outside the top five 27.8% (176)
+- **Caveats:** imported by users of their tool (self-selected). Those players win 38 to 42% overall, far above the 25% average, so they're not typical. Their own README says the numbers are correlations, not experiments
+- **Use:** a benchmark for our Strategizer, and a starting checklist of opening mistakes. **Partly checked (2026-12-15):** their three clearly defined mistakes cost wins in our bot games too, by similar amounts; see "Catan Trainer comparison" above. The engine rank gradient can't be checked: their engine isn't published

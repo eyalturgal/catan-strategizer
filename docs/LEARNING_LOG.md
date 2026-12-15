@@ -2,6 +2,20 @@
 
 Concepts that came up while building, in plain words. Newest session first.
 
+## 2026-12-15 (later still): comparing with Catan Trainer
+
+**Comparing groups with different baselines: use a ratio.**
+Catan Trainer's users win 38% of their games; our bots win 25% by definition. So "21.6% win rate with a weak first spot" can't be compared with the bots' 20.2% directly. Instead, divide: win rate with the mistake by win rate without it. Their users: 21.6 / 39.7 = 0.54. Bots: 20.2 / 25.5 = 0.79. Now both are on the same scale ("how much of your chances does the mistake keep?"), whatever the group's average.
+
+**Equal skill makes a cleaner test.**
+In human data, the players who make a mistake may also be weaker players, so the mistake gets blamed for their whole game. In bot games every seat has the same bot, so a mistake's cost isn't mixed up with skill. That may be why the human ratios look harsher for a weak first spot and no wheat. With only 35 to 51 human games per mistake, though, the gap could still be luck.
+
+**When a definition is missing, try it both ways.**
+Catan Trainer doesn't say how they handle a tie for scarcest resource (17% of boards have one). So the comparison shows our numbers under two tie rules. The conclusion (bots skip the scarce resource about 10% of the time, people 27%) holds under both. If a result flips when you change a rule nobody published, it isn't a result.
+
+**Published numbers move.**
+Their GitHub copy said 431 games, their write-up 647, their live file 761, with different win rates in each. Always quote which version and which date you compared against.
+
 ## 2026-12-15 (later): checking the archetypes against real games
 
 **Compare like with like.**
