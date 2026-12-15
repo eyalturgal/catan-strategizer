@@ -14,10 +14,10 @@ left (see harbors.py).
 """
 
 from collections import Counter
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from catan.board.dice import NUMBER_TOKENS
-from catan.board.harbors import CORNER_HARBOR_SPOT, HARBOR_COUNTS
+from catan.board.harbors import CORNER_HARBOR_SPOT, GENERIC, HARBOR_COUNTS
 
 RESOURCES = ("wood", "brick", "sheep", "wheat", "ore")
 DESERT = "desert"
@@ -95,3 +95,19 @@ def board_from_text(terrains: str, numbers: str, harbors: str) -> Board:
         numbers=tuple(int(n) if n else None for n in numbers.split(",")),
         harbors=tuple(harbors.split(",")),
     )
+
+
+def swap_harbor(board: Board, spot: int, kind: str) -> Board:
+    """The same board with harbor `kind` on `spot`: it trades types with the spot that had `kind`.
+
+    For a 3:1, the partner is the lowest-numbered generic spot. The board keeps its
+    4 generic harbors and one 2:1 of each resource, so it stays a legal board (S9,
+    docs/superpowers/specs/2026-12-15-s9-harbors-design.md). Unchanged if `spot`
+    already has `kind`.
+    """
+    harbors = list(board.harbors)
+    if harbors[spot] == kind:
+        return board
+    partner = harbors.index(kind) if kind != GENERIC else min(s for s, h in enumerate(harbors) if h == GENERIC)
+    harbors[spot], harbors[partner] = harbors[partner], harbors[spot]
+    return replace(board, harbors=tuple(harbors))

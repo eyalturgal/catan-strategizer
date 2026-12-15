@@ -65,3 +65,28 @@ def test_board_text_round_trip():
 
     for board in [EXAMPLE, *COLONIST_BOARDS.values()]:
         assert board_from_text(**board_to_text(board)) == board
+
+
+# --- S9: swapping harbor types between spots ------------------------------------------
+
+def test_swap_harbor_trades_types_between_two_spots():
+    from catan.board.board import swap_harbor
+
+    b = swap_harbor(EXAMPLE, 7, "ore")
+    assert b.harbors == ("3:1", "sheep", "3:1", "wood", "wheat", "3:1", "brick", "ore", "3:1")
+    assert (b.terrains, b.numbers) == (EXAMPLE.terrains, EXAMPLE.numbers)
+
+
+def test_swap_harbor_to_generic_uses_the_lowest_generic_spot():
+    from catan.board.board import swap_harbor
+
+    b = swap_harbor(EXAMPLE, 7, "3:1")
+    assert (b.harbors[0], b.harbors[7]) == ("wood", "3:1")
+    assert b.harbors[1:7] == EXAMPLE.harbors[1:7]
+
+
+def test_swap_harbor_keeps_a_board_that_already_has_it():
+    from catan.board.board import swap_harbor
+
+    assert swap_harbor(EXAMPLE, 7, "wood") == EXAMPLE
+    assert swap_harbor(EXAMPLE, 0, "3:1") == EXAMPLE
