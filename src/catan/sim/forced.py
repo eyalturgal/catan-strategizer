@@ -29,6 +29,12 @@ choice, and only its second follows a plan:
   pips in that strategy's resources (ties: more pips in all, then the lower
   corner number). The skipped resources must come from trades or the bank.
 Harbors are ignored by both.
+
+S9 (what is a harbor worth? design:
+docs/superpowers/specs/2026-12-15-s9-harbors-design.md) uses `harbor_bot`: its
+first settlement is the bot's own choice; its second goes on the open harbor
+corner with the most pips (ties: more resource types, then the lower corner
+number), or the bot's own choice if no harbor corner is open.
 """
 
 from catanatron import ActionType, Color
@@ -37,6 +43,7 @@ from catanatron.players import register_builtins
 from catanatron.state_functions import get_player_buildings
 
 from catan.board.board import Board
+from catan.board.harbors import CORNER_HARBOR_SPOT
 from catan.board.production import spot
 from catan.sim.runner import _make, bot_name
 from catan.sim.trader import parse_bot
@@ -133,4 +140,37 @@ def plan_bot(base: str, plan: str, board: Board):
         return player
 
     make.name = f"{bot_name(bot)} plan {plan}"
+    return make
+
+
+def pick_harbor(board: Board, open_corners) -> int | None:
+    """The open harbor corner with the most pips (ties: more types, then the lower corner), or None."""
+    spots = [spot(board, c) for c in open_corners if c in CORNER_HARBOR_SPOT]
+    if not spots:
+        return None
+    return max(spots, key=lambda s: (s.pips, len(s.pips_by_resource), -s.corner)).corner
+
+
+def harbor_bot(base: str, board: Board):
+    """A bot factory for the runner (S9): the bot picks its first settlement, a harbor corner its second."""
+    bot = parse_bot(base)
+
+    def make(color: Color) -> Player:
+        player = _make(bot, color)
+        own_decide = player.decide
+
+        def decide(game, playable_actions):
+            if game.state.is_initial_build_phase and all(
+                a.action_type == ActionType.BUILD_SETTLEMENT for a in playable_actions
+            ):
+                if len(get_player_buildings(game.state, color, "SETTLEMENT")) == 1:
+                    corner = pick_harbor(board, [NODE_TO_CORNER[a.value] for a in playable_actions])
+                    if corner is not None:
+                        return next(a for a in playable_actions if a.value == CORNER_TO_NODE[corner])
+            return own_decide(game, playable_actions)
+
+        player.decide = decide
+        return player
+
+    make.name = f"{bot_name(bot)} harbor"
     return make

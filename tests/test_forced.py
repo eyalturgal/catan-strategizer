@@ -185,3 +185,35 @@ def test_plan_bot_works_for_traders():
     game = run_game(EXAMPLE_BOARD, [bot, rest, rest, rest], seed=3)
     assert game.winning_color() is not None
     assert bot.name.endswith("plan focused")
+
+
+# --- S9: red's second settlement on a harbor -------------------------------------------
+# Example board facts: harbor corner 33 has 9 pips (the wood 2:1, spot 7); corners 10 and
+# 49 have 7 pips and 2 resource types each; 28, 31 and 39 touch no harbor.
+
+def test_pick_harbor_takes_the_best_open_harbor_corner():
+    from catan.sim.forced import pick_harbor
+
+    assert pick_harbor(EXAMPLE_BOARD, range(54)) == 33
+    assert pick_harbor(EXAMPLE_BOARD, [c for c in range(54) if c != 33]) == 10  # 10 and 49 tie: lower corner
+    assert pick_harbor(EXAMPLE_BOARD, [28, 31, 39]) is None  # no harbor corner open
+
+
+@pytest.mark.parametrize("seed", [3, 7, 11])
+def test_harbor_bot_forces_only_the_second_pick(seed):
+    from catan.sim.forced import harbor_bot, pick_harbor
+    from catan.sim.runner import start_corners
+
+    plain = run_game(EXAMPLE_BOARD, ["F"] * 4, seed=seed, setup_only=True)
+    forced = run_game(EXAMPLE_BOARD, [harbor_bot("F", EXAMPLE_BOARD), "F", "F", "F"], seed=seed, setup_only=True)
+    first, second = start_corners(forced)[Color.RED]
+    assert first == start_corners(plain)[Color.RED][0]
+    order = settlement_order(forced)
+    before = [c for _, c in order[:order.index(("RED", second))]]
+    assert second == pick_harbor(EXAMPLE_BOARD, open_spots(before))
+
+
+def test_harbor_bot_has_a_readable_name():
+    from catan.sim.forced import harbor_bot
+
+    assert harbor_bot("F", EXAMPLE_BOARD).name == "F harbor"
