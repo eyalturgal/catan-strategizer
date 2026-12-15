@@ -97,3 +97,91 @@ def test_a_forced_trader_follows_the_rule_among_traders():
     assert len(picks) == 2
     for corner, open_corners in picks:
         assert corner == pick_corner(EXAMPLE_BOARD, open_corners, "weak")
+
+
+# --- T2: second-pick plans (fill in, focused) ---------------------------------------
+
+from catan.sim.forced import FOCUS_PLANS, PLANS, focus_plan, pick_second, plan_bot  # noqa: E402
+
+
+def plan_pips(c, plan, board=EXAMPLE_BOARD):
+    s = spot(board, c)
+    return sum(s.pips_by_resource.get(r, 0) for r in FOCUS_PLANS[plan])
+
+
+def new_types(first, c, board=EXAMPLE_BOARD):
+    have = set(spot(board, first).pips_by_resource)
+    return len(set(spot(board, c).pips_by_resource) - have)
+
+
+def best_corner():
+    return max(range(54), key=lambda c: (spot(EXAMPLE_BOARD, c).pips, -c))
+
+
+def test_fill_adds_the_most_new_types():
+    first = best_corner()
+    open_corners = open_spots([first])
+    pick = pick_second(EXAMPLE_BOARD, first, open_corners, "fill")
+    most = max(new_types(first, c) for c in open_corners)
+    assert new_types(first, pick) == most
+    tied = [c for c in open_corners if new_types(first, c) == most]
+    assert spot(EXAMPLE_BOARD, pick).pips == max(spot(EXAMPLE_BOARD, c).pips for c in tied)
+
+
+def test_focus_plan_follows_the_first_settlement():
+    cities = [c for c in range(54) if plan_pips(c, "cities") > plan_pips(c, "roads")]
+    roads = [c for c in range(54) if plan_pips(c, "roads") > plan_pips(c, "cities")]
+    ties = [c for c in range(54) if plan_pips(c, "roads") == plan_pips(c, "cities")]
+    assert cities and roads and ties
+    assert focus_plan(EXAMPLE_BOARD, cities[0]) == "cities"
+    assert focus_plan(EXAMPLE_BOARD, roads[0]) == "roads"
+    assert focus_plan(EXAMPLE_BOARD, ties[0]) == "roads"
+
+
+def test_focused_takes_the_most_plan_pips():
+    first = best_corner()
+    plan = focus_plan(EXAMPLE_BOARD, first)
+    open_corners = open_spots([first])
+    pick = pick_second(EXAMPLE_BOARD, first, open_corners, "focused")
+    most = max(plan_pips(c, plan) for c in open_corners)
+    assert plan_pips(pick, plan) == most
+    tied = [c for c in open_corners if plan_pips(c, plan) == most]
+    assert spot(EXAMPLE_BOARD, pick).pips == max(spot(EXAMPLE_BOARD, c).pips for c in tied)
+
+
+def test_unknown_plan_raises():
+    with pytest.raises(ValueError):
+        pick_second(EXAMPLE_BOARD, 0, [5, 6], "ows")
+    with pytest.raises(ValueError):
+        plan_bot("F", "ows", EXAMPLE_BOARD)
+
+
+def red_setup(board, seed, first_bot):
+    rest = parse_bot("F")
+    game = run_game(board, [first_bot, rest, rest, rest], seed=seed)
+    order = settlement_order(game)
+    reds = [i for i, (color, _) in enumerate(order) if color == "RED"]
+    return order, reds
+
+
+@pytest.mark.parametrize("plan", PLANS)
+def test_plan_bot_keeps_the_bots_first_pick(plan):
+    """The first pick is the bot's own; only the second follows the plan (any seat, seat 4 included)."""
+    seats = set()
+    for seed in range(1, 9):
+        plain, plain_reds = red_setup(EXAMPLE_BOARD, seed, parse_bot("F"))
+        order, reds = red_setup(EXAMPLE_BOARD, seed, plan_bot("F", plan, EXAMPLE_BOARD))
+        seats.add(reds[0])
+        first = order[reds[0]][1]
+        assert first == plain[plain_reds[0]][1]
+        taken = [c for _, c in order[:reds[1]]]
+        assert order[reds[1]][1] == pick_second(EXAMPLE_BOARD, first, open_spots(taken), plan)
+    assert len(seats) > 1  # more than one seat was tried
+
+
+def test_plan_bot_works_for_traders():
+    bot = plan_bot("T(table=human)", "focused", EXAMPLE_BOARD)
+    rest = parse_bot("T(table=human)")
+    game = run_game(EXAMPLE_BOARD, [bot, rest, rest, rest], seed=3)
+    assert game.winning_color() is not None
+    assert bot.name.endswith("plan focused")

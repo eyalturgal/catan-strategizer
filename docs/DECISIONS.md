@@ -114,7 +114,7 @@ Fixed-strategy bots (an "OWS bot", a "road bot") are still useful, but only for 
 
 ### 2026-12-01: What the strategy and trading research changed
 **Decisions:**
-- **Our trading assumption becomes an experiment.** The 2026-11-30 note says trading "rarely changes which opening is best". No published work tests that, so it is the first trading experiment (T2 in `docs/TRADING.md`), not a fact.
+- **Our trading assumption becomes an experiment.** The 2026-11-30 note says trading "rarely changes which opening is best". No published work tests that, so it is the first trading experiment (T2 in `docs/TRADING.md`), not a fact. **Result (2026-12-13):** it held for fill in vs a narrow second settlement among bots (fill in best at both settings), with a real 3 to 4 point shift toward narrow openings when trading is on, so the Strategizer still simulates with trading on.
 - **Two gates before any board verdict.** Gate 1: the bots must visibly react to board quality (better starts win more); a study found weak bots showed no board effect at all. Gate 2: the trading layer must pass calibration (a never-trading bot among traders falls well below 25%, as in published bot studies).
 - **Trading model:** start at levels 1 and 2 of the ladder in `docs/TRADING.md` (rule-based offers and acceptance, with a generosity knob calibrated to the one human lab study). Report every result with trading off and at two or more generosity levels.
 - **Ties are ties.** The only outcome data shows best and second-best openings win equally often, so the tool reports statistically tied openings as tied instead of ranking them.

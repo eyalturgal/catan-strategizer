@@ -354,6 +354,58 @@ Every Lab result goes here: the question, the method, the answer, and the sample
 
 ---
 
+### Does trading change which opening is best? Fill in vs focused (T2)
+- **Date:** 2026-12-13
+- **Question (Eyal's hypothesis):** without trading you need all five resources; with trading you can go narrow (3 or 4 resources you're strong in) and trade for the rest, especially when the skipped ones are common on the board
+- **Data:** 6,000 fresh Colonist-style boards (`generate_board(n)`, n = 3,000 to 8,999), each played 4 times with the same seed (seat, dice, steals, deck): {fill in, focused} x {no trading: 4 F bots; trading: 4 Traders at the human-like table}. 24,000 games. Seats 1 to 4: 1,434 / 1,529 / 1,529 / 1,508 boards
+- **Method:** `scripts/t2_openings.py data/sim/t2 3000 6000`, then `--summary`. Design and rules fixed before running: `docs/superpowers/specs/2026-12-13-t2-narrow-openings-design.md`. Red's **first** settlement is the bot's own choice; its **second** follows a plan from what is still open. **Fill in:** add the most missing resource types. **Focused:** the most production for the strategy the first settlement fits, roads (wood, brick, wheat, sheep; chosen on 4,404 boards) or cities (ore, wheat, sheep; 1,596 boards). Everything after setup is the bot's own play. Checks passed: every game has 4 players and one winner; red's setup was identical with and without trading on every board; fill in covered at least as many types as focused on every board. Starts: fill in 19.5 pips and 4.76 types; focused 20.6 pips and 3.71 types
+- **Answer: trading helps the focused opening, but not nearly enough to make it the better choice.**
+
+  | | Fill in | Focused | Gap (focused minus fill in), points | 95% range |
+  |---|---|---|---|---|
+  | No trading | 24.5% | 13.0% | -11.5 | -12.6 to -10.3 |
+  | Trading | 24.7% | 16.7% | -8.0 | -9.2 to -6.8 |
+
+  - **H1, trading favors the focused plan: SUPPORTED.** Turning trading on closes the gap by **+3.4 points** (95% range +2.0 to +4.8). Without the 1,067 boards where both plans took the same corner: +4.2 (+2.4 to +5.9, 4,933 boards)
+  - **H2, without trading fill in wins more: YES** (-11.5 points, whole range below zero)
+  - **H3 (exploratory):** where the skipped resources are common on the board, trading closed the gap by +4.5 points (+2.4 to +6.6, 2,710 boards); elsewhere +2.5 (+0.6 to +4.4, 3,290 boards). Fits Eyal's "especially when the skipped resource is common", but the two groups' ranges overlap, so it isn't established
+  - **By strategy (exploratory, looked at after the results):** roads plans 12.9% without trading, 16.7% with (+3.7 points of gap closed, range +2.1 to +5.3, 4,404 boards); cities plans 13.3% and 16.8% (+2.6, range -0.3 to +5.5, 1,596 boards). Both focused strategies lose to filling in by a lot
+- **Sample size:** 6,000 boards, paired
+- **Caveats:**
+  - **Bots, not people.** Acceptance rates at the human-like table are the project's settings
+  - **The bot doesn't play a focused opening the way a person would.** After setup, red plays with F's formula, which values variety and doesn't know it chose a roads or cities plan (no plan to buy ore, no early port target). A person who commits to the plan may do better with it. This result says "a narrow opening played by a variety-minded bot", not "a narrow plan played well"
+  - **Focused is one rule for "narrow"**, not the best narrow pair on each board. It also took 1.1 more pips, and still lost, so the loss comes from the missing resources, not from production
+  - **Opponents open with F's variety formula,** so the market for the skipped resources is the bots' market, not a real table's
+  - The trading condition changes the other three players too (they trade), so the gain is "a table that trades", not "red alone trading"
+- **What it means for play:** among these bots, **covering your resources still matters a lot more than trading can make up**: skipping one or two resources cost about 11 points of win rate without trading and about 8 with it (from a fair 25% to 17%). Trading softens a narrow opening, as Eyal expected, and a little more when the skipped resource is common, but it does not make narrow the better choice here. For the project: the assumption "trading rarely changes which opening is best" holds for this choice (fill in stays best at both settings), with a measured 3 to 4 point shift. The Strategizer should still judge openings with trading on, since the shift is real
+
+### Archetypes: what kinds of players do the bots become? (Phase 4)
+- **Date:** 2026-12-15
+- **Question (Eyal's direction):** let the data group players by what they did "from placements until people are on 3 to 4 points", then ask how each group does
+- **Data:** T_0_4000 and T_4000_8000, 8,000 recorded games of 4 Traders at the open table (32,000 players), regenerated in the cloud and confirmed identical to the PC's run (72.7 and 73.2 rolls per game, 18.0 player trades per game, as logged in "Reference batch of 4 Traders"). No game hit the 1,000-turn limit
+- **Method:** `scripts/archetypes.py T_0_4000 T_4000_8000`. Design and stability rule fixed before running: `docs/superpowers/specs/2026-12-15-archetypes-design.md`. Each player is described at the **early read**, the end of the turn they first show 4 visible points, by 25 measures: opening pips for each resource, harbors, starting resource types, what they built, development cards bought and knights played, Longest Road and Largest Army, and net cards traded with players and with the bank. Nothing after the read is used. k-means on standard scores (each measure rescaled so its spread is 1). **Stability:** groups fit on one batch and on the other are compared on the same players (adjusted Rand index, 1 = identical); the most stable k from 3 to 8 is kept, stable if at least 0.8
+- **Answer: three clear, stable groups.** k = 3 scored **0.95** (k = 4 to 8: 0.39 to 0.69), so the 3 groups are real structure, not noise. 1,131 players (3.5%) never reached 4 visible points; all of them lost and they are left out
+
+  | Group (name from its profile) | Share | What stands out at the read | Win rate (95% range) | Reached 4 points on turn |
+  |---|---|---|---|---|
+  | **Cities first** (ore-wheat) | 54.2% (16,728) | 1.29 cities, ore 4.5 pips, few roads | **29.7%** (29.0 to 30.4) | 34 |
+  | **Roads and settlements** (wood-brick) | 36.0% (11,107) | 1.33 new settlements, 3.8 roads, 41% hold Longest Road, ore only 2.3 pips | **22.3%** (21.6 to 23.1) | 37 |
+  | **Development cards** (knights) | 9.8% (3,034) | 1.44 cards bought, 1.1 knights played, wheat 5.6 pips, buys ore from players (+0.9) | **18.1%** (16.8 to 19.5) | 47 |
+
+  - **The gap is not just better openings.** Within each band of opening pips, cities first wins clearly more than the other two (their ranges don't overlap); roads beat development cards except at 22+ pips, where they tie: 19 pips or less 23.3% / 20.5% / 14.9%; 20 to 21 pips 32.5% / 22.8% / 17.9%; 22 or more 38.1% / 24.3% / 25.0%. The cities group's edge grows with a better opening (+15 points from worst to best band); the roads group's barely moves (+4)
+  - **Seat** follows the known seat 1 edge inside every group (cities first: seat 1 32.2%, seat 4 27.3%)
+  - **Real-game check: not run.** The 50 Kaggle games are only on Eyal's PC; the report skips it when the file is missing. To run on the PC: `.venv\Scripts\python scripts/archetypes.py T_0_4000 T_4000_8000`
+- **Sample size:** 30,869 grouped players, 8,000 games; the smallest group has 3,034 players, the smallest seat-by-group cell 715
+- **Caveats:**
+  - **Bots, not people.** These are the ways the Trader's formula ends up playing, not the ways online humans play. The groups describe Catanatron's value function as much as Catan
+  - **Speed is partly luck.** The read comes at 4 visible points, and the cities group got there 3 turns sooner. A city is 2 points, so good ore and wheat rolls both put a player in this group and help them win. "Cities first wins more" partly means "fast starters win more". The pip bands remove opening quality, not dice luck
+  - **Development cards are under-counted at the read.** Hidden VP cards don't count as visible points, so card buyers reach the read later (turn 47) with points the read can't see. Their low win rate is real in these games, but the read is the least fair to them
+  - **Correlation, not a choice.** The groups are what players became, not plans they chose; a bot doesn't decide "I'm going roads". Whether choosing cities would help a given player is a Strategizer question (simulate both on that board)
+  - **One read only.** Players who switch plan after 4 points (Eyal's point about strategies changing mid-game) are labeled by their start. A mid-game second read is a follow-up
+- **What it means for play:** among these bots, the early cities route (ore and wheat, upgrade before expanding) is the most common and the most successful early path, and it pays off more the better the opening. The roads route wins below a fair share at every opening strength. An early development card focus is the rarest and wins least. Matches the library's OWS and wood-brick descriptions (section 2 of `STRATEGY_LIBRARY.md`) and the T2 result that a narrow roads plan loses more than a narrow cities plan. Not a rule for the board in front of you: the Strategizer still plays out the options on that board
+
+---
+
 ## Claims from others (not verified by us)
 
 These are leads and comparison points, not findings. Each one gets checked with our own data before the tool uses it. The full collection of strategy and trading claims, with sources and evidence quality, is in `STRATEGY_LIBRARY.md` and `TRADING.md` (2026-12-01).

@@ -2,6 +2,37 @@
 
 Concepts that came up while building, in plain words. Newest session first.
 
+## 2026-12-15: archetypes, letting the data group players
+
+**Clustering (k-means): the first machine learning in the project.**
+Give it a list of players, each described by numbers (ore pips, cities by 4 points, knights played...). It finds k groups of players who look alike, by putting k centers where the players crowd together. Nobody tells it what "OWS" is. We name the groups afterwards, by looking at what each one stands out for.
+
+**Standard scores: comparing apples and oranges.**
+Pips run from 0 to 12, knights from 0 to 2. Left alone, the big numbers would dominate. So each measure is rescaled to "how many typical steps above or below average" (a standard score). "Knights +2.5" means 2.5 steps more than the average player.
+
+**Stability: are the groups real?**
+Clustering always returns groups, even from noise. So we find the groups on half the games, then on the other half, and check whether they sort the same players the same way (the adjusted Rand index: 1 = identical, 0 = chance). Only groups that come back the same count as stable. The 200-game trial scored 0.71 for 3 groups: promising, not yet stable. On 8,000 games it scored 0.95: the same 3 groups (cities first, roads and settlements, development cards) came back from each half.
+
+**Holding one thing fixed to check a gap (stratifying).**
+Cities first won 29.7%, roads 22.3%. Maybe cities players just had better openings? To check, compare them only against players with similar opening pips (three bands). Cities first still won most in every band, so better openings don't explain the gap. What the bands can't remove is dice luck after the opening: a player whose ore rolls come early builds cities sooner and lands in that group, so part of the gap is luck.
+
+**Read early, judge later.**
+Players are described at the moment they first show 4 points (Eyal's "you can tell by then"), and only then do we look at who won. Describing them by their final position would mostly find "winners built more", which says nothing.
+
+## 2026-12-13: T2, does trading change the best opening?
+
+**An interaction: a difference of two differences.**
+T2 didn't ask "which second settlement wins more?" It asked "does turning trading on change the gap between them?" Without trading, focused openings won 11.5 points less than filling in; with trading, 8.0 less. The interaction is the change: +3.4 points. Measuring a change in a gap needs far more games than measuring one gap, which is why it took 6,000 boards.
+
+**Paired games remove luck that has nothing to do with the question.**
+Each board was played 4 ways with the same dice, seat and cards. So when the results differ, the plan or the trading caused it, not a lucky roll. Pairing is what made 6,000 boards enough.
+
+**A real effect can be too small to change the decision.**
+Eyal's idea was right in direction: trading does help a narrow opening, and a little more when the skipped resource is common. But the help (3 to 4 points) is much smaller than the cost of skipping resources (8 to 11 points). "Statistically real" and "big enough to change what you do" are two different questions.
+
+**Know what the bot can't do.**
+The bot that played the narrow opening keeps playing with a formula that values variety; it doesn't know it committed to a roads plan. So the result is about a narrow opening played by a variety-minded player. A plan-aware player might do better, and that's a question for the Strategizer.
+
 ## 2026-12-12 and 13: robber deals
 
 **Comparing things in the same currency.** F scores a position with huge weights on production (100,000,000 per unit) and small ones on cards in hand (about 10 for a useful card). Comparing "being blocked" with "paying a card" on that scale would make every block look a million times worse than any card, so every bot would agree to every deal. The fix was to turn a block into cards: how many cards the hex would have given over the next 6 rolls (the average wait for the next 7), plus the card the robber steals. Two things can only be compared once they're measured in the same unit, like converting dollars and shekels before adding them.

@@ -131,3 +131,44 @@ def test_paired_dials_picks_up_where_it_left_off(tmp_path):
     saved = json.loads((tmp_path / "tuning" / "paired_0_2.json").read_text())
     assert set(saved["wins"]) == {"T", "T(min_value=1)", "T(max_offers=1)"}
     assert saved["wins"]["T(min_value=1)"] == json.loads(json.dumps(saved["wins"]["T(min_value=1)"]))
+
+
+def test_t2_openings_runs_resumes_and_reports(tmp_path):
+    import pandas as pd
+
+    out = tmp_path / "t2"
+    args = ("scripts/t2_openings.py", str(out), "0", "3", "--chunk", "2", "--workers", "2")
+    r = run(*args)
+    assert r.returncode == 0, r.stderr
+    assert sorted(p.name for p in out.glob("*.parquet")) == ["chunk_0_1.parquet", "chunk_2_2.parquet"]
+    rows = pd.concat(pd.read_parquet(p) for p in out.glob("*.parquet"))
+    assert len(rows) == 48  # 3 boards x 4 versions x 4 players
+    assert set(rows["condition"]) == {"none", "trading"} and set(rows["version"]) == {"fill", "focused"}
+    red = rows[rows["forced"]]
+    same = red.groupby(["board_id", "version"])[["start_corner_1", "start_corner_2"]].nunique()
+    assert (same == 1).all().all()  # the same setup with and without trading
+
+    (out / "chunk_2_2.parquet").unlink()
+    again = run(*args)
+    assert again.returncode == 0, again.stderr
+    assert "skipping chunk_0_1" in again.stdout
+    assert (out / "chunk_2_2.parquet").exists()
+
+    summary = run("scripts/t2_openings.py", str(out), "--summary")
+    assert summary.returncode == 0, summary.stderr
+    for text in ("boards:", "CHECK same setup corners in both conditions: OK", "H1", "H2", "H3", "bot games"):
+        assert text in summary.stdout, text
+
+
+def test_archetypes_script(tmp_path):
+    r = run("scripts/sim_batch.py", "a", "0", "12", "T", "T", "T", "T", "--workers", "2", "--root", str(tmp_path))
+    assert r.returncode == 0, r.stderr
+    report = run("scripts/archetypes.py", "a", "--root", str(tmp_path), "--real", str(tmp_path / "missing.csv"))
+    assert report.returncode == 0, report.stderr
+    for text in ("players:", "never reached 4 visible points:", "stability", "group 0", "win rate", "by seat",
+                 "by opening pips", "real games: skipped", "bot games"):
+        assert text in report.stdout, text
+
+    missing = run("scripts/archetypes.py", "a", "NOPE", "--root", str(tmp_path), "--real", str(tmp_path / "x.csv"))
+    assert missing.returncode == 0, missing.stderr
+    assert "batch not found: NOPE" in missing.stdout and "even vs odd" in missing.stdout

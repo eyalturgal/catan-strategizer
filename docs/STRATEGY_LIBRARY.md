@@ -66,6 +66,18 @@ The engine behind this checklist picks something other than the highest-pip spot
 
 **Luck caps what any game shows:** the median player in Colonist's top 100 wins only 35.3% of 4-player games, and strong league players report 35 to 41%. One game proves nothing.
 
+### Archetypes in our bot games (2026-12-15)
+
+**Our own result, not someone else's claim** (the one exception in this file, here because Phase 4 asks the library to hold archetypes with evidence; the full entry is in `FINDINGS.md`). The data grouped 30,869 players from 8,000 games of 4 Traders by what they had done by 4 visible points (k-means, stability 0.95 between the two batches; full entry in `FINDINGS.md`). Three groups, which line up with the plans above:
+
+| Archetype | Closest plan above | Share | Win rate | Within the same opening pips |
+|---|---|---|---|---|
+| Cities first | Ore-wheat-sheep | 54% | 29.7% | best in every band (23% to 38%) |
+| Roads and settlements | Wood-brick | 36% | 22.3% | below a fair 25% in every band |
+| Development cards | Development cards / Largest Army | 10% | 18.1% | lowest, except at 22+ pips where it ties roads |
+
+Evidence quality: large samples and stable groups, but **bot games** (the groups reflect the Trader's formula), the read at 4 visible points favors fast city starts (partly dice luck) and hides VP cards, and it is a correlation, not a test of choosing a plan. Used to caption results, as section 6 says, never to decide them.
+
 ## 5. 1v1 is a different game
 
 Colonist's ranked 1v1: 15 points, 9-card discard limit, balanced dice, Friendly Robber, almost no player trading. Buildings cap at 13 points (4 cities and 5 settlements, since an upgraded settlement's piece returns to your supply), so every win needs Longest Road, Largest Army or VP cards. Advice flips toward coverage (all five resources, or wood-brick-wheat-ore), harbors (a 3:1 stands in for a trading partner), and the robber on the opponent's only wheat. Don't import 1v1 advice into 4-player games.
