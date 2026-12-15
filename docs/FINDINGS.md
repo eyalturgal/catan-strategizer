@@ -379,6 +379,31 @@ Every Lab result goes here: the question, the method, the answer, and the sample
   - The trading condition changes the other three players too (they trade), so the gain is "a table that trades", not "red alone trading"
 - **What it means for play:** among these bots, **covering your resources still matters a lot more than trading can make up**: skipping one or two resources cost about 11 points of win rate without trading and about 8 with it (from a fair 25% to 17%). Trading softens a narrow opening, as Eyal expected, and a little more when the skipped resource is common, but it does not make narrow the better choice here. For the project: the assumption "trading rarely changes which opening is best" holds for this choice (fill in stays best at both settings), with a measured 3 to 4 point shift. The Strategizer should still judge openings with trading on, since the shift is real
 
+### Archetypes: what kinds of players do the bots become? (Phase 4)
+- **Date:** 2026-12-15
+- **Question (Eyal's direction):** let the data group players by what they did "from placements until people are on 3 to 4 points", then ask how each group does
+- **Data:** T_0_4000 and T_4000_8000, 8,000 recorded games of 4 Traders at the open table (32,000 players), regenerated in the cloud and confirmed identical to the PC's run (72.7 and 73.2 rolls per game, 18.0 player trades per game, as logged in "Reference batch of 4 Traders"). No game hit the 1,000-turn limit
+- **Method:** `scripts/archetypes.py T_0_4000 T_4000_8000`. Design and stability rule fixed before running: `docs/superpowers/specs/2026-12-15-archetypes-design.md`. Each player is described at the **early read**, the end of the turn they first show 4 visible points, by 25 measures: opening pips for each resource, harbors, starting resource types, what they built, development cards bought and knights played, Longest Road and Largest Army, and net cards traded with players and with the bank. Nothing after the read is used. k-means on standard scores (each measure rescaled so its spread is 1). **Stability:** groups fit on one batch and on the other are compared on the same players (adjusted Rand index, 1 = identical); the most stable k from 3 to 8 is kept, stable if at least 0.8
+- **Answer: three clear, stable groups.** k = 3 scored **0.95** (k = 4 to 8: 0.39 to 0.69), so the 3 groups are real structure, not noise. 1,131 players (3.5%) never reached 4 visible points; all of them lost and they are left out
+
+  | Group (name from its profile) | Share | What stands out at the read | Win rate (95% range) | Reached 4 points on turn |
+  |---|---|---|---|---|
+  | **Cities first** (ore-wheat) | 54.2% (16,728) | 1.29 cities, ore 4.5 pips, few roads | **29.7%** (29.0 to 30.4) | 34 |
+  | **Roads and settlements** (wood-brick) | 36.0% (11,107) | 1.33 new settlements, 3.8 roads, 41% hold Longest Road, ore only 2.3 pips | **22.3%** (21.6 to 23.1) | 37 |
+  | **Development cards** (knights) | 9.8% (3,034) | 1.44 cards bought, 1.1 knights played, wheat 5.6 pips, buys ore from players (+0.9) | **18.1%** (16.8 to 19.5) | 47 |
+
+  - **The gap is not just better openings.** Within each band of opening pips, cities first wins clearly more than the other two (their ranges don't overlap); roads beat development cards except at 22+ pips, where they tie: 19 pips or less 23.3% / 20.5% / 14.9%; 20 to 21 pips 32.5% / 22.8% / 17.9%; 22 or more 38.1% / 24.3% / 25.0%. The cities group's edge grows with a better opening (+15 points from worst to best band); the roads group's barely moves (+4)
+  - **Seat** follows the known seat 1 edge inside every group (cities first: seat 1 32.2%, seat 4 27.3%)
+  - **Real-game check: not run.** The 50 Kaggle games are only on Eyal's PC; the report skips it when the file is missing. To run on the PC: `.venv\Scripts\python scripts/archetypes.py T_0_4000 T_4000_8000`
+- **Sample size:** 30,869 grouped players, 8,000 games; the smallest group has 3,034 players, the smallest seat-by-group cell 715
+- **Caveats:**
+  - **Bots, not people.** These are the ways the Trader's formula ends up playing, not the ways online humans play. The groups describe Catanatron's value function as much as Catan
+  - **Speed is partly luck.** The read comes at 4 visible points, and the cities group got there 3 turns sooner. A city is 2 points, so good ore and wheat rolls both put a player in this group and help them win. "Cities first wins more" partly means "fast starters win more". The pip bands remove opening quality, not dice luck
+  - **Development cards are under-counted at the read.** Hidden VP cards don't count as visible points, so card buyers reach the read later (turn 47) with points the read can't see. Their low win rate is real in these games, but the read is the least fair to them
+  - **Correlation, not a choice.** The groups are what players became, not plans they chose; a bot doesn't decide "I'm going roads". Whether choosing cities would help a given player is a Strategizer question (simulate both on that board)
+  - **One read only.** Players who switch plan after 4 points (Eyal's point about strategies changing mid-game) are labeled by their start. A mid-game second read is a follow-up
+- **What it means for play:** among these bots, the early cities route (ore and wheat, upgrade before expanding) is the most common and the most successful early path, and it pays off more the better the opening. The roads route wins below a fair share at every opening strength. An early development card focus is the rarest and wins least. Matches the library's OWS and wood-brick descriptions (section 2 of `STRATEGY_LIBRARY.md`) and the T2 result that a narrow roads plan loses more than a narrow cities plan. Not a rule for the board in front of you: the Strategizer still plays out the options on that board
+
 ---
 
 ## Claims from others (not verified by us)

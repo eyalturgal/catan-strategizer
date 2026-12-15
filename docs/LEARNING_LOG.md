@@ -11,7 +11,10 @@ Give it a list of players, each described by numbers (ore pips, cities by 4 poin
 Pips run from 0 to 12, knights from 0 to 2. Left alone, the big numbers would dominate. So each measure is rescaled to "how many typical steps above or below average" (a standard score). "Knights +2.5" means 2.5 steps more than the average player.
 
 **Stability: are the groups real?**
-Clustering always returns groups, even from noise. So we find the groups on half the games, then on the other half, and check whether they sort the same players the same way (the adjusted Rand index: 1 = identical, 0 = chance). Only groups that come back the same count as stable. The 200-game trial scored 0.71 for 3 groups: promising, not yet stable. 8,000 games should settle it.
+Clustering always returns groups, even from noise. So we find the groups on half the games, then on the other half, and check whether they sort the same players the same way (the adjusted Rand index: 1 = identical, 0 = chance). Only groups that come back the same count as stable. The 200-game trial scored 0.71 for 3 groups: promising, not yet stable. On 8,000 games it scored 0.95: the same 3 groups (cities first, roads and settlements, development cards) came back from each half.
+
+**Holding one thing fixed to check a gap (stratifying).**
+Cities first won 29.7%, roads 22.3%. Maybe cities players just had better openings? To check, compare them only against players with similar opening pips (three bands). Cities first still won most in every band, so better openings don't explain the gap. What the bands can't remove is dice luck after the opening: a player whose ore rolls come early builds cities sooner and lands in that group, so part of the gap is luck.
 
 **Read early, judge later.**
 Players are described at the moment they first show 4 points (Eyal's "you can tell by then"), and only then do we look at who won. Describing them by their final position would mostly find "winners built more", which says nothing.
