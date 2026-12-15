@@ -88,3 +88,42 @@ def test_harbor_flags():
     assert (f.loc[1, "harbor_3to1"], f.loc[1, "harbor_2to1"]) == (1, 0)
     assert (f.loc[2, "harbor_3to1"], f.loc[2, "harbor_2to1"]) == (0, 1)
     assert (f.loc[3, "harbor_3to1"], f.loc[3, "harbor_2to1"]) == (0, 0)
+
+
+# --- Task 2: how many groups, and the groups -----------------------------------------
+
+from catan.analysis.archetypes import choose_k, fit_groups, stability, usable_features  # noqa: E402
+
+
+def blobs(n, seed):
+    rng = np.random.default_rng(seed)
+    centers = np.array([[0, 0, 0, 0], [8, 8, 0, 0], [0, 8, 8, 8]])
+    pts = np.vstack([c + rng.normal(0, 1, size=(n // 3, 4)) for c in centers])
+    return pd.DataFrame(pts, columns=list("abcd"))
+
+
+def test_stability_finds_three_clear_blobs():
+    scores = stability(blobs(300, 1), blobs(300, 2), list("abcd"))
+    assert set(scores) == set(range(3, 9))
+    assert choose_k(scores) == (3, True)
+
+
+def test_choose_k_tie_and_unstable():
+    assert choose_k({3: 0.5, 4: 0.5}) == (3, False)
+    assert choose_k({3: 0.79, 5: 0.81}) == (5, True)
+
+
+def test_zero_spread_column_dropped():
+    df = blobs(30, 1).assign(e=1.0)
+    kept, dropped = usable_features(df, list("abcde"))
+    assert dropped == ["e"] and kept == list("abcd")
+
+
+def test_fit_groups_repeats_and_sorts_by_size():
+    df = pd.concat([blobs(300, 1), blobs(60, 2).iloc[:20]], ignore_index=True)  # one blob bigger
+    labels, _, model = fit_groups(df, list("abcd"), 3)
+    again, _, _ = fit_groups(df, list("abcd"), 3)
+    assert labels.equals(again)
+    counts = labels.value_counts()
+    assert counts.idxmax() == 0 and list(counts.sort_index()) == sorted(counts, reverse=True)
+    assert len(model.cluster_centers_) == 3
