@@ -7,11 +7,11 @@ This file is the source of truth for where the project stands. Update it at the 
 ## Current status
 
 - **Current phase:** Phase 4 (Strategy Library and Lab). Part 1 done (2026-12-11): the Trader bot trades with judgment and tracks cards from public information; its dials were tuned on 21,000 paired games (the starting dials stayed); **Gate 2 passed** at both table settings (a never-trader won 14.5% at the open table, 15.7% at the human-like one). Lab runs 2026-12-12 (Eyal out for the day): a good opening matters as much with trading on; no dial setting clearly beat the tuned ones; 4 trading bots give games closer to real length, and among them seat 1 wins about 27% (16,000 games). The second round's dial test (Run D) was cut off by a power outage. Part 2 done 2026-12-13: robber deals built, reviewed and tested (T9: agreeing to a fair deal pays; T10: demanding every time changes nothing among bots). Phase 3 (data layer) done 2026-12-10
-- **Next action:** archetypes (what players actually did, grouped into types, and which win), the last real piece of Phase 4; then the comparison with Catan Trainer's stats. T2 done 2026-12-13 on branch `main-mqs2s0` (to merge into main). Optional: rerun the interrupted dial test (Run D, 5,000 games). Eyal: keep saving board screenshots. Cloud runs: use the "Catan Strategizer" environment; long runs hit a 2-hour limit per background job, so they run in resumable chunks
+- **Next action:** archetypes are built (2026-12-15, design `docs/superpowers/specs/2026-12-15-archetypes-design.md`). **Eyal, on your PC** (a local session, not cloud, in the project folder): `git pull`, then `git checkout main-mqs2s0`, then `.venv\Scripts\python -m pip install -r requirements.txt` (adds scikit-learn), then `.venv\Scripts\python scripts/archetypes.py T_0_4000 T_4000_8000`. It reads the 8,000 saved games, takes about a minute, and plays no new games. Paste the output back; the groups get their names and the FINDINGS entry from it. Then: the comparison with Catan Trainer's stats, and Phase 5. Branch `main-mqs2s0` (T2 and archetypes) still to merge into main. Cloud runs: use the "Catan Strategizer" environment; background jobs stop at 2 hours, so long runs go in resumable chunks
 - **Research done (2026-12-01):** strategies and trading, 5 parts. Report: `reports/Catan strategies and trading.md`. Project docs: `docs/STRATEGY_LIBRARY.md`, `docs/TRADING.md`
 - **How the tool judges a board** (Eyal, 2026-11-30): adaptive simulation, not fixed rules. See `docs/DECISIONS.md`
 - **Blocked on:** nothing. No big human dataset exists that we can get (see `docs/DATA_SOURCES.md`); a 50-game set is analyzed
-- **Last updated:** 2026-12-13
+- **Last updated:** 2026-12-15
 
 ### Done so far
 - [x] Project idea written up in PROJECT_BRIEF.md and CLAUDE.md
@@ -120,7 +120,7 @@ Approach chosen by Eyal (2026-12-10): keep every move, build the summaries from 
 - [x] Robber deals as a switch (part 2, Eyal's idea, 2026-12-13): the four deals through a table chat, promises kept or broken at a set honesty, short and long grudges, every deal recorded and checked. T9: agreeing to a fair deal pays at every honesty tested (50% to 100%). T10: demanding every time made no clear difference (`docs/FINDINGS.md`)
 - [x] First trading experiment (T2, 2026-12-13, 6,000 boards): trading helps a narrow (focused) second settlement by +3.4 points, but filling in the missing resources stays clearly best (24.7% vs 16.7% with trading). Caveat: the bot plays a narrow opening with a variety-minded formula
 - [ ] Lab experiments from the hypothesis lists: S1 to S15 (`docs/STRATEGY_LIBRARY.md`) and T1 to T14 (`docs/TRADING.md`), about 1,250 games per option for a 5-point difference, 7,500 for 2 points
-- [ ] Archetypes defined from what players actually did (bot games first, checked against the 50 real games)
+- [ ] Archetypes defined from what players actually did (bot games first, checked against the 50 real games). Built 2026-12-15 (`scripts/archetypes.py`): players described at 4 visible points, grouped by k-means with a stability rule. A 200-game trial found 3 tentative groups (cities and ore, roads and Longest Road, development cards). Waiting on the run over the 8,000 saved games on Eyal's PC
 - [ ] Lab experiments with fixed-strategy bots, one general question at a time (is a 2:1 port worth it? does OWS win more when ore is scarce?)
 - [ ] First 5 Lab questions answered, each with sample size and uncertainty
 - [ ] Compare our numbers with Catan Trainer's published stats

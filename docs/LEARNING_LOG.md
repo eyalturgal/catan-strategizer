@@ -2,6 +2,20 @@
 
 Concepts that came up while building, in plain words. Newest session first.
 
+## 2026-12-15: archetypes, letting the data group players
+
+**Clustering (k-means): the first machine learning in the project.**
+Give it a list of players, each described by numbers (ore pips, cities by 4 points, knights played...). It finds k groups of players who look alike, by putting k centers where the players crowd together. Nobody tells it what "OWS" is. We name the groups afterwards, by looking at what each one stands out for.
+
+**Standard scores: comparing apples and oranges.**
+Pips run from 0 to 12, knights from 0 to 2. Left alone, the big numbers would dominate. So each measure is rescaled to "how many typical steps above or below average" (a standard score). "Knights +2.5" means 2.5 steps more than the average player.
+
+**Stability: are the groups real?**
+Clustering always returns groups, even from noise. So we find the groups on half the games, then on the other half, and check whether they sort the same players the same way (the adjusted Rand index: 1 = identical, 0 = chance). Only groups that come back the same count as stable. The 200-game trial scored 0.71 for 3 groups: promising, not yet stable. 8,000 games should settle it.
+
+**Read early, judge later.**
+Players are described at the moment they first show 4 points (Eyal's "you can tell by then"), and only then do we look at who won. Describing them by their final position would mostly find "winners built more", which says nothing.
+
 ## 2026-12-13: T2, does trading change the best opening?
 
 **An interaction: a difference of two differences.**
