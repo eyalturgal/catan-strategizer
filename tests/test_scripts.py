@@ -5,6 +5,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+import pandas as pd
+
 from catan.data import load
 
 PROJECT = Path(__file__).resolve().parents[1]
@@ -207,9 +209,12 @@ def test_s9_script_runs_and_resumes(tmp_path):
     assert again.returncode == 0, again.stderr
     assert "skipping chunk_9000_9000" in again.stdout
     assert (out / "chunk_9001_9001.parquet").exists()
+    saved = pd.read_parquet(out / "chunk_9000_9000.parquet")
+    assert {"actions", "ports_end"} <= set(saved.columns)
     summary = run("scripts/s9_harbors.py", str(out), "--summary")
     assert summary.returncode == 0, summary.stderr
-    for text in ("CHECK", "H1", "H2", "H3", "H4", "bot games"):
+    for text in ("CHECK", "harbor type", "identical across", "H1", "H2", "own pick not on a harbor", "H3", "H4",
+                 "without trading", "bot games"):
         assert text in summary.stdout, text
 
 
