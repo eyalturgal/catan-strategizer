@@ -146,8 +146,9 @@ def test_real_openings_parse(tmp_path):
     path = tmp_path / "catanstats.csv"
     path.write_text(REAL_CSV)
     r = real_openings(path)
-    assert list(r.columns) == OPENING + ["won"]
+    assert list(r.columns) == OPENING + ["won", "recorder"]
     a, b = r.iloc[0], r.iloc[1]
+    assert (a.recorder, b.recorder) == (True, False)
     # player 1: 6 ore (5), 8 wheat (5), 3:1 harbor; 5 wood (4), 9 brick (4)
     assert (a.pips_ore, a.pips_wheat, a.pips_wood, a.pips_brick, a.pips_sheep) == (5, 5, 4, 4, 0)
     assert (a.harbor_3to1, a.harbor_2to1, a.start_resources, a.won) == (1, 0, 4, True)

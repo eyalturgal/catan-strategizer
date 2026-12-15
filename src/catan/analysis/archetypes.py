@@ -133,7 +133,8 @@ KAGGLE_RESOURCES = {"L": "wood", "C": "brick", "S": "sheep", "W": "wheat", "O": 
 
 
 def real_openings(csv_path) -> pd.DataFrame:
-    """The 50 Kaggle games (one recorder, CC BY-NC-SA 4.0, credit Lumin): OPENING columns and won.
+    """The 50 Kaggle games (one recorder, CC BY-NC-SA 4.0, credit Lumin): OPENING columns, won,
+    and recorder (True on the row of the person who played in every game).
 
     Format in docs/DATA_SCHEMA.md: each settlement is 3 (number, code) pairs; ports
     are 3G (3:1) or 2X (2:1 for X) with number 0; D desert and B sea produce nothing.
@@ -157,8 +158,9 @@ def real_openings(csv_path) -> pd.DataFrame:
                 row[f"pips_{KAGGLE_RESOURCES[code]}"] += pips(number)
         row["start_resources"] = sum(row[f"pips_{x}"] > 0 for x in RESOURCES)
         row["won"] = int(vals[2]) >= 10
+        row["recorder"] = str(vals[3]).strip() == "1"
         rows.append(row)
-    return pd.DataFrame(rows)[OPENING + ["won"]]
+    return pd.DataFrame(rows)[OPENING + ["won", "recorder"]]
 
 
 def nearest_group(real: pd.DataFrame, bots: pd.DataFrame, groups: pd.Series, cols) -> pd.Series:

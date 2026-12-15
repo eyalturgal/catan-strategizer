@@ -26,6 +26,7 @@ Every simulated finding in `FINDINGS.md` comes from games played by bots, not pe
 | **AlphaBeta counts cards perfectly.** Inside its search it uses opponents' real hands (e.g. for Monopoly) | It plays a slightly easier game than a human can | `TRADING.md` 7a |
 | **Bot fingerprints.** A plan can beat these bots because of their blind spots | Rankings from bot games may not hold at a human table | `TRADING.md` section 10 |
 | **No table talk, no grudges, no tilt** | Robber targeting, boycotts of the leader and deals are all human | `TRADING.md` sections 4 and 10 |
+| **Bots rarely start on a harbor.** 5.9% of 32,000 Trader players had a harbor at a starting settlement, against 17.5% (12.9 to 23.4%) of the 200 real players in the 50 Kaggle games (2026-12-15; playcatan.com's 2014 boards may also differ) | Harbor results from bot games describe players who seldom open on one; harbor openings are under-sampled unless an experiment forces them (S9) | `FINDINGS.md`, archetypes entry |
 | **Small rule differences** | Win timing, bank shortages | `RULES.md` section 6 |
 | **Unknown skill match.** Bots aren't calibrated to any human skill level | "What wins against these bots" is not "what wins on Colonist" | `DECISIONS.md` 2026-11-29 guardrails |
 

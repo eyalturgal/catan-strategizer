@@ -78,6 +78,8 @@ The engine behind this checklist picks something other than the highest-pip spot
 
 Evidence quality: large samples and stable groups, but **bot games** (the groups reflect the Trader's formula), the read at 4 visible points favors fast city starts (partly dice luck) and hides VP cards, and it is a correlation, not a test of choosing a plan. Used to caption results, as section 6 says, never to decide them.
 
+**Checked against the 50 real games (2026-12-15):** placed by opening only, real players with an ore-heavy opening won 32.9% (70 players), wood-brick 22.4% (76), wheat-sheep 18.5% (54). Same order as bots placed the same way (28.8 / 22.3 / 22.5%), with no sign of a gap between the two; but 50 games are too few to show the groups differ on their own, and the one strong recorder in every game leans ore-heavy. The development card group can't be checked: an opening doesn't show it.
+
 ## 5. 1v1 is a different game
 
 Colonist's ranked 1v1: 15 points, 9-card discard limit, balanced dice, Friendly Robber, almost no player trading. Buildings cap at 13 points (4 cities and 5 settlements, since an upgraded settlement's piece returns to your supply), so every win needs Longest Road, Largest Army or VP cards. Advice flips toward coverage (all five resources, or wood-brick-wheat-ore), harbors (a 3:1 stands in for a trading partner), and the robber on the opponent's only wheat. Don't import 1v1 advice into 4-player games.

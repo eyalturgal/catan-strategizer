@@ -2,6 +2,20 @@
 
 Concepts that came up while building, in plain words. Newest session first.
 
+## 2026-12-15 (later): checking the archetypes against real games
+
+**Compare like with like.**
+The real games only show openings, so real players were sorted into groups by opening alone. Comparing them with the bots' full-group win rates would be unfair: the opening alone puts a bot in its own group only 57% of the time. So the bots were sorted the same way, by opening only, and that is the number the real players are measured against. Whatever you can't see in one set, you hide in the other too.
+
+**"Agrees with" is not "proves".**
+Real ore-heavy openers won 33%, wood-brick 22%, wheat-sheep 19%: the same order as the bots. A luck test says the real numbers fit the bots' well. But a second luck test says the real gap alone could be luck 15% of the time. Both are true at once: with 200 players, the real games are consistent with the bot result, and too small to establish it on their own. Small samples can rarely prove a difference; they can only fail to contradict one.
+
+**One strong player can tilt a small dataset.**
+The recorder is in all 50 games, won half of them, and leaned toward ore openings. So in this set "ore openings win" and "the recorder wins" are tangled. Taking the recorder out keeps the same order, with even wider ranges. With 43,000 games one player wouldn't matter; with 50, they are a quarter of the rows.
+
+**A side difference can be the most useful finding.**
+Real players started on a harbor 3 times as often as the bots (17.5% vs 5.9%). That tells us something about the bots, not about Catan: harbor openings are rare in our simulated games, so any harbor question needs an experiment that forces them.
+
 ## 2026-12-15: archetypes, letting the data group players
 
 **Clustering (k-means): the first machine learning in the project.**

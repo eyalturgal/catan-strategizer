@@ -169,6 +169,18 @@ def test_archetypes_script(tmp_path):
                  "by opening pips", "real games: skipped", "bot games"):
         assert text in report.stdout, text
 
+    real = tmp_path / "real.csv"
+    real.write_text(
+        "gameNum,player,points,me,2,3,4,5,6,7,8,9,10,11,12,settlement1,,,,,,settlement2,,,,,,production,"
+        "tradeGain,robberCardsGain,totalGain,tradeLoss,robberCardsLoss,tribute,totalLoss,totalAvailable\n"
+        "1,1,10,1,1,2,3,4,5,6,5,4,3,2,1,6,O,8,W,0,3G,5,L,9,C,0,B,40,5,2,47,6,1,0,7,40\n"
+        "1,2,7,,1,2,3,4,5,6,5,4,3,2,1,11,S,4,S,0,2L,10,O,12,W,3,S,30,5,2,37,6,1,0,7,30\n")
+    checked = run("scripts/archetypes.py", "a", "--root", str(tmp_path), "--real", str(real))
+    assert checked.returncode == 0, checked.stderr
+    for text in ("real games: 2 players", "puts a bot in its own group", "without the recorder",
+                 "by luck alone", "opened on a harbor: real 100.0%"):
+        assert text in checked.stdout, text
+
     missing = run("scripts/archetypes.py", "a", "NOPE", "--root", str(tmp_path), "--real", str(tmp_path / "x.csv"))
     assert missing.returncode == 0, missing.stderr
     assert "batch not found: NOPE" in missing.stdout and "even vs odd" in missing.stdout

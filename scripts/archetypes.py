@@ -18,6 +18,7 @@ Rules fixed before running:
 """
 
 import argparse
+import math
 from pathlib import Path
 
 import pandas as pd
@@ -26,7 +27,7 @@ from catan.analysis.archetypes import (FEATURES, K_RANGE, OPENING, STABLE_ARI, c
                                        nearest_group, pip_bands, player_features, real_openings, stability,
                                        usable_features)
 from catan.data import load
-from catan.stats import wilson
+from catan.stats import chi2_sf, wilson
 
 DEFAULT_REAL = Path(__file__).resolve().parent.parent / "data" / "raw" / "catanstats50" / "catanstats.csv"
 TOP = 6
@@ -42,6 +43,15 @@ def rate(won: pd.Series) -> str:
         return "no players"
     lo, hi = wilson(k, n)
     return f"{pct(k / n)} ({pct(lo)} to {pct(hi)}), {n} players"
+
+
+def chi2_p(wins: pd.Series, players: pd.Series, expected, df: int) -> float:
+    """Chance that win counts this far from the expected rates (chi-square) come from luck alone.
+    nan when it can't be measured (one group only, or an expected rate of 0% or 100%)."""
+    x2 = float(((wins - players * expected) ** 2 / (players * expected * (1 - expected))).sum(min_count=1))
+    if df < 1 or math.isnan(x2) or math.isinf(x2):
+        return float("nan")
+    return chi2_sf(x2, df) if x2 > 0 else 1.0
 
 
 def load_features(batches: list[str], root) -> tuple[pd.DataFrame, list[str]]:
@@ -126,10 +136,30 @@ def main():
     else:
         real = real_openings(args.real)
         real["group"] = nearest_group(real, reached, reached["group"], OPENING)
+        # Like for like: every bot player (real players had no 4-point filter), placed by opening only too
+        bots = df[OPENING + ["won"]].copy()
+        bots["group"] = nearest_group(bots, reached, reached["group"], OPENING)
+        by_opening = nearest_group(reached, reached, reached["group"], OPENING)
+        own = (by_opening == reached["group"]).mean()
+        chance = sum(reached["group"].value_counts(normalize=True).get(g, 0)
+                     * by_opening.value_counts(normalize=True).get(g, 0) for g in range(k))
         print(f"real games: {len(real)} players from the 50 Kaggle games (one recorder's games, playcatan.com 2014), "
-              "placed in the nearest group by opening only:")
+              "placed in the nearest group by opening only.")
+        print(f"   the opening alone puts a bot in its own group {pct(own)} of the time ({pct(chance)} by chance), "
+              "so this checks the openings, not the whole groups. Compared with every bot player placed the same way:")
         for g in range(k):
-            print(f"   group {g}: real {rate(real.loc[real['group'] == g, 'won'])}")
+            in_g = real["group"] == g
+            print(f"   group {g}: real {rate(real.loc[in_g, 'won'])}; bots {rate(bots.loc[bots['group'] == g, 'won'])}")
+            print(f"      real without the recorder {rate(real.loc[in_g & ~real['recorder'], 'won'])}; "
+                  f"the recorder alone {rate(real.loc[in_g & real['recorder'], 'won'])}")
+        wins, players = real.groupby("group")["won"].sum(), real.groupby("group").size()
+        p_groups = chi2_p(wins, players, wins.sum() / players.sum(), len(players) - 1)
+        p_bots = chi2_p(wins, players, bots.groupby("group")["won"].mean().reindex(players.index), len(players))
+        print(f"   do the real groups win at different rates? chance of a spread this big by luck alone: {p_groups:.2f}")
+        print(f"   do real players win at the bots' rates? chance of a gap this big by luck alone: {p_bots:.2f} "
+              "(below 0.05 would mean clearly different)")
+        real_harbor, bot_harbor = ((d["harbor_3to1"] + d["harbor_2to1"]) > 0 for d in (real, bots))
+        print(f"   opened on a harbor: real {rate(real_harbor)}; bots {rate(bot_harbor)}")
 
     print("\nThese are bot games (4 Traders), not people: the groups show how these bots play.")
 

@@ -394,8 +394,20 @@ Every Lab result goes here: the question, the method, the answer, and the sample
 
   - **The gap is not just better openings.** Within each band of opening pips, cities first wins clearly more than the other two (their ranges don't overlap); roads beat development cards except at 22+ pips, where they tie: 19 pips or less 23.3% / 20.5% / 14.9%; 20 to 21 pips 32.5% / 22.8% / 17.9%; 22 or more 38.1% / 24.3% / 25.0%. The cities group's edge grows with a better opening (+15 points from worst to best band); the roads group's barely moves (+4)
   - **Seat** follows the known seat 1 edge inside every group (cities first: seat 1 32.2%, seat 4 27.3%)
-  - **Real-game check: not run.** The 50 Kaggle games are only on Eyal's PC; the report skips it when the file is missing. To run on the PC: `.venv\Scripts\python scripts/archetypes.py T_0_4000 T_4000_8000`
-- **Sample size:** 30,869 grouped players, 8,000 games; the smallest group has 3,034 players, the smallest seat-by-group cell 715
+- **Real-game check (run on Eyal's PC, 2026-12-15, same command; the bot numbers above came out identical): consistent with the bots, not proof on its own.** The 50 Kaggle games record only openings, so each of the 200 real players is placed in the group whose average opening is nearest (ore-heavy, wood-brick-heavy, wheat-sheep-heavy). The opening alone puts a bot in its own group only **56.5%** of the time (36.4% by chance), so this checks the openings, not the whole groups. The fair comparison is bots placed the same way: all 32,000 bot players, including those who never reached 4 points, since real players had no such filter
+
+  | Opening looks like | Real players | Real win rate (95% range) | Bots placed the same way |
+  |---|---|---|---|
+  | Cities first (ore) | 70 | **32.9%** (23.0 to 44.5) | 28.8% (28.0 to 29.6), 13,075 players |
+  | Roads and settlements (wood-brick) | 76 | **22.4%** (14.5 to 32.9) | 22.3% (21.5 to 23.1), 10,213 players |
+  | Development cards (wheat-sheep) | 54 | **18.5%** (10.4 to 30.8) | 22.5% (21.6 to 23.4), 8,712 players |
+
+  - **Same order as the bots, and no sign of a gap:** if real players won at the bots' rates, a difference this big would come from luck alone 79% of the time (chi-square, 3 groups)
+  - **But 50 games can't show the groups differ on their own:** a spread this big among the 3 real groups would come from luck 15% of the time (clear would be under 5%). Real games agree with the bots; they don't prove it independently
+  - **The recorder tangles skill with the ore opening.** The recorder (in all 50 games, won 25) opened ore-heavy 21 times of 50 (42%), the other players 49 of 150 (33%), and won more in every group (61.9% / 50.0% / 33.3%). Without the recorder the order holds, 20.4% / 16.1% / 12.8% (49 / 62 / 39 players), but every range overlaps
+  - **Development cards can't be seen from an opening.** Among bots, the wheat-sheep opening wins 22.5%, the same as the roads opening; the group's low 18.1% comes from what card buyers did after the opening, which the real data doesn't record. So the real games can't check that group's result
+  - **Side observation (bots are not humans): real players opened on a harbor 3 times as often.** 17.5% (12.9 to 23.4%) of the 200 real players had a harbor at a starting settlement, against 5.9% (5.6 to 6.1%) of the 32,000 bot players. The bots rarely start on a harbor. playcatan.com's 2014 boards and harbor layout may also differ from Colonist's. Matters for S9 (harbor value) and any harbor result from bot games
+- **Sample size:** 30,869 grouped players, 8,000 games; the smallest group has 3,034 players, the smallest seat-by-group cell 715. Real check: 200 players in 50 games, one recorder in all of them
 - **Caveats:**
   - **Bots, not people.** These are the ways the Trader's formula ends up playing, not the ways online humans play. The groups describe Catanatron's value function as much as Catan
   - **Speed is partly luck.** The read comes at 4 visible points, and the cities group got there 3 turns sooner. A city is 2 points, so good ore and wheat rolls both put a player in this group and help them win. "Cities first wins more" partly means "fast starters win more". The pip bands remove opening quality, not dice luck
