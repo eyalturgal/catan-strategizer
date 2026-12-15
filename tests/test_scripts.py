@@ -195,3 +195,37 @@ def test_archetypes_script(tmp_path):
     missing = run("scripts/archetypes.py", "a", "NOPE", "--root", str(tmp_path), "--real", str(tmp_path / "x.csv"))
     assert missing.returncode == 0, missing.stderr
     assert "batch not found: NOPE" in missing.stdout and "even vs odd" in missing.stdout
+
+
+def test_s9_script_runs_and_resumes(tmp_path):
+    out = tmp_path / "s9"
+    args = ("scripts/s9_harbors.py", str(out), "9000", "2", "--chunk", "1", "--workers", "2")
+    r = run(*args)
+    assert r.returncode == 0, r.stderr
+    (out / "chunk_9001_9001.parquet").unlink()
+    again = run(*args)
+    assert again.returncode == 0, again.stderr
+    assert "skipping chunk_9000_9000" in again.stdout
+    assert (out / "chunk_9001_9001.parquet").exists()
+    summary = run("scripts/s9_harbors.py", str(out), "--summary")
+    assert summary.returncode == 0, summary.stderr
+    for text in ("CHECK", "H1", "H2", "H3", "H4", "bot games"):
+        assert text in summary.stdout, text
+
+
+def test_corner_mismatches_counts_boards_where_the_draft_moved():
+    import sys
+
+    import pandas as pd
+
+    sys.path.insert(0, str(PROJECT / "scripts"))
+    from s9_harbors import corner_mismatches
+
+    rows = [{"board_n": b, "condition": "trading", "version": v, "start_corner_1": 31,
+             "start_corner_2": 10 if (b, v) == (2, "off") else 33 if v != "own" else 14}
+            for b in (1, 2) for v in ("own", "match", "3:1", "off")]
+    assert corner_mismatches(pd.DataFrame(rows)) == 1
+    rows[4]["start_corner_1"] = 30  # board 2, "own": a different first corner is a mismatch too
+    assert corner_mismatches(pd.DataFrame(rows)) == 1
+    rows[0]["start_corner_1"] = 30  # board 1, "own"
+    assert corner_mismatches(pd.DataFrame(rows)) == 2
