@@ -103,7 +103,7 @@ def main():
         print(f"\ngroup {g}: {len(grp)} players ({pct(len(grp) / len(reached))})")
         print(f"   stands out by (standard scores vs everyone): {describe(grp, reached, cols)}")
         means = grp[cols].mean()
-        print("   averages: " + ", ".join(f"{c} {means[c]:.1f}" for c in cols))
+        print("   averages: " + ", ".join(f"{c} {means[c]:.2f}" for c in cols))
         print(f"   win rate {rate(grp['won'])}")
         print("   by seat: " + "; ".join(f"seat {s}: {rate(grp.loc[grp['seat'] == s, 'won'])}"
                                        for s in range(1, 5)))
