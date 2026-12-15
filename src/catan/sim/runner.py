@@ -75,7 +75,7 @@ def _make(bot: Bot, color: Color) -> Player:
     return REGISTRY.build(bot, color) if isinstance(bot, str) else bot(color)
 
 
-def run_game(board: Board, bots: Sequence[Bot], seed: int, recorder=None) -> Game:
+def run_game(board: Board, bots: Sequence[Bot], seed: int, recorder=None, setup_only: bool = False) -> Game:
     """Play one game to the end and return Catanatron's finished game.
 
     bots[i] plays color COLORS[i]; Catanatron decides the seating order (from
@@ -85,6 +85,9 @@ def run_game(board: Board, bots: Sequence[Bot], seed: int, recorder=None) -> Gam
     it happens. It only reads the game, so the game is the same with or
     without it. Players that have an after_move(game, setup) method (the
     Trader's card tracker, Phase 4) are told the same way, first.
+
+    setup_only: stop as soon as the 8 setup placements are done (S9 uses it to
+    see where a forced player settles before choosing the board's harbors).
     """
     if len(bots) != 4:
         raise ValueError("a game needs exactly 4 bots")
@@ -111,6 +114,8 @@ def run_game(board: Board, bots: Sequence[Bot], seed: int, recorder=None) -> Gam
     # Catanatron's own game loop (Game.play), except that we roll the dice
     with contextlib.redirect_stdout(io.StringIO()):  # some bots print every move
         while game.winning_color() is None and game.state.num_turns < TURNS_LIMIT:
+            if setup_only and not game.state.is_initial_build_phase:
+                break
             player = game.state.current_player()
             action = player.decide(game, game.playable_actions)
             for watcher in watchers:
@@ -132,6 +137,16 @@ def run_game(board: Board, bots: Sequence[Bot], seed: int, recorder=None) -> Gam
     return game
 
 
+def start_corners(game: Game) -> dict[Color, list[int]]:
+    """Each color's setup settlements (our corner numbers), in the order placed."""
+    starts: dict[Color, list[int]] = {c: [] for c in COLORS}
+    for record in game.state.action_records:
+        a = record.action
+        if a.action_type == ActionType.BUILD_SETTLEMENT and len(starts[a.color]) < 2:
+            starts[a.color].append(NODE_TO_CORNER[a.value])
+    return starts
+
+
 def player_rows(game: Game, board: Board, bots: Sequence[Bot], seed: int, board_id: str) -> list[dict]:
     """One row per player: who they were, where they started, how it ended."""
     state = game.state
@@ -139,11 +154,7 @@ def player_rows(game: Game, board: Board, bots: Sequence[Bot], seed: int, board_
     rolls = [r.result for r in state.action_records if r.action.action_type == ActionType.ROLL]
     sevens = sum(a + b == 7 for a, b in rolls)
 
-    starts: dict[Color, list[int]] = {c: [] for c in COLORS}
-    for record in state.action_records:
-        a = record.action
-        if a.action_type == ActionType.BUILD_SETTLEMENT and len(starts[a.color]) < 2:
-            starts[a.color].append(NODE_TO_CORNER[a.value])
+    starts = start_corners(game)
 
     rows = []
     for bot, color in zip(bots, COLORS):

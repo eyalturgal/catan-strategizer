@@ -12,7 +12,7 @@ from catanatron import ActionType
 from catan.board.examples import COLONIST_BOARDS, EXAMPLE_BOARD
 from catan.board.placement import is_legal
 from catan.board.production import spot
-from catan.sim.runner import dice_stream, player_rows, play_game, run_game
+from catan.sim.runner import dice_stream, player_rows, play_game, run_game, start_corners
 from catan.sim.translate import NODE_TO_CORNER
 
 BOTS = ["F", "F", "F", "F"]
@@ -124,3 +124,15 @@ def test_rows_save_and_load_as_parquet(example_rows, tmp_path):
     path = tmp_path / "games.parquet"
     save_rows(example_rows, path)
     assert pd.read_parquet(path).to_dict("records") == example_rows
+
+
+def test_setup_only_stops_after_the_8_placements():
+    game = run_game(EXAMPLE_BOARD, BOTS, seed=7, setup_only=True)
+    assert not game.state.is_initial_build_phase
+    assert not any(r.action.action_type == ActionType.ROLL for r in game.state.action_records)
+    assert sum(len(c) for c in start_corners(game).values()) == 8
+
+
+def test_setup_only_corners_match_the_full_game():
+    full = run_game(EXAMPLE_BOARD, BOTS, seed=7)
+    assert start_corners(run_game(EXAMPLE_BOARD, BOTS, seed=7, setup_only=True)) == start_corners(full)
