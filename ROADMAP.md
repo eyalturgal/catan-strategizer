@@ -7,7 +7,7 @@ This file is the source of truth for where the project stands. Update it at the 
 ## Current status
 
 - **Current phase:** Phase 5 (Board Analyzer and Opening Strategizer), started 2026-12-16. **Strategizer v1 built, reviewed and on GitHub the same day:** click a board in, pick a seat, mark the draft, get 3 routes in about 3 seconds; trust checks passed; 353 tests. Phase 4 (Strategy Library and Lab) closed 2026-12-16 (Eyal): part 1 done (2026-12-11): the Trader bot trades with judgment and tracks cards from public information; its dials were tuned on 21,000 paired games (the starting dials stayed); **Gate 2 passed** at both table settings (a never-trader won 14.5% at the open table, 15.7% at the human-like one). Lab runs 2026-12-12 (Eyal out for the day): a good opening matters as much with trading on; no dial setting clearly beat the tuned ones; 4 trading bots give games closer to real length, and among them seat 1 wins about 27% (16,000 games). The second round's dial test (Run D) was cut off by a power outage. Part 2 done 2026-12-13: robber deals built, reviewed and tested (T9: agreeing to a fair deal pays; T10: demanding every time changes nothing among bots). S9 on harbors done 2026-12-16 (6,000 boards, 48,000 games on Eyal's PC). Phase 3 (data layer) done 2026-12-10
-- **Next action:** Eyal is away 2026-12-19 to 2027-01-10; nothing is needed before then (he can try the page on this PC if he likes). When he's back: (1) the v1 test, using it in at least 3 real casual or private games and noting what helped and what didn't; (2) choose the next improvements from the Phase 5 list below
+- **Next action:** Eyal is away 2026-12-19 to 2027-01-10; nothing is needed before then (he can try the page on this PC if he likes). When he's back: (1) the v1 test, using it in at least 3 real casual or private games and noting what helped and what didn't; (2) work through his v1 feedback and choose the next improvements (both in the Phase 5 list below)
 - **Research done (2026-12-01):** strategies and trading, 5 parts. Report: `reports/Catan strategies and trading.md`. Project docs: `docs/STRATEGY_LIBRARY.md`, `docs/TRADING.md`
 - **How the tool judges a board** (Eyal, 2026-11-30, made instant 2026-12-16): from look-alike openings in recorded bot games, not fixed rules and not a new simulation per board. See `docs/DECISIONS.md`
 - **Blocked on:** nothing. No big human dataset exists that we can get (see `docs/DATA_SOURCES.md`); a 50-game set is analyzed
@@ -146,6 +146,15 @@ Approach chosen by Eyal (2026-12-10): keep every move, build the summaries from 
 - [x] v1: 3 routes (cities first, roads and settlements, development cards), each a settlement pair with its plan and evidence, ties shown as ties
 - [ ] Improvements, to choose from after the v1 test: harbors matched more closely (today a harbor opening is judged mostly by its pips) and S9's harbor games added to the look-alikes; opponents' likely picks drafted like humans (more pip-greedy, taking harbors); clicking on the drawing itself; reading a screenshot; a trained model for rare openings (weak openings still score too high); a fresh batch of games for a blind re-check
 - [ ] Small fixes left from the review: routes stay in best-first order even when a trust check fails; an entered board may be lost when switching to the main page and back
+
+**Eyal's feedback on v1 (2026-12-16, after running it on his laptop): "But it works."** To do, close to his words:
+- [ ] **Look:** the interface has to look a lot better and cleaner
+- [ ] **Entry:** reading a screenshot; and a better pick-and-choose: drag and drop terrains, numbers and harbors; more autofill (numbers already fill from the spiral; also fill the remaining hexes when only one terrain is left, for example everything but sheep entered)
+- [ ] **Strategies:** more than cities first, roads and settlements, development cards. A clear description of the main strategy and 2 backups depending on how the game goes, not 3 fixed groups (named strategies from `docs/STRATEGY_LIBRARY.md` can label what the data shows, per `CLAUDE.md`)
+- [ ] **Starting roads:** say clearly where to put each starting road
+- [ ] **Spot reference:** a clear reference board with the numbered spots, so it's quick to say where others placed
+- [ ] **Explanations:** more human, an understandable strategy and explanation first, with the stats behind a "show more"
+- [ ] **Bot warnings:** drop the repeated "bot games" warnings ("it's obvious"). To settle with Eyal when building: `CLAUDE.md` says every simulated result must say it comes from bot games, so the likely middle ground is one quiet line on the page, or inside "show more", instead of one per route
 
 **Done when:** Eyal enters a board and seat and gets a ranked settlement pair and a plan, each part explained with evidence and its sample size. **Met by v1 (2026-12-16);** the unchecked items above remain.
 
