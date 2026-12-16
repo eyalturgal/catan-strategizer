@@ -54,6 +54,12 @@ Open the app (it opens in your browser; press Ctrl+C in the terminal to stop it)
 .venv\Scripts\python -m streamlit run app/main.py
 ```
 
+The **Strategizer** page (in the app's sidebar): click in a board (or load one of the screenshot boards), pick your seat, mark the spots taken so far, and get 3 routes with their plans. It needs the reference table, built once from the saved games (about 30 seconds):
+
+```powershell
+.venv\Scripts\python scripts/build_reference.py T_0_4000 T_4000_8000 --gate1 data/sim/gate1_Thuman_0_3000.parquet
+```
+
 Play a batch of simulated games and build their tables (here: 4,000 games, 4 F bots, about 17 minutes on a 12-core computer). The tables are described in `docs/DATA_SCHEMA.md`:
 
 ```powershell

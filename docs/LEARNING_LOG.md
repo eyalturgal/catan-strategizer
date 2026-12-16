@@ -2,6 +2,20 @@
 
 Concepts that came up while building, in plain words. Newest session first.
 
+## 2026-12-16 (later): the Strategizer, instant routes from look-alikes
+
+**Nearest neighbors: judge something by the most similar cases you've seen.**
+To score an opening, the tool finds the 1,000 bot players whose openings looked most like it (similar pips of each resource, similar total, same kind of harbor) and counts how often they won. No new games are played, so it's instant. It's the same idea as pricing a house from the most similar houses sold nearby.
+
+**Test on games it didn't learn from (a held-out check).**
+A score can look great on the data it was built from and still be useless. So the scores were built from one half of the games and tested on the other half: openings scored in the top fifth actually won 38.5%, the bottom fifth 14.7%, and the scores landed close to the real rates. That is the evidence the ranking means something.
+
+**Rare cases borrow from common ones.**
+Weak openings are rare among bots (1% start under 16 pips), so a weak opening's "nearest" look-alikes were mostly stronger openings, and it scored almost as well as a strong one. The Gate 1 check caught it (52% instead of 80%). Counting total pips extra fixed it (92%). Lesson: a nearest-neighbor answer is only as good as the data near the question; far from the data, say "thin evidence".
+
+**A check you tune to is no longer a blind test.**
+The fix was chosen after seeing Gate 1 fail, so Gate 1 can't be the proof any more; the two held-out checks were rerun and still passed. Honest reporting says which checks were blind and which weren't.
+
 ## 2026-12-16: what is a harbor worth? (S9)
 
 **Change one thing, keep everything else.**

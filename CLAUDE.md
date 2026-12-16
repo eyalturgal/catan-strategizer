@@ -26,9 +26,9 @@ When analyzing data, actively watch for and flag:
 - Unknown player skill in the dataset (results reflect average online players, not pros)
 - Bots are not humans: simulated games show what works against bots, not what wins online
 
-## How the tool judges a board (Eyal's direction, 2026-11-30)
+## How the tool judges a board (Eyal's direction, 2026-11-30, made instant 2026-12-16)
 
-Never by a fixed rule ("take the highest pips", "play OWS"). For a board and seat: list the openings actually available at each pick given what adaptive opponents take, play each out many times with bots that adapt like good players (Monte Carlo), rank by wins with sample sizes, and read the early/mid/late plan from the winning games, including which resources must come from trades or harbors. Fixed-strategy bots are only for Lab experiments that test one question. Named strategies label the result; they never decide it. Details in `docs/DECISIONS.md`.
+Never by a fixed rule ("take the highest pips", "play OWS"). The data from many played-out games decides, with sample sizes; named strategies label the result, they never decide it. Since 2026-12-16 the tool is **instant**: it does not simulate each board. For a board and seat it lists the openings actually available at each pick (other seats' picks predicted with the bots' own placement), scores each by its look-alike openings among the recorded bot games, and reads the early/mid/late plan, including what to trade for, from the winners among those look-alikes. It shows one route per player type (cities first, roads and settlements, development cards). Its ranking is shown only while its trust checks pass. Fixed-strategy bots are only for Lab experiments that test one question. Details in `docs/DECISIONS.md` (2026-11-30 and 2026-12-16).
 
 ## What's in scope
 

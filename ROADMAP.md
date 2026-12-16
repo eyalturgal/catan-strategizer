@@ -7,11 +7,11 @@ This file is the source of truth for where the project stands. Update it at the 
 ## Current status
 
 - **Current phase:** Phase 5 (Board Analyzer and Opening Strategizer), started 2026-12-16. Phase 4 (Strategy Library and Lab) closed 2026-12-16 (Eyal): part 1 done (2026-12-11): the Trader bot trades with judgment and tracks cards from public information; its dials were tuned on 21,000 paired games (the starting dials stayed); **Gate 2 passed** at both table settings (a never-trader won 14.5% at the open table, 15.7% at the human-like one). Lab runs 2026-12-12 (Eyal out for the day): a good opening matters as much with trading on; no dial setting clearly beat the tuned ones; 4 trading bots give games closer to real length, and among them seat 1 wins about 27% (16,000 games). The second round's dial test (Run D) was cut off by a power outage. Part 2 done 2026-12-13: robber deals built, reviewed and tested (T9: agreeing to a fair deal pays; T10: demanding every time changes nothing among bots). S9 on harbors done 2026-12-16 (6,000 boards, 48,000 games on Eyal's PC). Phase 3 (data layer) done 2026-12-10
-- **Next action:** Phase 5, first design step: decide with Eyal what to build first (board entry in the app, or the simulation engine that judges openings) and how. Inputs from Phase 4: our bots draft less pip-greedy than strong humans and never open on harbors, so the Strategizer must list harbor openings itself; a harbor's worth from these bots is a floor (`FINDINGS.md`)
+- **Next action:** Strategizer v1 is built and tested on the `strategizer-v1` branch (2026-12-16): click a board in, pick a seat, mark the draft, get 3 routes in about 3 seconds. Merge it into main once Eyal agrees. Eyal is away 2026-12-19 to 2027-01-10; after that: try it in real games (v1 test) and pick improvements: fill numbers from the spiral, harbor openings from the S9 data, human-like opponent drafting, clicking on the drawing itself, screenshot entry, a trained model for rare openings
 - **Research done (2026-12-01):** strategies and trading, 5 parts. Report: `reports/Catan strategies and trading.md`. Project docs: `docs/STRATEGY_LIBRARY.md`, `docs/TRADING.md`
 - **How the tool judges a board** (Eyal, 2026-11-30): adaptive simulation, not fixed rules. See `docs/DECISIONS.md`
 - **Blocked on:** nothing. No big human dataset exists that we can get (see `docs/DATA_SOURCES.md`); a 50-game set is analyzed
-- **Last updated:** 2026-12-16
+- **Last updated:** 2026-12-16 (Strategizer v1)
 
 ### Done so far
 - [x] Project idea written up in PROJECT_BRIEF.md and CLAUDE.md
@@ -39,6 +39,7 @@ This file is the source of truth for where the project stands. Update it at the 
 - [x] Compared with Catan Trainer's stats: boards close, bots less pip-greedy than strong humans, the 3 opening mistakes cost both (2026-12-15)
 - [x] S9 harbors: a matching 2:1 is worth about 7 points, a 3:1 about 3, less with trading; a harbor corner still loses to the normal pick (2026-12-16)
 - [x] **Phase 4 complete** (closed by Eyal, 2026-12-16)
+- [x] Strategizer v1: instant routes from look-alike openings, click entry, trust checks passed (2026-12-16)
 
 ---
 
@@ -136,13 +137,13 @@ Approach chosen by Eyal (2026-12-10): keep every move, build the summaries from 
 **Done when:** the Strategy Library has archetypes with evidence, and 5 Lab results are logged in `docs/FINDINGS.md`.
 
 ### Phase 5: Board Analyzer and Opening Strategizer (v1)
-- [ ] Board entry in the app for study mode: click a hex, pick its resource and number
+- [x] Board entry in the app: tiles laid out like the board, click a hex, pick its terrain and number; click each harbor for its type (2026-12-16, `app/pages/strategizer.py`). Faster entry later: spiral fill, clicking the drawing, screenshots
 - [ ] Board Analyzer: what's scarce, what's strong, which ports matter, similar boards in the data
-- [ ] For your seat, list the openings actually available at each pick, given what adaptive opponents take before you in the 1-2-3-4-4-3-2-1 draft
-- [ ] Judge each opening by simulating the rest of the draft and the whole game many times with adaptive bots (Monte Carlo), with sample sizes and ranges
-- [ ] Read the plan from the winning games: early, mid and late goals, the win condition (cities, Longest Road, Largest Army), which resources must come from trades or harbors and how scarce they are on this board
+- [x] For your seat, list the openings actually available at each pick, given what the other seats take before you in the 1-2-3-4-4-3-2-1 draft (predicted with the bots' placement, replaced by the picks Eyal marks; best harbor corners always included)
+- [x] ~~Judge each opening by simulating it on each board~~ Changed by Eyal (2026-12-16): judge each opening instantly by its 1,000 look-alikes in 32,000 recorded bot players, with ranges; trust checks passed (`FINDINGS.md`, `DECISIONS.md`)
+- [x] Read the plan from the winning games: early, mid and late goals, the win condition (cities, Longest Road, Largest Army), which resources must come from trades or harbors and how scarce they are on this board (v1: from each route's winning look-alikes, in rounds)
 - [ ] Check the recommendation holds when trading is easy vs hard, and against different opponent styles (opponent drafting checked against the 50 real games and Catan Trainer's stats)
-- [ ] Ranked settlement pairs with their plan, each part explained with evidence, named after the closest known strategy
+- [x] v1: 3 routes (cities first, roads and settlements, development cards), each a settlement pair with its plan and evidence, ties shown as ties
 
 **Done when:** Eyal enters a board and seat and gets a ranked settlement pair and a plan, each part explained with evidence and its sample size.
 
