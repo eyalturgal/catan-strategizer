@@ -70,3 +70,16 @@ def board_from_inputs(terrains: Sequence[str | None], numbers: Sequence[int | No
 def inputs_from_board(board: Board) -> tuple[list, list, list]:
     """The page's inputs for a known board (the quick fill)."""
     return list(board.terrains), list(board.numbers), list(board.harbors)
+
+
+def spiral_fill(desert: int, known: dict[int, int]) -> tuple[int | None, ...] | None:
+    """The numbers of every hex, if exactly one of the 12 official spiral layouts fits the numbers entered so far.
+
+    Colonist's normal map lays its numbers by the official spiral (docs/BOARD_SETUP.md), from one of 6 corners,
+    clockwise or not. Two or three numbers usually pin down which one.
+    """
+    from catan.board.generate import spiral_numbers
+
+    fits = {spiral_numbers(desert, corner, clockwise) for corner in range(6) for clockwise in (False, True)}
+    fits = [nums for nums in fits if all(nums[h] == n for h, n in known.items())]
+    return fits[0] if len(fits) == 1 else None

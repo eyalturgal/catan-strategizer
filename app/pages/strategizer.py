@@ -18,7 +18,7 @@ from catan.board.generate import generate_board
 from catan.board.production import all_spots, spot
 from catan.strategizer.draft import check_placed
 from catan.strategizer.entry import (HARBOR_PLACES, HARBOR_TYPES, HEX_ROWS, NUMBERS, TERRAINS, board_from_inputs,
-                                     inputs_from_board)
+                                     inputs_from_board, spiral_fill)
 from catan.strategizer.reference import load_reference, reference_dir, seat_rates
 from catan.strategizer.routes import routes_for
 
@@ -59,6 +59,24 @@ def clear_board():
     for s in range(9):
         ss[f"h{s}"] = None
     ss["placed"] = []
+
+
+def spiral_layout():
+    """On Colonist's normal map: the numbers of every hex, if the numbers entered so far fit one spiral layout."""
+    terrains = [ss[f"t{h}"] for h in range(19)]
+    if terrains.count("desert") != 1:
+        return None
+    known = {h: ss[f"n{h}"] for h in range(19) if ss[f"n{h}"] is not None}
+    if not known or len(known) == 18:
+        return None
+    return spiral_fill(terrains.index("desert"), known)
+
+
+def fill_from_spiral():
+    numbers = spiral_layout()
+    if numbers:
+        for h in range(19):
+            ss[f"n{h}"] = numbers[h]
 
 
 def desert_has_no_number(h: int):
@@ -210,6 +228,11 @@ with left:
     st.markdown("**The board:** click a hex, pick its terrain and number; click each ⚓ to pick its harbor type.")
     with st.container(key="board"):
         board_rows()
+    if spiral_layout():
+        st.button("Fill the other numbers from the spiral (Colonist's normal map)", key="fill_spiral",
+                  on_click=fill_from_spiral, help="Your numbers so far fit exactly one of the 12 official layouts.")
+    else:
+        st.caption("On Colonist's normal map, enter the desert and 2 or 3 numbers: a button appears to fill the rest.")
 board, problems = board_from_inputs([ss[f"t{h}"] for h in range(19)], [ss[f"n{h}"] for h in range(19)],
                                     [ss[f"h{s}"] for s in range(9)])
 

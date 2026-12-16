@@ -51,3 +51,17 @@ def test_page_hides_rankings_when_a_check_failed(tmp_path, monkeypatch):
     assert "failed its trust check" in text and "cities first" in text
     for hidden in ("won ", "tied with the best", "clearly behind", "best route"):
         assert hidden not in text, hidden
+
+
+def test_spiral_button_fills_the_numbers(tmp_path, monkeypatch):
+    at = loaded(tmp_path, monkeypatch)
+    keep = [h for h in range(19) if at.session_state[f"n{h}"] is not None][:3]
+    for h in range(19):
+        if h not in keep:
+            at.session_state[f"n{h}"] = None
+    at.run()
+    assert "still need a number" in page_text(at)
+    at.button(key="fill_spiral").click().run()
+    assert not at.exception
+    text = page_text(at)
+    assert "still need" not in text and "cities first" in text

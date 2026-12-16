@@ -36,3 +36,15 @@ def test_board_from_inputs_counts_terrains_numbers_and_the_desert():
 def test_layout_covers_every_hex_and_harbor_once():
     assert sorted(h for row in HEX_ROWS for h in row) == list(range(19))
     assert {s: hx for s, (_, hx) in HARBOR_PLACES.items()} == {s: hx for s, (hx, _) in enumerate(HARBOR_SPOTS)}
+
+
+def test_spiral_fill_completes_a_colonist_board_from_a_few_numbers():
+    from catan.strategizer.entry import spiral_fill
+
+    b = COLONIST_BOARDS["board1"]
+    known = {h: b.numbers[h] for h in range(19) if b.numbers[h] is not None}
+    few = dict(list(known.items())[:3])
+    assert spiral_fill(b.desert, few) == b.numbers
+    assert spiral_fill(b.desert, {}) is None  # 12 layouts fit: too many to choose
+    wrong = {h: (5 if n != 5 else 6) for h, n in few.items()}
+    assert spiral_fill(b.desert, wrong) is None or spiral_fill(b.desert, wrong) != b.numbers
