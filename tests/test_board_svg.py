@@ -55,3 +55,11 @@ def test_spot_numbers_only_when_asked():
 def test_every_screenshot_board_draws():
     for board in COLONIST_BOARDS.values():
         assert page_for(board).count('class="hex"') == 19
+
+
+def test_marks_draw_rings_and_a_legend():
+    page = page_for(EXAMPLE_BOARD, marks={3: "you", 10: "taken", 20: "predicted"})
+    assert page.count('class="mark you"') == 1 and page.count('class="mark taken"') == 1
+    assert page.count('class="mark predicted"') == 1
+    assert "your spots" in page and "taken" in page and "likely taken" in page
+    assert 'class="mark' not in page_for(EXAMPLE_BOARD)

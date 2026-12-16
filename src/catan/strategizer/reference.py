@@ -71,14 +71,15 @@ def thin_cutoff(ref: pd.DataFrame, k: int = K, sample: int = 2000) -> float:
     return float(np.percentile(dist.mean(axis=1), 95))
 
 
-def _dir(root: Path | None) -> Path:
+def reference_dir(root: Path | None = None) -> Path:
+    """Where the reference lives: <data>/processed/reference (data: root, else $CATAN_DATA_ROOT, else data/)."""
     base = root or os.environ.get("CATAN_DATA_ROOT") or DATA_ROOT
     return Path(base) / "processed" / "reference"
 
 
 def save_reference(ref: pd.DataFrame, meta: dict, root: Path | None = None) -> None:
     """data/processed/reference/players.parquet and reference.json (cutoff, batches, built, checks)."""
-    d = _dir(root)
+    d = reference_dir(root)
     d.mkdir(parents=True, exist_ok=True)
     ref.to_parquet(d / "players.parquet", index=False)
     (d / "reference.json").write_text(json.dumps(meta, indent=2), encoding="utf-8")
@@ -86,7 +87,7 @@ def save_reference(ref: pd.DataFrame, meta: dict, root: Path | None = None) -> N
 
 def load_reference(root: Path | None = None) -> tuple[pd.DataFrame, dict]:
     """The saved reference table and its notes. root: data folder; default $CATAN_DATA_ROOT, else data/."""
-    d = _dir(root)
+    d = reference_dir(root)
     return pd.read_parquet(d / "players.parquet"), json.loads((d / "reference.json").read_text(encoding="utf-8"))
 
 

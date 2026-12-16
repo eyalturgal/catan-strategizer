@@ -45,6 +45,9 @@ SAND = "#f3e6bd"
 RED = "#c62828"
 INK = "#1f2328"
 GOLD = "#f5b400"
+# Rings for the Strategizer page: your spots, spots others took, spots others will likely take
+MARKS = {"you": ("#d81b60", "none", "your spots"), "taken": (INK, "none", "taken"),
+         "predicted": (INK, "4 3", "likely taken")}
 
 
 def _px(point):
@@ -131,12 +134,18 @@ def _harbors(board: Board) -> list[str]:
     return out
 
 
-def _spots(spots: list[Spot], best: set[int], show_numbers: bool) -> list[str]:
+def _spots(spots: list[Spot], best: set[int], show_numbers: bool, marks: dict[int, str]) -> list[str]:
     out = []
     for s in spots:
         x, y = _px(CORNER_POINTS[s.corner])
         r = _dot_radius(s.pips)
         out.append(f'<g class="spot" data-spot="{s.corner}">')
+        if s.corner in marks:
+            color, dash, _ = MARKS[marks[s.corner]]
+            out.append(
+                f'<circle class="mark {marks[s.corner]}" cx="{x:.1f}" cy="{y:.1f}" r="{r + 7:.1f}" fill="none" '
+                f'stroke="{color}" stroke-width="4" stroke-dasharray="{dash}"/>'
+            )
         if s.corner in best:
             out.append(
                 f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{r + 3.5:.1f}" fill="none" '
@@ -171,10 +180,15 @@ def _spot_data(spots: list[Spot], best: set[int]) -> dict:
     }
 
 
-def board_html(board: Board, spots: list[Spot], show_spot_numbers: bool = False) -> str:
-    """A self-contained HTML page with the board drawing and its hover details."""
+def board_html(board: Board, spots: list[Spot], show_spot_numbers: bool = False,
+               marks: dict[int, str] | None = None) -> str:
+    """A self-contained HTML page with the board drawing and its hover details.
+
+    marks (Strategizer page): spot -> "you", "taken" or "predicted", drawn as rings with a legend.
+    """
+    marks = marks or {}
     best = best_spot_ids(spots)
-    parts = _hexes(board) + _harbors(board) + _spots(spots, best, show_spot_numbers)
+    parts = _hexes(board) + _harbors(board) + _spots(spots, best, show_spot_numbers, marks)
     data = json.dumps(_spot_data(spots, best)).replace("</", "<\\/")
     legend_dots = "".join(
         f'<span class="key"><svg width="26" height="26"><circle cx="13" cy="13" '
@@ -211,6 +225,7 @@ def board_html(board: Board, spots: list[Spot], show_spot_numbers: bool = False)
   <div class="legend">
     <span>Dot size = production:</span>{legend_dots}
     <span class="key"><svg width="26" height="26"><circle cx="13" cy="13" r="9" fill="none" stroke="{GOLD}" stroke-width="3"/></svg>best 5 spots (ties included)</span>
+    {"".join(f'<span class="key"><svg width="26" height="26"><circle cx="13" cy="13" r="9" fill="none" stroke="{c}" stroke-width="3" stroke-dasharray="{d}"/></svg>{label}</span>' for kind, (c, d, label) in MARKS.items() if kind in marks.values())}
     <span>Hover or tab to a dot for details.</span>
   </div>
 </div>
