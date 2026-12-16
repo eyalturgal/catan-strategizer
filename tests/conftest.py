@@ -109,3 +109,39 @@ def shared_hex_moment():
         except AssertionError:
             continue
     raise AssertionError("no robber move with a shared hex in seeds 1 to 29")
+
+
+# --- A made-up reference table, for the Strategizer tests (v1) ---------------------------
+
+def make_reference(n: int = 4000, seed: int = 0):
+    """A reference table with the real columns: random openings, wins likelier with more pips, random groups and plans."""
+    import numpy as np
+    import pandas as pd
+
+    from catan.strategizer.lookalike import PIP_COLS
+    from catan.strategizer.reference import GROUPS, NET_COLS, PLAN_COLS
+
+    rng = np.random.default_rng(seed)
+    pips = rng.integers(0, 9, (n, 5))
+    ref = pd.DataFrame(pips, columns=PIP_COLS)
+    ref.insert(0, "batch", "synthetic")
+    ref.insert(1, "game_seed", np.arange(n) // 4)
+    ref.insert(2, "seat", np.arange(n) % 4 + 1)
+    ref.insert(3, "won", rng.random(n) < pips.sum(1) / 60)
+    ref["harbor"] = rng.choice(["none", "none", "none", "3:1", "2:1"], n)
+    ref["group"] = rng.choice(list(GROUPS) + [None], n, p=[0.5, 0.3, 0.15, 0.05])
+    for col in PLAN_COLS:
+        if col.startswith("turn_"):
+            ref[col] = np.where(rng.random(n) < 0.9, rng.integers(5, 120, n), np.nan)
+        elif col in ("longest_road", "largest_army"):
+            ref[col] = rng.random(n) < 0.3
+        else:
+            ref[col] = rng.integers(0, 5, n)
+    for col in NET_COLS:
+        ref[col] = rng.integers(-5, 6, n)
+    return ref
+
+
+@pytest.fixture(scope="session")
+def synthetic_ref():
+    return make_reference()
