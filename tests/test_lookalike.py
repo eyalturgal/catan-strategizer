@@ -28,10 +28,19 @@ def test_opening_features_add_both_corners():
 
 def test_nearest_uses_pips_and_harbor_penalty():
     ref = pd.DataFrame({**{c: [0, 0, 0] for c in PIP_COLS}, "harbor": ["none", "2:1", "none"]})
-    ref.loc[2, "pips_ore"] = 2  # 4 away from an all-zero opening; row 1 is 9 away (harbor kind)
+    ref.loc[2, "pips_ore"] = 1  # 1 + 5 x 1 = 6 away from an all-zero opening; row 1 is 9 away (harbor kind)
     q = pd.DataFrame({**{c: [0] for c in PIP_COLS}, "harbor": ["none"]})
     idx, dist = nearest(ref, q, k=2)
-    assert idx.tolist() == [[0, 2]] and dist.tolist() == [[0, 4]]
+    assert idx.tolist() == [[0, 2]] and dist.tolist() == [[0, 6]]
+
+
+def test_nearest_weighs_total_pips():
+    # q has 15 pips. ref 0 matches each resource closely but has 20 pips; ref 1 is lopsided but has 12.
+    # Per resource alone ref 0 is nearer (5 vs 9); with total pips weighted (5 x 25 vs 5 x 9) ref 1 is.
+    ref = pd.DataFrame([[4, 4, 4, 4, 4], [3, 3, 3, 3, 0]], columns=PIP_COLS).assign(harbor="none")
+    q = pd.DataFrame([[3, 3, 3, 3, 3]], columns=PIP_COLS).assign(harbor="none")
+    idx, dist = nearest(ref, q, k=1)
+    assert idx.tolist() == [[1]] and dist.tolist() == [[9 + 5 * 9]]
 
 
 def test_nearest_breaks_ties_by_lower_position_and_caps_k():

@@ -3,9 +3,17 @@
 An opening is described by the pips of each resource its two settlements touch
 and the kind of harbor it starts on. Its look-alikes are the K reference
 players (recorded bot games) whose openings are nearest: the distance is the
-sum of squared pip differences over the 5 resources, plus HARBOR_PENALTY when
-the harbor kind differs (9, the same as 3 pips). Their win rate, with a 95%
-range, is the opening's evidence.
+sum of squared pip differences over the 5 resources, plus TOTAL_WEIGHT times
+the squared difference in total pips, plus HARBOR_PENALTY when the harbor kind
+differs (9, the same as 3 pips). Their win rate, with a 95% range, is the
+opening's evidence.
+
+Why total pips counts extra (ruling of 2026-12-16, after the Gate 1 check):
+weak openings are rare in bot games (1% of bot players start under 16 pips),
+so by resources alone a 16-pip opening's 1,000 nearest look-alikes were mostly
+stronger openings, and Gate 1's strong and weak openings scored alike (52% of
+boards). With TOTAL_WEIGHT 5 the strong one scores higher on 92%, and the
+held-out checks hold (docs/FINDINGS.md).
 """
 
 from collections.abc import Iterable, Sequence
@@ -20,6 +28,7 @@ from catan.stats import wilson
 
 K = 1000
 HARBOR_PENALTY = 9
+TOTAL_WEIGHT = 5
 HARBOR_KINDS = ("none", "3:1", "2:1")
 PIP_COLS = [f"pips_{r}" for r in RESOURCES]
 
@@ -56,6 +65,7 @@ def nearest(ref: pd.DataFrame, openings: pd.DataFrame, k: int = K) -> tuple[np.n
         a, ah = ox[start:start + 256], oh[start:start + 256]
         # squared distance = |a|^2 + |r|^2 - 2 a.r, exact in integers
         dist = (a * a).sum(1)[:, None] + (rx * rx).sum(1)[None, :] - 2 * a @ rx.T
+        dist = dist + TOTAL_WEIGHT * (a.sum(1)[:, None] - rx.sum(1)[None, :]) ** 2
         dist = dist + HARBOR_PENALTY * (ah[:, None] != rh[None, :])
         key = dist * n + pos[None, :]  # unique keys: ties go to the lower position
         part = np.argpartition(key, k - 1, axis=1)[:, :k] if k < n else np.tile(pos, (len(a), 1))

@@ -173,6 +173,20 @@ def test_trainer_compare_script(tmp_path):
         assert text in report.stdout, text
 
 
+def test_build_reference_script(tmp_path):
+    for batch in ("ra", "rb"):
+        r = run("scripts/sim_batch.py", batch, "0" if batch == "ra" else "4", "4", "T", "T", "T", "T",
+                "--workers", "2", "--root", str(tmp_path))
+        assert r.returncode == 0, r.stderr
+    report = run("scripts/build_reference.py", "ra", "rb", "--root", str(tmp_path))
+    assert report.returncode == 0, report.stderr
+    for text in ("reference players: 32", "cutoff", "held-out check", "within-game check", "bot games",
+                 "cities first", "roads and settlements", "development cards"):
+        assert text in report.stdout, text
+    assert (tmp_path / "processed" / "reference" / "reference.json").exists()
+    assert (tmp_path / "processed" / "reference" / "players.parquet").exists()
+
+
 def test_archetypes_script(tmp_path):
     r = run("scripts/sim_batch.py", "a", "0", "12", "T", "T", "T", "T", "--workers", "2", "--root", str(tmp_path))
     assert r.returncode == 0, r.stderr
