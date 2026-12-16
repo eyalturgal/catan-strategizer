@@ -139,6 +139,13 @@ def make_reference(n: int = 4000, seed: int = 0):
             ref[col] = rng.integers(0, 5, n)
     for col in NET_COLS:
         ref[col] = rng.integers(-5, 6, n)
+    # The real table's types: whole numbers that can be missing ("Int64") and true/false that can be missing
+    for col in PLAN_COLS + NET_COLS + PIP_COLS:
+        ref[col] = ref[col].astype("boolean") if col in ("longest_road", "largest_army") else \
+            pd.array(ref[col].to_numpy(float), dtype="Float64").round().astype("Int64")
+    # winners who never built a city, in every group (one exists in the real data)
+    for i, g in enumerate(GROUPS):
+        ref.loc[i, ["won", "group", "turn_first_city"]] = [True, g, pd.NA]
     return ref
 
 

@@ -65,3 +65,18 @@ def test_spiral_button_fills_the_numbers(tmp_path, monkeypatch):
     assert not at.exception
     text = page_text(at)
     assert "still need" not in text and "cities first" in text
+
+
+def test_page_states_its_limits_and_the_opening_facts(tmp_path, monkeypatch):
+    at = loaded(tmp_path, monkeypatch)
+    text = page_text(at)
+    for words in ("opening only", "ignores harbors", "floor", "scarcest", "wheat"):
+        assert words in text, words
+
+
+def test_loading_a_board_clears_the_old_marks(tmp_path, monkeypatch):
+    at = loaded(tmp_path, monkeypatch)
+    at.multiselect(key="placed").set_value([36]).run()
+    at.selectbox(key="quick").set_value("Colonist screenshot 2")
+    at.button(key="load").click().run()
+    assert at.multiselect(key="placed").value == []

@@ -47,6 +47,7 @@ class Route:
     group_share: float  # of the look-alikes' winners, the share who went this way
     label: str = ""
     thin: bool = False
+    thin_reasons: list[str] = field(default_factory=list)
     plan: dict = field(default_factory=dict)
     between: tuple[int, ...] = ()
 
@@ -56,14 +57,24 @@ def _median_round(col: pd.Series) -> int | None:
     return round_of(float(col.median())) if len(col) else None
 
 
+def _num(df: pd.DataFrame, col: str) -> pd.Series:
+    """A column as plain floats, missing as NaN (the saved tables use whole numbers that can be missing)."""
+    return pd.to_numeric(df[col], errors="coerce").astype(float)
+
+
+def _flag(df: pd.DataFrame, col: str) -> pd.Series:
+    return df[col].astype("boolean").fillna(False).astype(bool)
+
+
 def plan_for(winners: pd.DataFrame, board: Board) -> dict:
     """What these winners did, as rounds, medians and shares; {"winners": 0} if there are none."""
     if len(winners) == 0:
         return {"winners": 0}
-    ts = winners["turn_third_settlement"].fillna(math.inf)
-    fc = winners["turn_first_city"].fillna(math.inf)
+    ts = _num(winners, "turn_third_settlement").fillna(math.inf)
+    fc = _num(winners, "turn_first_city").fillna(math.inf)
+    dev = _num(winners, "turn_first_dev")
     board_pips = resource_pips(board)
-    nets = {r: float(winners[f"net_{r}"].mean()) for r in RESOURCES}
+    nets = {r: float(_num(winners, f"net_{r}").fillna(0).mean()) for r in RESOURCES}
     trade_for = []
     for r in sorted((r for r in RESOURCES if nets[r] > 0), key=lambda r: -nets[r])[:2]:
         trade_for.append({"resource": r, "net": nets[r], "board_pips": board_pips[r],
@@ -71,18 +82,19 @@ def plan_for(winners: pd.DataFrame, board: Board) -> dict:
                           "harbor_corners": HARBOR_CORNERS[board.harbors.index(r)]})
     return {
         "winners": len(winners),
-        "third_settlement_round": _median_round(winners["turn_third_settlement"]),
-        "first_city_round": _median_round(winners["turn_first_city"]),
+        "third_settlement_round": _median_round(_num(winners, "turn_third_settlement")),
+        "first_city_round": _median_round(_num(winners, "turn_first_city")),
         "settlement_first_share": float((ts < fc).mean()),
-        "first_dev_round": _median_round(winners["turn_first_dev"]),
-        "seven_points_round": _median_round(winners["turn_7_points"]),
-        "ten_points_round": _median_round(winners["turn_10_points"]),
-        "settlements": float(winners["settlements"].median()),
-        "cities": float(winners["cities"].median()),
-        "dev_bought": float(winners["dev_bought"].median()),
-        "longest_road_share": float(winners["longest_road"].astype(bool).mean()),
-        "largest_army_share": float(winners["largest_army"].astype(bool).mean()),
-        "vp_card_share": float((winners["vp_cards"] > 0).mean()),
+        "dev_card_share": float(dev.notna().mean()),  # the first development card round is among these only
+        "first_dev_round": _median_round(dev),
+        "seven_points_round": _median_round(_num(winners, "turn_7_points")),
+        "ten_points_round": _median_round(_num(winners, "turn_10_points")),
+        "settlements": float(_num(winners, "settlements").median()),
+        "cities": float(_num(winners, "cities").median()),
+        "dev_bought": float(_num(winners, "dev_bought").median()),
+        "longest_road_share": float(_flag(winners, "longest_road").mean()),
+        "largest_army_share": float(_flag(winners, "largest_army").mean()),
+        "vp_card_share": float((_num(winners, "vp_cards").fillna(0) > 0).mean()),
         "trade_for": trade_for,
     }
 
@@ -99,10 +111,17 @@ def pick_routes(pairs: Sequence[tuple[int, int]], stats: pd.DataFrame, idx: np.n
         i = int(np.lexsort((-np.arange(len(gw)), rate, gw))[-1])  # most group winners, then rate, then first pair
         s = stats.iloc[i]
         wins = int(s["wins"])
+        reasons = []
+        if s["mean_dist"] > cutoff:
+            reasons.append(f"its look-alikes are far from it (average distance {s['mean_dist']:.1f}, "
+                           f"above {cutoff:.1f})")
+        if wins < MIN_WINNERS:
+            reasons.append(f"only {wins} of its look-alikes won (under {MIN_WINNERS})")
+        if gw[i] < MIN_WINNERS:
+            reasons.append(f"only {int(gw[i])} winners went this way (under {MIN_WINNERS})")
         routes.append(Route(group=g, first=int(pairs[i][0]), second=int(pairs[i][1]), n=int(s["n"]), wins=wins,
                             rate=float(s["rate"]), lo=float(s["lo"]), hi=float(s["hi"]), group_wins=int(gw[i]),
-                            group_share=gw[i] / wins if wins else 0.0,
-                            thin=bool(s["mean_dist"] > cutoff or wins < MIN_WINNERS or gw[i] < MIN_WINNERS)))
+                            group_share=gw[i] / wins if wins else 0.0, thin=bool(reasons), thin_reasons=reasons))
     routes.sort(key=lambda r: -r.rate)
     best = routes[0]
     for r in routes:

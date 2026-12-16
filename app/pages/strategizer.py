@@ -15,10 +15,10 @@ from catan.board.board import board_from_text, board_to_text
 from catan.board.dice import pips
 from catan.board.examples import COLONIST_BOARDS, EXAMPLE_BOARD
 from catan.board.generate import generate_board
-from catan.board.production import all_spots, spot
+from catan.board.production import all_spots, resource_pips, spot
 from catan.strategizer.draft import check_placed
 from catan.strategizer.entry import (HARBOR_PLACES, HARBOR_TYPES, HEX_ROWS, NUMBERS, TERRAINS, board_from_inputs,
-                                     inputs_from_board, spiral_fill)
+                                     inputs_from_board, spiral_suggestion)
 from catan.strategizer.reference import load_reference, reference_dir, seat_rates
 from catan.strategizer.routes import routes_for
 
@@ -51,6 +51,7 @@ def load_board():
         ss[f"t{h}"], ss[f"n{h}"] = terrains[h], numbers[h]
     for s in range(9):
         ss[f"h{s}"] = harbors[s]
+    ss["placed"] = []  # marks belong to the board they were made on
 
 
 def clear_board():
@@ -62,14 +63,8 @@ def clear_board():
 
 
 def spiral_layout():
-    """On Colonist's normal map: the numbers of every hex, if the numbers entered so far fit one spiral layout."""
-    terrains = [ss[f"t{h}"] for h in range(19)]
-    if terrains.count("desert") != 1:
-        return None
-    known = {h: ss[f"n{h}"] for h in range(19) if ss[f"n{h}"] is not None}
-    if not known or len(known) == 18:
-        return None
-    return spiral_fill(terrains.index("desert"), known)
+    """On Colonist's normal map: every hex's number, once 2 or more entered numbers fit exactly one spiral layout."""
+    return spiral_suggestion([ss[f"t{h}"] for h in range(19)], [ss[f"n{h}"] for h in range(19)])
 
 
 def fill_from_spiral():
@@ -154,6 +149,19 @@ def produces(board, corner: int) -> str:
     return ", ".join(f"{t} {n}" for t, n in spot(board, corner).tiles if n is not None) or "nothing"
 
 
+def opening_facts(board, corners) -> str:
+    """Wheat, the board's scarcest resource (ties listed) and harbors, for an opening."""
+    have = {r for c in corners for r in spot(board, c).pips_by_resource}
+    totals = resource_pips(board)
+    low = min(totals.values())
+    scarce = [r for r, v in totals.items() if v == low]
+    harbors = [f"{'3:1' if board.harbor_at(c) == '3:1' else '2:1 ' + board.harbor_at(c)} at spot {c}"
+               for c in corners if board.harbor_at(c)]
+    return (f"Wheat: {'yes' if 'wheat' in have else 'no'}. The scarcest resource on this board "
+            f"({' and '.join(scarce)}, {low} pips): {'yes' if have & set(scarce) else 'no'}. "
+            f"Harbor: {', '.join(harbors) if harbors else 'none'}.")
+
+
 def spots_text(corners, marked: int, offset: int = 0) -> str:
     """Spots with "(marked)" or "(likely)": picks before `marked` came from Eyal's marks."""
     return ", ".join(f"{c} ({'marked' if offset + i < marked else 'likely'})" for i, c in enumerate(corners)) or "none"
@@ -168,15 +176,16 @@ def show_route(col, board, route, opts, rank_ok: bool, seat_line: str):
     with col:
         st.subheader(route.group.capitalize())
         if rank_ok:
-            st.markdown(f"**{route.label.capitalize()}**" + (" · ⚠️ thin evidence" if route.thin else ""))
+            st.markdown(f"**{route.label.capitalize()}**")
             st.markdown(f"Look-alikes won **{pct(route.rate)}** ({pct(route.lo)} to {pct(route.hi)}): "
                         f"{route.n:,} bot players with an opening like this, {route.wins} winners. "
                         f"{pct(route.group_share)} of those winners went this way.")
             st.caption(seat_line)
-        elif route.thin:
-            st.markdown("⚠️ thin evidence")
+        if route.thin:
+            st.markdown("⚠️ Thin evidence: " + "; ".join(route.thin_reasons) + ".")
         st.markdown(f"**Opening:** spots **{route.first}** ({produces(board, route.first)}) and "
-                    f"**{route.second}** ({produces(board, route.second)}).")
+                    f"**{route.second}** ({produces(board, route.second)}). "
+                    + opening_facts(board, (route.first, route.second)))
         if route.between:
             s1 = len(opts.before) + 1
             st.markdown(f"Between your two picks, others take: {spots_text(route.between, opts.marked, s1)}.")
@@ -186,8 +195,10 @@ def show_route(col, board, route, opts, rank_ok: bool, seat_line: str):
             st.markdown(f"**Early game:** third settlement around {round_text(p['third_settlement_round'])}, "
                         f"first city around {round_text(p['first_city_round'])}; "
                         f"{pct(p['settlement_first_share'])} of these winners built the settlement first.")
-            st.markdown(f"**Mid game:** first development card around {round_text(p['first_dev_round'])}; "
-                        f"7 points around {round_text(p['seven_points_round'])}.")
+            dev = (f"{pct(p['dev_card_share'])} of these winners bought a development card (their first around "
+                   f"{round_text(p['first_dev_round'])})" if p["dev_card_share"] > 0
+                   else "none of these winners bought a development card")
+            st.markdown(f"**Mid game:** {dev}; 7 points around {round_text(p['seven_points_round'])}.")
             st.markdown(f"**Late game, how they won:** at the end {p['settlements']:.0f} settlements, "
                         f"{p['cities']:.0f} cities, {p['dev_bought']:.0f} development cards (medians); "
                         f"Longest Road {pct(p['longest_road_share'])}, Largest Army {pct(p['largest_army_share'])}, "
@@ -283,5 +294,11 @@ with right:
     st.iframe(board_html(board, all_spots(board), show_spot_numbers=True, marks=marks), height="content")
 
 st.markdown(f"**Likely taken before your first pick:** {spots_text(opts.before, opts.marked)}.")
+st.info("**What these routes can't see.** Look-alikes match the opening only: not who sits next to you, your room "
+        "to expand, or the robber. The \"likely\" picks come from the bots' placement, which is less pip-greedy "
+        "than strong human players and ignores harbors, so real opponents may grab higher-pip spots first: mark "
+        "their real picks as they happen. Harbor openings have few look-alikes, and the bots never plan around a "
+        "harbor, so a harbor's worth here is a floor. Thin evidence means the look-alikes are far from the opening "
+        f"(average distance above {meta['cutoff']:.1f}) or fewer than 50 of them won.")
 for col, r in zip(st.columns(3), routes):
     show_route(col, board, r, opts, rank_ok, seat_line)

@@ -14,7 +14,7 @@ A score can look great on the data it was built from and still be useless. So th
 Weak openings are rare among bots (1% start under 16 pips), so a weak opening's "nearest" look-alikes were mostly stronger openings, and it scored almost as well as a strong one. The Gate 1 check caught it (52% instead of 80%). Counting total pips extra fixed it (92%). Lesson: a nearest-neighbor answer is only as good as the data near the question; far from the data, say "thin evidence".
 
 **A check you tune to is no longer a blind test.**
-The fix was chosen after seeing Gate 1 fail, so Gate 1 can't be the proof any more; the two held-out checks were rerun and still passed. Honest reporting says which checks were blind and which weren't.
+The fix was chosen after seeing Gate 1 fail, so Gate 1 can't be the proof any more. The two held-out checks were rerun and still passed, but they were also looked at when choosing the weight, so none of the three is fully blind now. Honest reporting says which checks were blind and which weren't; a fresh batch of games would make a blind check again.
 
 ## 2026-12-16: what is a harbor worth? (S9)
 

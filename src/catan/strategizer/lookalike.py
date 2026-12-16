@@ -5,8 +5,12 @@ and the kind of harbor it starts on. Its look-alikes are the K reference
 players (recorded bot games) whose openings are nearest: the distance is the
 sum of squared pip differences over the 5 resources, plus TOTAL_WEIGHT times
 the squared difference in total pips, plus HARBOR_PENALTY when the harbor kind
-differs (9, the same as 3 pips). Their win rate, with a 95% range, is the
-opening's evidence.
+differs (9). Their win rate, with a 95% range, is the opening's evidence.
+
+With total pips weighted, 9 is only about one pip of difference, so harbor kind
+is matched loosely: about a fifth of a harbor opening's look-alikes share its
+harbor kind (19.8% for 3:1, 24.1% for 2:1, measured 2026-12-16). Harbor
+openings are scored mostly by their pips.
 
 Why total pips counts extra (ruling of 2026-12-16, after the Gate 1 check):
 weak openings are rare in bot games (1% of bot players start under 16 pips),

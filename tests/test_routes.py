@@ -64,8 +64,33 @@ def test_plan_for_medians_and_trade_for():
                       "net_ore": [1] * 3})
     p = plan_for(w, generate_board(5))
     assert p["winners"] == 3 and p["third_settlement_round"] == 3 and p["first_city_round"] == 5
-    assert p["first_dev_round"] is None and p["seven_points_round"] == 11
+    assert p["first_dev_round"] is None and p["dev_card_share"] == 0 and p["seven_points_round"] == 11
     assert math.isclose(p["settlement_first_share"], 1 / 3) and math.isclose(p["longest_road_share"], 1 / 3)
     assert [t["resource"] for t in p["trade_for"]] == ["brick", "ore"]
     assert len(p["trade_for"][0]["harbor_corners"]) == 2
     assert plan_for(w.iloc[:0], generate_board(5)) == {"winners": 0}
+
+
+def test_plan_for_reads_the_real_column_types_with_missing_values():
+    w = pd.DataFrame({"turn_third_settlement": pd.array([8, 12, pd.NA], dtype="Int64"),
+                      "turn_first_city": pd.array([pd.NA, 8, 30], dtype="Int64"),
+                      "turn_first_dev": pd.array([pd.NA, pd.NA, 40], dtype="Int64"),
+                      "turn_7_points": pd.array([40, 44, 48], dtype="Int64"),
+                      "turn_10_points": pd.array([60, 64, 68], dtype="Int64"),
+                      "settlements": pd.array([3, 4, 5], dtype="Int64"), "cities": pd.array([0, 2, 3], dtype="Int64"),
+                      "dev_bought": pd.array([0, 0, 2], dtype="Int64"),
+                      "longest_road": pd.array([True, False, pd.NA], dtype="boolean"),
+                      "largest_army": pd.array([False, False, False], dtype="boolean"),
+                      "vp_cards": pd.array([0, pd.NA, 1], dtype="Int64"),
+                      **{f"net_{r}": pd.array([1, 1, 1], dtype="Int64") for r in ("wood", "brick", "sheep", "wheat", "ore")}})
+    p = plan_for(w, generate_board(5))
+    assert p["first_city_round"] == 5 and math.isclose(p["settlement_first_share"], 1 / 3)  # 8<never, 12>8, never>30
+    assert math.isclose(p["dev_card_share"], 1 / 3) and p["first_dev_round"] == 10
+
+
+def test_thin_routes_say_why():
+    ref = pd.DataFrame({"won": [True] * 2, "group": ["cities first", "roads and settlements"]})
+    stats = pd.DataFrame({"n": [2], "wins": [2], "rate": [0.5], "lo": [0.1], "hi": [0.9], "mean_dist": [40.0]})
+    routes = pick_routes([(1, 2)], stats, np.array([[0, 1]]), ref, cutoff=26.4)
+    r = routes[0]
+    assert r.thin and any("26.4" in why for why in r.thin_reasons) and any("under 50" in why for why in r.thin_reasons)

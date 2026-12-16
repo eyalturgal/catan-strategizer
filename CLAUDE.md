@@ -33,7 +33,7 @@ Never by a fixed rule ("take the highest pips", "play OWS"). The data from many 
 ## What's in scope
 
 - **Game:** classic base Catan, 4 players, random board setup the way Colonist.io does it. Read the exact settings (points to win, robber rules) from the data and keep only matching games.
-- **Use mode:** study first. Eyal enters a board, studies it with the tool, and learns to read boards himself. Live use during a game comes later, and the board entry method is still open (fast manual entry or screenshot).
+- **Use mode:** Eyal enters a board at the start of a game (or to study one) and gets routes in seconds (Eyal, 2026-12-16), in casual and private games first. Board entry: clicking tiles laid out like the board (v1); screenshot reading later.
 - **Ranked games:** only if Colonist's rules allow outside tools. See `docs/DECISIONS.md`.
 
 ## Stack (confirmed with Eyal, 2026-11-25)

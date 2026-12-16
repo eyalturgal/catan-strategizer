@@ -83,3 +83,14 @@ def spiral_fill(desert: int, known: dict[int, int]) -> tuple[int | None, ...] | 
     fits = {spiral_numbers(desert, corner, clockwise) for corner in range(6) for clockwise in (False, True)}
     fits = [nums for nums in fits if all(nums[h] == n for h, n in known.items())]
     return fits[0] if len(fits) == 1 else None
+
+
+def spiral_suggestion(terrains: Sequence[str | None], numbers: Sequence[int | None]) -> tuple[int | None, ...] | None:
+    """The page's spiral fill: every hex's number, once the desert and at least 2 numbers are in and exactly one
+    official layout fits them (a second number cross-checks the first). None if not yet, or nothing left to fill."""
+    if list(terrains).count(DESERT) != 1:
+        return None
+    known = {h: n for h, n in enumerate(numbers) if n is not None}
+    if not 2 <= len(known) < 18:
+        return None
+    return spiral_fill(list(terrains).index(DESERT), known)

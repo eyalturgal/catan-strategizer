@@ -48,3 +48,18 @@ def test_spiral_fill_completes_a_colonist_board_from_a_few_numbers():
     assert spiral_fill(b.desert, {}) is None  # 12 layouts fit: too many to choose
     wrong = {h: (5 if n != 5 else 6) for h, n in few.items()}
     assert spiral_fill(b.desert, wrong) is None or spiral_fill(b.desert, wrong) != b.numbers
+
+
+def test_spiral_suggestion_needs_two_numbers():
+    from catan.strategizer.entry import spiral_fill, spiral_suggestion
+
+    b = COLONIST_BOARDS["board1"]
+    t = list(b.terrains)
+    # a hex whose number alone already pins one layout: one number must still not be enough
+    h1 = next(h for h in range(19) if b.numbers[h] is not None and spiral_fill(b.desert, {h: b.numbers[h]}))
+    one = [b.numbers[h] if h == h1 else None for h in range(19)]
+    assert spiral_suggestion(t, one) is None
+    h2 = next(h for h in range(19) if b.numbers[h] is not None and h != h1)
+    two = [b.numbers[h] if h in (h1, h2) else None for h in range(19)]
+    assert spiral_suggestion(t, two) == b.numbers
+    assert spiral_suggestion(t, list(b.numbers)) is None  # nothing left to fill
