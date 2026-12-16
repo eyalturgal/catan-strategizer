@@ -457,6 +457,48 @@ Every Lab result goes here: the question, the method, the answer, and the sample
   - "Scarcest" is approximate in their own words; their tie rule is unknown. Ours is shown both ways where it matters
 - **What it means for play:** the opening checklist holds up in both humans and bots: a first settlement of 10+ pips, some wheat, and some of the board's scarcest resource. Each one missing lowers win rate by roughly a fifth to a third among equally skilled bots, and at least as much among Catan Trainer's users. Of the three, missing the scarce resource is the most common human slip (27% of openings) and, among bots, the costliest. For the tool: our boards match theirs closely enough to compare, and our bots draft a little less pip-greedy than strong humans, which the Strategizer should keep in mind when its opponents are bots
 
+### What is a harbor worth, and when? (S9, T4)
+- **Date:** 2026-12-16
+- **Question:** S9 (`STRATEGY_LIBRARY.md`): a 2:1 pays only with 8+ pips of its resource (10+ for sheep), and a 3:1 isn't worth giving up 2 pips. T4 (`TRADING.md`): harbors are worth less when players trade. Eyal (2026-12-15): a harbor "does not replace" production; a 3:1 is worth more the more you produce; "nothing replaces wheat"
+- **Data:** 6,000 fresh Colonist-style boards (`generate_board(n)`, n = 9,000 to 14,999), none skipped. Each board played 8 times with the same seed (seat, dice, steals, deck): 4 versions x {no trading: 4 F bots; trading: 4 Traders at the human-like table}. 48,000 games
+- **Method:** `scripts/s9_harbors.py data/sim/s9 9000 6000 --chunk 250` (the summary prints at the end; `--summary` reprints it). Design and pass/fail rules fixed before running: `docs/superpowers/specs/2026-12-15-s9-harbors-design.md`. Red's **first** settlement is the bot's own choice. In three versions red's **second** goes on the open harbor corner with the most pips, and only that harbor's type changes: **match** (the 2:1 for the resource red produces most), **3:1**, or **off** (the 2:1 for the resource red produces least, usually one it doesn't produce at all: close to no harbor). The board stays legal by trading types with the spot that held the wanted one. In the fourth version, **own**, red picks its second settlement as usual. Everything after setup is the bot's own play. Checks passed: every game has 4 players and one winner; red's corners were identical in all harbor versions of every board; red's spot held the intended type in every game. Red's own second pick was itself a harbor corner on 5.9% of boards; the harbor corner gave up 1.7 pips on average against it (median 2). Matched resource: wood 1,625 boards, sheep 1,363, wheat 1,296, brick 967, ore 749. Games came out identical across the three harbor versions on 0.8% of boards with trading (0.2% without), so the harbor changed almost every game
+- **Answer: a harbor is worth real wins once you sit on it, but it doesn't make up for the production a harbor corner gives up.**
+
+  | Red's second settlement | Win rate, with trading (95% range) | Without trading |
+  |---|---|---|
+  | Own pick (no forced harbor) | **25.9%** (24.9 to 27.1) | 25.2% (24.2 to 26.3) |
+  | Harbor corner, matching 2:1 | **19.8%** (18.8 to 20.8) | 19.7% (18.7 to 20.7) |
+  | Harbor corner, 3:1 | **16.0%** (15.1 to 17.0) | 15.2% (14.3 to 16.1) |
+  | Harbor corner, off (useless 2:1) | **12.7%** (11.8 to 13.5) | 9.1% (8.4 to 9.9) |
+
+  Same spot, same production: a matching 2:1 adds **+7.1 points** (95% range +6.1 to +8.1) over the useless one, a 3:1 adds **+3.4** (+2.5 to +4.2), with trading
+  - **H1, a matching 2:1 pays from 8+ pips: SUPPORTED, but "only from 8+" FAILS.** With 8+ pips of the resource (10+ for sheep): +8.4 points (+7.1 to +9.8, 3,210 boards). Below that it still pays: +5.6 (+4.2 to +7.0, 2,790 boards). There is no cliff, just a steady climb: 5 to 7 pips +4.9 (+3.3 to +6.4, 2,297 boards); 8 to 10 pips +8.0 (+6.7 to +9.3, 3,105); 11 or more +11.4 (+8.1 to +14.7, 588). Only 10 boards had 4 pips or less, too few to judge. Without trading every band is 2 to 4 points higher
+  - **H2, a 3:1 isn't worth giving up 2 pips: HOLDS, and the cost is bigger than S9 says.** Own pick minus the 3:1 harbor corner, by pips given up: 2 to 3 pips **+13.3 points** (+11.3 to +15.3, 2,587 boards). Even the matching 2:1 loses there: +9.0 (+6.9 to +11.0). Giving up 1 pip or less still cost +6.7 against the 3:1 (+4.8 to +8.6) and +2.7 against the matching 2:1 (+0.7 to +4.7, 2,638 boards). At 4 or more pips: +9.7 and +8.8 (775 boards; the dip from 2 to 3 pips is inside the ranges, don't read it). Without trading: the same picture (+10.3 and +6.0 at 2 to 3 pips)
+  - **Why, looked at after the results (a lead, not a finding): the third hex.** A harbor corner is on the coast and touches at most 2 producing hexes (2.0 on average here); red's own pick touched 2.84 and 2.34 resource types against 1.78. Where the harbor corner gave up no pips: own minus 3:1 +4.9 (+2.5 to +7.3), own minus matching 2:1 +1.2 (-1.3 to +3.8), 1,473 boards. Where it also had as many resource types: +1.7 (-1.5 to +4.8) and -0.4 (-3.8 to +3.0), 779 boards. So at equal pips and variety the harbor corner roughly ties the normal pick; the loss comes from production and variety, not from the harbor
+  - **H3 (Eyal), a 3:1 is worth more the more you produce: SUPPORTED.** The 3:1's worth (3:1 minus off) in the top third of red's starting pips (19 to 22): +4.3 (+2.6 to +6.0); bottom third (14 to 18): +1.7 (+0.4 to +3.0); difference **+2.6** (+0.5 to +4.7), 2,000 boards per third. Without trading: +3.4 (+1.2 to +5.5)
+  - **H4 (T4), harbors are worth less with trading: SUPPORTED for both.** Matching 2:1: +10.5 without trading, +7.1 with, a drop of **3.4 points** (95% range of the drop 2.2 to 4.7). 3:1: +6.1 without, +3.4 with, a drop of **2.8** (1.5 to 4.0). Trading takes away about a third to almost half of a harbor's worth
+  - **Wheat (Eyal's "nothing replaces wheat"; exploratory, a lead):** the harbor helped about as much without wheat as with it (matching 2:1: +6.8 vs +7.2; 3:1: +4.3 vs +3.1; ranges overlap; 1,214 boards without wheat). It doesn't close the wheat gap: red without wheat won about 3 points less in every harbor version (matching 2:1: 17.1% vs 20.5%; 3:1: 14.5% vs 16.4%; off: 10.2% vs 13.3%)
+  - **How the harbor helped (exploratory), per game, with trading:**
+
+    | Version | Cards lost to 7s | Bank trades at 4:1 / 3:1 / 2:1 | Ended the game with another harbor |
+    |---|---|---|---|
+    | Own pick | 12.2 | 2.3 / 1.5 / 0.9 | 76.6% (any harbor) |
+    | Matching 2:1 | 8.6 | 1.2 / 0.6 / 5.5 | 61.4% |
+    | 3:1 | 8.2 | 0.0 / 5.7 / 0.5 | 41.1% |
+    | Off | 10.6 | 2.6 / 0.8 / 0.7 | 49.5% |
+
+    A useful harbor turns 4:1 trades into 2:1 or 3:1 trades (about 5.5 a game) and cuts cards lost to 7s by about 2 a game. But red's own pick lost the most cards to 7s (it produces more) and still won the most: production beat hand safety
+- **Sample size:** 6,000 boards, paired, 48,000 games. Bands 588 to 3,210 boards; the smallest exploratory group 1,214 boards; the 4-pips-or-less band (10 boards) is not judged
+- **Caveats:**
+  - **Bots, not people.** **The bots don't plan around harbors:** they use a harbor's rate when a trade helps, but don't build cities on the hex that feeds it, and opponents don't rob that hex. This is a harbor's worth to an opportunistic user; a player who plans around it may get more, and the robber may take more
+  - **"Off" is close to no harbor, not the same.** Red ended the game with some other harbor in 49.5% of off games. So the test is "start with a useful harbor vs start without one", not "ever have one". Reaching a harbor later (S9's third claim, and Eyal's "build a road to the harbor") is untested: the bots never head for one on purpose (S9b)
+  - **The harbor corner was chosen by a simple rule** (most pips among open harbor corners), the own pick by F's full formula. A player choosing among harbor corners with judgment may lose less than H2 shows
+  - **A swap moves one other harbor**, which can help an opponent; that is part of every version except own
+  - **Bands compare different boards.** Within a board the comparison is clean (same seat, dice, opponents); across bands, boards with 11+ pips of one resource may differ in other ways too
+  - **Several questions at once:** the wheat split, the harbor-use table and the third-hex slice are leads
+  - Opponents draft with F's formula, which ignores harbors, so red's harbor was rarely contested; acceptance rates at the human-like table are the project's settings
+- **What it means for play:** a harbor is a real asset once you're on it: in these games a 2:1 matching your best resource was worth about 7 points of win rate with trading, a 3:1 about 3, more the more you produce. It's worth less at a table that trades with each other. But **don't pay production for it:** a harbor corner touches 2 hexes at most, and swapping your normal second settlement for the best harbor corner cost about 6 points of win rate with the matching 2:1 and about 10 with a 3:1 (more when it gave up 2+ pips). Eyal's view holds in bot games: a harbor "does not replace" production, and a 3:1 pays most with a lot of production. Read it as: take the harbor when it costs you nothing in pips and resource types, or reach it with a road later (untested). For the 2:1, forget the 8-pip cutoff: it pays from 5 pips and more with every pip. For the tool: bots never open on harbors, so the Strategizer must list harbor openings itself (it does, by playing out every opening available); harbor worth from these bots is a floor, since they don't plan around harbors
+
 ---
 
 ## Claims from others (not verified by us)

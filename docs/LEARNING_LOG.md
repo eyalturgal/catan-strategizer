@@ -2,6 +2,26 @@
 
 Concepts that came up while building, in plain words. Newest session first.
 
+## 2026-12-16: what is a harbor worth? (S9)
+
+**Change one thing, keep everything else.**
+To measure a harbor alone, red sat on the same corner in three games with the same dice, and only the harbor's type changed: one that matches red's best resource, a 3:1, or a useless one. Because the bots don't draft by harbor, every settlement stayed put. So any difference in wins comes from the harbor, not from a better spot or luckier rolls. That is why one board's games can be compared directly, and 6,000 boards give a tight answer (about plus or minus 1 point).
+
+**Two questions that sound alike: "is X worth something?" and "is X worth what it costs?"**
+On the same spot, a matching 2:1 was worth about 7 points of win rate. But the bot's normal second pick still beat every harbor version, on average by 6 points or more. Both are true. The harbor has value; getting it cost more, because a harbor corner is on the coast and touches 2 hexes at most, while a normal pick usually touches 3. Your instinct, "it does not replace production", is the second question.
+
+**A threshold or a slope?**
+The old rule said a 2:1 pays "only from 8 pips". The data shows no cliff at 8: the 2:1 was worth about 5 points at 5 to 7 pips, 8 at 8 to 10, 11 at 11 or more. Rules of thumb often turn a slope into a cutoff because a cutoff is easier to remember. Check which one the data actually shows.
+
+**An interaction: when one thing changes another's effect.**
+Trading cut a harbor's worth by a third to a half (2:1: 10.5 points without trading, 7.1 with). The interaction is the difference of the two differences. It answers "does X matter more or less when Y is on?", which a single comparison can't.
+
+**Looking after the results is allowed, as long as you say so.**
+Why did the harbor corner lose even when it gave up no pips? A look after the run found the third hex: at equal pips and resource types the harbor corner about tied the normal pick. It's a lead, not a finding, because it was chosen after seeing the numbers. A test planned in advance would confirm it.
+
+**A floor, not the full value.**
+The bots use a harbor when a trade helps but never plan around one (no cities on the hex that feeds it). So the 7 points is what a harbor gives an opportunistic player. A player who plans around it may get more; a table that robs that hex may take some away.
+
 ## 2026-12-15 (later still): comparing with Catan Trainer
 
 **Comparing groups with different baselines: use a ratio.**

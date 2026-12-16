@@ -6,12 +6,12 @@ This file is the source of truth for where the project stands. Update it at the 
 
 ## Current status
 
-- **Current phase:** Phase 4 (Strategy Library and Lab). Part 1 done (2026-12-11): the Trader bot trades with judgment and tracks cards from public information; its dials were tuned on 21,000 paired games (the starting dials stayed); **Gate 2 passed** at both table settings (a never-trader won 14.5% at the open table, 15.7% at the human-like one). Lab runs 2026-12-12 (Eyal out for the day): a good opening matters as much with trading on; no dial setting clearly beat the tuned ones; 4 trading bots give games closer to real length, and among them seat 1 wins about 27% (16,000 games). The second round's dial test (Run D) was cut off by a power outage. Part 2 done 2026-12-13: robber deals built, reviewed and tested (T9: agreeing to a fair deal pays; T10: demanding every time changes nothing among bots). Phase 3 (data layer) done 2026-12-10
-- **Next action:** the archetypes check against the 50 real games and the Catan Trainer comparison are done and logged (2026-12-15, on Eyal's PC). Next: more Lab questions (S9 on harbors is a good candidate, since bots rarely open on one), then Phase 5. For Phase 5's opponent model: our bots draft less pip-greedy than strong humans (`FINDINGS.md`)
+- **Current phase:** Phase 4 (Strategy Library and Lab). Part 1 done (2026-12-11): the Trader bot trades with judgment and tracks cards from public information; its dials were tuned on 21,000 paired games (the starting dials stayed); **Gate 2 passed** at both table settings (a never-trader won 14.5% at the open table, 15.7% at the human-like one). Lab runs 2026-12-12 (Eyal out for the day): a good opening matters as much with trading on; no dial setting clearly beat the tuned ones; 4 trading bots give games closer to real length, and among them seat 1 wins about 27% (16,000 games). The second round's dial test (Run D) was cut off by a power outage. Part 2 done 2026-12-13: robber deals built, reviewed and tested (T9: agreeing to a fair deal pays; T10: demanding every time changes nothing among bots). S9 on harbors done 2026-12-16 (6,000 boards, 48,000 games on Eyal's PC). Phase 3 (data layer) done 2026-12-10
+- **Next action:** S9 is logged (2026-12-16) on the `s9-harbors` branch; merge it into main once Eyal agrees. Phase 4's "done when" now looks met (archetypes with evidence; Lab results logged: Runs A to E, T2, T9, T10, archetypes, Catan Trainer, S9): Eyal to confirm closing it, then Phase 5, starting with board entry in the app. For Phase 5: our bots draft less pip-greedy than strong humans and never open on harbors, so the Strategizer must list harbor openings itself; a harbor's worth from these bots is a floor (`FINDINGS.md`)
 - **Research done (2026-12-01):** strategies and trading, 5 parts. Report: `reports/Catan strategies and trading.md`. Project docs: `docs/STRATEGY_LIBRARY.md`, `docs/TRADING.md`
 - **How the tool judges a board** (Eyal, 2026-11-30): adaptive simulation, not fixed rules. See `docs/DECISIONS.md`
 - **Blocked on:** nothing. No big human dataset exists that we can get (see `docs/DATA_SOURCES.md`); a 50-game set is analyzed
-- **Last updated:** 2026-12-15
+- **Last updated:** 2026-12-16
 
 ### Done so far
 - [x] Project idea written up in PROJECT_BRIEF.md and CLAUDE.md
@@ -37,6 +37,7 @@ This file is the source of truth for where the project stands. Update it at the 
 - [x] Archetypes: 3 stable groups of players from 8,000 bot games; cities first wins most (2026-12-15)
 - [x] Archetypes checked against the 50 real games on Eyal's PC: same order, not provable from 50 games alone (2026-12-15)
 - [x] Compared with Catan Trainer's stats: boards close, bots less pip-greedy than strong humans, the 3 opening mistakes cost both (2026-12-15)
+- [x] S9 harbors: a matching 2:1 is worth about 7 points, a 3:1 about 3, less with trading; a harbor corner still loses to the normal pick (2026-12-16)
 
 ---
 
@@ -124,9 +125,10 @@ Approach chosen by Eyal (2026-12-10): keep every move, build the summaries from 
 - [x] First trading experiment (T2, 2026-12-13, 6,000 boards): trading helps a narrow (focused) second settlement by +3.4 points, but filling in the missing resources stays clearly best (24.7% vs 16.7% with trading). Caveat: the bot plays a narrow opening with a variety-minded formula
 - [ ] Lab experiments from the hypothesis lists: S1 to S15 (`docs/STRATEGY_LIBRARY.md`) and T1 to T14 (`docs/TRADING.md`), about 1,250 games per option for a 5-point difference, 7,500 for 2 points
 - [x] Archetypes defined from what players actually did (2026-12-15, `scripts/archetypes.py`, 8,000 games of 4 Traders): players described at 4 visible points, grouped by k-means; 3 groups, stability 0.95. Cities first 54% of players, wins 29.7%; roads and settlements 36%, 22.3%; development cards 10%, 18.1%; cities first wins most within every band of opening pips. Bot games. **Real check done on Eyal's PC (2026-12-15):** by opening only, real players won 32.9% / 22.4% / 18.5% (70 / 76 / 54 players), the bots' order, no sign of a gap from the bots, but too few games to prove the groups differ alone; real players open on a harbor 3 times as often as bots. Follow-up: a mid-game second read for players who switch plans
-- [ ] Lab experiments with fixed-strategy bots, one general question at a time (is a 2:1 port worth it? does OWS win more when ore is scarce?)
-- [ ] First 5 Lab questions answered, each with sample size and uncertainty
+- [x] Lab experiments with fixed-strategy bots, one general question at a time: T2 (narrow vs fill in), T9, T10, S9 (is a 2:1 port worth it?). More can follow (does OWS win more when ore is scarce?)
+- [x] First 5 Lab questions answered, each with sample size and uncertainty (Runs A to E, T2, T9, T10, archetypes, Catan Trainer, S9 in `docs/FINDINGS.md`)
 - [x] Compare our numbers with Catan Trainer's published stats (2026-12-15, `scripts/trainer_compare.py`, their live file of 2026-12-09, 761 games): boards close except wood is scarcest on more of theirs (12.0% vs at most 9.9%); bots take about the same pips but give up 2+ pips on 25% of first picks vs 15% for their users, and skip the scarcest resource less (10% vs 27%); under 10 pips, no wheat and no scarce resource cost wins in both (ratios 0.79 / 0.80 / 0.66 for bots, 0.54 / 0.58 / 0.71 for their users, not clearly different). Their engine's rank gradient can't be checked
+- [x] S9 and T4, what a harbor is worth (2026-12-16, `scripts/s9_harbors.py`, 6,000 boards x 8 games): red's second settlement forced onto the best open harbor corner, the harbor's type swapped. Same spot: a matching 2:1 adds +7.1 points of win rate with trading, a 3:1 +3.4; the 2:1 pays more with every pip of its resource (no 8-pip cliff); a 3:1 is worth more with more production (Eyal's view); trading cuts a harbor's worth by a third to a half (T4 supported). But the bot's normal second pick beat every harbor version (25.9% vs 19.8% with the matching 2:1), mostly because a harbor corner touches 2 hexes at most. Follow-up: S9b, a bot that builds toward a harbor later
 
 **Done when:** the Strategy Library has archetypes with evidence, and 5 Lab results are logged in `docs/FINDINGS.md`.
 

@@ -106,7 +106,7 @@ Full designs and sources are in the report, section "Twenty-nine hypotheses to s
 | S6 | Wood-brick reaches 7 points as fast as OWS but is slower from 7 to 10; early Longest Road or a 5th settlement lowers win rate |
 | S7 | For OWS, two cities first vs development cards first: one is better |
 | S8 | Expand early, balance mid, upgrade late beats always-expand and always-city |
-| S9 | A 2:1 harbor pays only with 8+ pips of its resource (10+ for sheep); a 3:1 isn't worth 2 pips; an opening harbor beats reaching it later |
+| S9 | A 2:1 harbor pays only with 8+ pips of its resource (10+ for sheep); a 3:1 isn't worth 2 pips; an opening harbor beats reaching it later. **Tested 2026-12-16 (6,000 boards, bots):** a matching 2:1 pays from 8+ pips (+8.4 points) but also below (+4.9 at 5 to 7 pips), growing with every pip, so "only from 8+" fails. "A 3:1 isn't worth 2 pips" holds, more strongly: the bot's normal pick beat the 3:1 harbor corner by 13.3 points at 2 to 3 pips given up, mostly because a harbor corner touches 2 hexes at most. Reaching a harbor later is untested (needs a harbor-seeking bot, S9b) (`FINDINGS.md`, "What is a harbor worth") |
 | S10 | Seats win within about 1 point of 25%, seat 4 varies most, and seat 4 gains from choosing a pair |
 | S11 | The 1-to-2-knight dip is selection, and Largest Army is worth less than a flat 2 points because it can be lost |
 | S12 | Monopoly right after your own roll, on what opponents hold, beats holding it |

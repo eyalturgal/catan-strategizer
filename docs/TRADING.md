@@ -156,7 +156,7 @@ Design: `docs/superpowers/specs/2026-12-11-phase4-trading-design.md` (approved b
 | T1 | A never-trading bot among three traders wins well below 25%; an accept-only bot lands in between (calibration). **Tested 2026-12-11: passed** (never-trader 14.5% and accept-only 19.3% at the open table, 15.7% and 20.4% at the human-like one; `FINDINGS.md`) |
 | T2 | **Turning player trading on changes which opening is best on a board** (the first experiment: tests our own assumption). **Partly tested 2026-12-12:** the gap between a strong and a weak opening holds with trading on (13.5 points without, 15.5 and 14.3 with), and "most pips" still falls short of 25%. **Tested 2026-12-13 (6,000 boards):** trading closes the gap between a narrow (focused) and a fill-in second settlement by +3.4 points (range +2.0 to +4.8), but fill in still wins clearly with trading (24.7% vs 16.7%). The ranking didn't change for this choice among bots (`FINDINGS.md`, "Fill in vs focused (T2)") |
 | T3 | Trading shifts the gap between OWS and wood-brick openings |
-| T4 | Harbors are worth less when player trading is on |
+| T4 | Harbors are worth less when player trading is on. **Tested 2026-12-16: supported** (6,000 boards, bots): a matching 2:1 was worth 10.5 points without trading and 7.1 with (drop 3.4, range 2.2 to 4.7); a 3:1 6.1 and 3.4 (drop 2.8, range 1.5 to 4.0) (`FINDINGS.md`, "What is a harbor worth") |
 | T5 | A leader boycott at 7 points beats one at 8, needs at least two players joining, and fails against a leader with a matching harbor |
 | T6 | Even 1:1 trades with the leader lower the acceptor's win rate and raise the leader's, more so near 10 points |
 | T7 | Accepting a 2-for-1 only when it completes a build now beats never going below 1:1 and always accepting |
