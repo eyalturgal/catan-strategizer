@@ -2,6 +2,20 @@
 
 Concepts that came up while building, in plain words. Newest session first.
 
+## 2026-12-16 (end of day): building and checking the Strategizer
+
+**Fast answers come from work done in advance.**
+The first plan was to simulate every board you enter, which takes an hour. The tool you have answers in about 3 seconds because the work was done beforehand: 8,000 recorded games, boiled down into a table of 32,000 players. The price: it can only judge an opening by openings it has already seen, and it sees the opening alone, not the rest of the board. Speed and board-specific detail pull against each other; the page says which one it gave up.
+
+**Test data has to look like the real thing.**
+The page crashed on one real board because a few winners never built a city, and the real table stores "never" in a way the made-up test table didn't. All the tests passed while the real page broke. The fix included making the test table use the real table's types, so the tests now fail the way real data would.
+
+**Fresh eyes find what the author can't.**
+A reviewer who hadn't written the code ran it against the real data and found the crash plus nine smaller problems in about ten minutes. The author's own tests missed them because the author's blind spots were built into the tests. It's the same reason a second player reviewing your game spots mistakes you didn't see.
+
+**A tool's limits belong on the screen, not in a document.**
+Thin evidence is common (most candidate openings, and the development-card route on most boards), so the page now says why each route is thin and what the routes can't see. A warning you never read is no warning.
+
 ## 2026-12-16 (later): the Strategizer, instant routes from look-alikes
 
 **Nearest neighbors: judge something by the most similar cases you've seen.**
