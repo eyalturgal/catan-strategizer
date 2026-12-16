@@ -248,3 +248,33 @@ def test_corner_mismatches_counts_boards_where_the_draft_moved():
     assert corner_mismatches(pd.DataFrame(rows)) == 1
     rows[0]["start_corner_1"] = 30  # board 1, "own"
     assert corner_mismatches(pd.DataFrame(rows)) == 2
+
+
+def _gate1_file(path, strong_pips: int, weak_pips: int, boards: int = 4):
+    rows = []
+    for b in range(boards):
+        for version, p in (("strong", strong_pips), ("weak", weak_pips)):
+            rows.append({"board_id": f"gen:{b}", "version": version, "forced": True, "start_harbors": "",
+                         "pips_wood": p, "pips_brick": p, "pips_sheep": p, "pips_wheat": p, "pips_ore": p})
+            rows.append({"board_id": f"gen:{b}", "version": version, "forced": False, "start_harbors": "",
+                         "pips_wood": 1, "pips_brick": 1, "pips_sheep": 1, "pips_wheat": 1, "pips_ore": 1})
+    pd.DataFrame(rows).to_parquet(path)
+    return str(path)
+
+
+def test_gate1_check_passes_when_strong_scores_above_weak(tmp_path, capsys, monkeypatch):
+    import sys
+
+    from conftest import make_reference
+
+    monkeypatch.syspath_prepend(str(PROJECT / "scripts"))
+    sys.modules.pop("build_reference", None)
+    import build_reference
+
+    ref = make_reference()  # wins likelier with more pips
+    assert build_reference.gate1_check(ref, _gate1_file(tmp_path / "g.parquet", 7, 2)) is True
+    out = capsys.readouterr().out
+    assert "Gate 1 check" in out and "100.0% of 4 boards" in out and "PASS" in out
+    monkeypatch.setattr(build_reference, "GATE1_SHARE", 1.01)  # an impossible bar must fail
+    assert build_reference.gate1_check(ref, _gate1_file(tmp_path / "g.parquet", 7, 2)) is False
+    assert "FAIL" in capsys.readouterr().out
